@@ -408,7 +408,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <div class="form">
           <label><span class="lbl">${t('wg.seed')} ${info('info.wgSeed')}</span><span class="seedrow"><input id="rwSeed" type="number" step="1" value="1"><button id="rwDice" type="button" class="secondary icon" title="${t('wg.dice')}" aria-label="${t('wg.dice')}">${ic('dice', 16)}</button></span></label>
           <details id="rwLayers" class="rwlayers"><summary>${t('wg.layers')}</summary><p class="hint">${t('wg.layers.hint')}</p>${GEN_LAYERS.map((l) => `<label><span class="lbl">${t(('layer.' + l) as K)} <span class="badge" data-stale="${l}" hidden>${t('wg.layers.stale')}</span></span><input id="rwL_${l}" data-layer="${l}" type="number" step="1" min="1" placeholder="${t('wg.layers.derived')}"></label>`).join('')}</details>
-          <label>${t('wg.size')} <select id="rwSize"><option value="2048">2 km</option><option value="4096" selected>4 km</option><option value="8192">8 km</option><option value="16384">16 km (≈ 1-2 min)</option></select></label>
+          <label>${t('wg.size')} <select id="wgSize"><option value="2048">2 km</option><option value="4096" selected>4 km</option><option value="8192">8 km</option><option value="16384">16 km (≈ 1-2 min)</option></select></label>
           ${biomeField('rwBiome')}
           ${(['towns', 'villages', 'hamlets', 'industry', 'military', 'forests', 'fieldTrees'] as const).map((k) => `<label class="rwslider"><span class="lbl">${t(('wg.' + k) as K)} ${info(('info.wg.' + k) as K)}</span><input id="rw_${k}" type="range" min="0" max="2" step="0.25" value="1"><output id="rw_${k}_v">×1</output></label>`).join('')}
         </div>
@@ -6016,7 +6016,7 @@ function layerSeedTable(): Partial<Record<LayerId, number>> | undefined {
 $<HTMLButtonElement>('tRandom').addEventListener('click', () => {
   if (rwBusy) return
   rollSeed()
-  $<HTMLSelectElement>('rwSize').value = String(WORLD_DEFAULTS.size)
+  $<HTMLSelectElement>('wgSize').value = String(WORLD_DEFAULTS.size)
   $('rwRun').hidden = true
   rwDlg.hidden = false
   $<HTMLButtonElement>('rwGo').focus()
@@ -6082,7 +6082,7 @@ async function worldGo(): Promise<Record<string, string> | undefined> {
   $('rwSeedK').textContent = t('wg.run.k', { seed: Number(replayParams?.seed) || Math.floor(Number($<HTMLInputElement>('rwSeed').value)) || 1 })
   const timer = stageTimer()
   const fromDlg = {
-    seed: Math.floor(Number($<HTMLInputElement>('rwSeed').value)) || 1, size: Number($<HTMLSelectElement>('rwSize').value),
+    seed: Math.floor(Number($<HTMLInputElement>('rwSeed').value)) || 1, size: Number($<HTMLSelectElement>('wgSize').value),
     towns: v('towns'), villages: v('villages'), hamlets: v('hamlets'), industry: v('industry'), military: v('military'), forests: v('forests'), fieldTrees: v('fieldTrees'),
     airfield: $<HTMLInputElement>('rwAir').checked, power: $<HTMLInputElement>('rwPower').checked, biome: currentBiome, motorway: $<HTMLInputElement>('rwMotorway').checked, dams: $<HTMLInputElement>('rwDams').checked,
     vanillaSites: $<HTMLInputElement>('rwVanillaSites').checked, villageTemplates: $<HTMLInputElement>('rwVillageTpl').checked, houseStyle: $<HTMLSelectElement>('rwHouseStyle').value === 'soviet' ? 'soviet' : 'vanilla',
@@ -6155,7 +6155,7 @@ mountLifeEconomy({
   retag: (id, role) => { const zn = zones.find((z) => z.id === id); if (zn) (zn as { rpRole?: string }).rpRole = role },
 })
 mountSeedBrowser({
-  settings: () => ({ size: Number($<HTMLSelectElement>('rwSize').value), biome: currentBiome }),
+  settings: () => ({ size: Number($<HTMLSelectElement>('wgSize').value), biome: currentBiome }),
   load: (p) => {
     if (rwBusy) return
     $<HTMLInputElement>('rwSeed').value = String(p.seed)
