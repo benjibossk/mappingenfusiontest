@@ -763,18 +763,21 @@ export function planGrid(input: GridInput, o: Partial<GridOptions> = {}): GridPl
  *  POLE_BLD_CLEAR m of a house nor on a carriageway. Picture maps put street LV ends inside houses (pictures 119 / 120: 3 and 2 poles).
  *  The same spot always moves to the same place, so lines sharing that end stay tied; their paths follow. */
 export const POLE_BLD_CLEAR = 1.5
+/** furthest an end pole is moved off a house / carriageway (m) */
+export const END_MOVE = 4
 export function clearPolesOfBuildings(ob: PowerObstacles, lines: { poles: number[]; path: number[] }[]): number {
   const memo = new Map<string, [number, number] | null>()
-  const spot = (x: number, z: number): [number, number] | null => {
-    const key = `${x.toFixed(3)},${z.toFixed(3)}`
+  // end poles are pinned near their spot (<= END_MOVE m): moved further, a line tied there ends in the void
+  const spot = (x: number, z: number, maxR = 16): [number, number] | null => {
+    const key = `${x.toFixed(3)},${z.toFixed(3)},${maxR}`
     if (memo.has(key)) return memo.get(key)!
     let got: [number, number] | null = null
-    for (let r = 2; r <= 16 && !got; r += 2) for (let a = 0; a < 16 && !got; a++) {
+    for (let r = 2; r <= maxR && !got; r += 2) for (let a = 0; a < 16 && !got; a++) {
       const px = x + Math.cos((a * Math.PI) / 8) * r, pz = z + Math.sin((a * Math.PI) / 8) * r
       if (ob.poleOk(px, pz)) got = [px, pz]
     }
     // nothing fully free (yard, junction): at least off the houses
-    for (let r = 2; r <= 16 && !got; r += 2) for (let a = 0; a < 16 && !got; a++) {
+    for (let r = 2; r <= maxR && !got; r += 2) for (let a = 0; a < 16 && !got; a++) {
       const px = x + Math.cos((a * Math.PI) / 8) * r, pz = z + Math.sin((a * Math.PI) / 8) * r
       if (ob.bldDist(px, pz, 3) >= POLE_BLD_CLEAR && ob.roadEdge(px, pz) >= 0.5) got = [px, pz]
     }
@@ -784,7 +787,8 @@ export function clearPolesOfBuildings(ob: PowerObstacles, lines: { poles: number
   let n = 0
   for (const l of lines) for (const arr of l.path === l.poles ? [l.poles] : [l.poles, l.path]) for (let i = 0; i + 1 < arr.length; i += 2) {
     if (ob.bldDist(arr[i], arr[i + 1], 3) >= POLE_BLD_CLEAR && ob.roadEdge(arr[i], arr[i + 1]) >= 0.5) continue
-    const q = spot(arr[i], arr[i + 1])
+    const end = i === 0 || i + 2 >= arr.length
+    const q = (end ? spot(arr[i], arr[i + 1], END_MOVE) : null) ?? spot(arr[i], arr[i + 1])
     if (!q) continue
     if (arr === l.poles) n++
     arr[i] = q[0]; arr[i + 1] = q[1]
@@ -880,4 +884,77 @@ export function gridTopology(plan: Pick<GridPlan, 'lines' | 'stations'>): PowerT
   for (const s of plan.stations) if ((s.kind === 'mvlv' || s.kind === 'ind') && s.site && !consumers.has(s.site)) consumers.set(s.site, s.id)
   for (const e of edges) { const t = byId.get(e.to); if (t?.kind === 'consumer' && t.siteId && !consumers.get(t.siteId)) consumers.set(t.siteId, byId.get(e.from)?.kind === 'junction' ? null : e.from) }
   return { nodes, edges, feeders, consumers: [...consumers].map(([siteId, transformer]) => ({ siteId, transformer })) }
+}
+
+/** an end is tied when within this distance (m) of a station, a house footprint or a pole of another line */
+export const END_TIE = 3
+
+/** final pass on the lines sent: lines cut by the coast / map edge and feeds whose house was dropped later
+ *  (worldgen drops houses after the grid is laid) end in the void in game. Each line is first split into runs of
+ *  poles on land (`land`), then every end that is not tied (END_TIE m) to a station, a house footprint (corners)
+ *  or a pole / span of another line is trimmed back to its last tied pole; a line with no tied pole is dropped,
+ *  and a trimmed piece shorter than 2 spans too. Repeated until stable (a dropped line can free another end). */
+export function pruneDanglingLines<T extends { poles: number[]; path: number[]; length: number; id: string }>(lines: T[],
+  o: { stations: { x: number; z: number; w: number; d: number }[]; houses: number[][]; land?: (x: number, z: number) => boolean }): T[] {
+  const lenOf = (p: number[]) => { let L = 0; for (let i = 0; i + 3 < p.length; i += 2) L += Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]); return L }
+  let cur: T[] = []
+  for (const l of lines) {
+    if (!o.land) { cur.push(l); continue }
+    const runs: number[][] = [[]]
+    for (let i = 0; i + 1 < l.poles.length; i += 2) {
+      if (o.land(l.poles[i], l.poles[i + 1])) runs[runs.length - 1].push(l.poles[i], l.poles[i + 1])
+      else if (runs[runs.length - 1].length) runs.push([])
+    }
+    const kept = runs.filter((r) => r.length >= 4)
+    if (kept.length === 1 && kept[0].length === l.poles.length) { cur.push(l); continue }
+    kept.forEach((r, k) => cur.push({ ...l, id: k ? `${l.id}_${k + 1}` : l.id, poles: r, path: r, length: lenOf(r) }))
+  }
+  const houses = o.houses.filter((c) => c.length >= 6).map((c) => {
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity
+    for (let i = 0; i + 1 < c.length; i += 2) { x0 = Math.min(x0, c[i]); x1 = Math.max(x1, c[i]); z0 = Math.min(z0, c[i + 1]); z1 = Math.max(z1, c[i + 1]) }
+    return { c, x0, z0, x1, z1 }
+  })
+  const polyDist = (c: number[], x: number, z: number) => {
+    let inside = false, d = Infinity
+    for (let i = 0, n = c.length / 2, j = n - 1; i < n; j = i++) {
+      const xi = c[i * 2], zi = c[i * 2 + 1], xj = c[j * 2], zj = c[j * 2 + 1]
+      if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside
+      d = Math.min(d, segDist(x, z, xi, zi, xj, zj))
+    }
+    return inside ? 0 : d
+  }
+  const tiedFixed = (x: number, z: number) =>
+    o.stations.some((q) => Math.hypot(q.x - x, q.z - z) <= Math.max(q.w, q.d) / 2 + END_TIE) ||
+    houses.some((h) => x >= h.x0 - END_TIE && x <= h.x1 + END_TIE && z >= h.z0 - END_TIE && z <= h.z1 + END_TIE && polyDist(h.c, x, z) <= END_TIE)
+  for (let pass = 0; pass < 8; pass++) {
+    let changed = false
+    const next: T[] = []
+    cur.forEach((l, li) => {
+      const tied = (x: number, z: number) => {
+        if (tiedFixed(x, z)) return true
+        for (let k = 0; k < cur.length; k++) {
+          if (k === li) continue
+          const p = cur[k].poles
+          for (let i = 0; i + 1 < p.length; i += 2) {
+            if (Math.hypot(p[i] - x, p[i + 1] - z) <= END_TIE) return true
+            if (i + 3 < p.length && segDist(x, z, p[i], p[i + 1], p[i + 2], p[i + 3]) <= END_TIE) return true
+          }
+        }
+        return false
+      }
+      const p = l.poles, n = p.length / 2
+      let a = 0, b = n - 1
+      while (a < n && !tied(p[a * 2], p[a * 2 + 1])) a++
+      if (a >= n) { changed = true; return } // tied nowhere
+      while (b > a && !tied(p[b * 2], p[b * 2 + 1])) b--
+      if (a === 0 && b === n - 1) { next.push(l); return }
+      changed = true
+      if (b - a < 2) return // stub under 2 spans
+      const r = p.slice(a * 2, b * 2 + 2)
+      next.push({ ...l, poles: r, path: r, length: lenOf(r) })
+    })
+    cur = next
+    if (!changed) break
+  }
+  return cur
 }
