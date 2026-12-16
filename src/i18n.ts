@@ -350,6 +350,7 @@ export const en = {
   'check.bridgePitch': '{id}: bridge deck pieces not on one straight pitched line',
   'check.bridgeHouse': '{id}: building less than 5 m from a bridge deck',
   'check.entOutside': '{id}: object outside the map',
+  'check.rockFloat': '{id}: rock {v} m above the ground (would float in game)',
   'check.heightRange': 'relief {id} exceeds the terrain height range by {v} m (clipped in game: raise Height scale)',
   'check.fixDrop': 'Remove',
   'check.fixMove': 'Move off',
@@ -373,6 +374,12 @@ export const en = {
   'check.buildingField': '{id}: building inside a field',
   'check.powerOverBuilding': '{id}: power line over a building',
   'check.roadField': '{id}: road crosses a field',
+  'check.houseOnRoad': '{id}: building on the road ({v} m into the corridor)',
+  'check.zoneOnRoad': '{id}: zone object on a road',
+  'check.zoneOnHouse': '{id}: zone object inside a building',
+  'check.onWater': '{id}: object in the water',
+  'check.roadOnWater': '{id}: road runs on water without a bridge',
+  'check.powerLoose': '{id}: power line end not on a pole ({v} loose)',
   'log.checkIssues': '{n} issue(s) detected: see the list in step 7 (Send) and the orange triangles on the map',
   'tab.wb': 'Workbench',
   'tab.fields': 'Fields',
@@ -500,6 +507,8 @@ export const en = {
   'zt.construction': 'Construction site',
   'zt.beach': 'Beach',
   'lbl.zoneFaction': 'Faction',
+  'lbl.zoneDecals': 'Decals',
+  'tip.zoneDecals': 'Ground decal density (oil, puddles, dirt, cracks): 0 = none, 1 = default',
   'log.siteMade': '{name}: {n} objects and decals, {s} fences / generators.',
   'err.siteEmpty': 'Nothing fits in the zone ({w}).',
   'log.prodForest': 'Production forest: {n} compartments ({c} clear-cut), {t} forestry tracks, {l} log piles',
@@ -1865,6 +1874,7 @@ export const fr: Record<Key, string> = {
   'check.bridgePitch': '{id} : éléments du tablier pas sur une seule ligne inclinée',
   'check.bridgeHouse': '{id} : bâtiment à moins de 5 m du tablier d’un pont',
   'check.entOutside': '{id} : objet hors de la carte',
+  'check.rockFloat': '{id} : rocher à {v} m au-dessus du sol (flotterait en jeu)',
   'check.heightRange': 'relief {id} : dépasse de {v} m la plage de hauteur du terrain (écrêté en jeu : augmenter Height scale)',
   'check.fixDrop': 'Retirer',
   'check.fixMove': 'Décaler',
@@ -1888,6 +1898,12 @@ export const fr: Record<Key, string> = {
   'check.buildingField': '{id} : bâtiment dans un champ',
   'check.powerOverBuilding': '{id} : ligne électrique au-dessus d’un bâtiment',
   'check.roadField': '{id} : route qui traverse un champ',
+  'check.houseOnRoad': '{id} : bâtiment sur la route ({v} m dans l\'emprise)',
+  'check.zoneOnRoad': '{id} : objet de zone sur une route',
+  'check.zoneOnHouse': '{id} : objet de zone dans un bâtiment',
+  'check.onWater': '{id} : objet dans l\'eau',
+  'check.roadOnWater': '{id} : route sur l\'eau sans pont',
+  'check.powerLoose': '{id} : bout de ligne électrique sans poteau ({v} libre)',
   'log.checkIssues': '{n} problème(s) détecté(s) : voir la liste à l’étape 7 (Envoyer) et les triangles orange sur la carte',
   'tab.wb': 'Workbench',
   'tab.fields': 'Champs',
@@ -2015,6 +2031,8 @@ export const fr: Record<Key, string> = {
   'zt.construction': 'Chantier',
   'zt.beach': 'Plage',
   'lbl.zoneFaction': 'Faction',
+  'lbl.zoneDecals': 'Decals',
+  'tip.zoneDecals': 'Ground decal density (oil, puddles, dirt, cracks): 0 = none, 1 = default',
   'log.siteMade': '{name} : {n} objets et décals, {s} clôtures / générateurs.',
   'err.siteEmpty': 'Rien ne tient dans la zone ({w}).',
   'log.prodForest': 'Forêt de production : {n} parcelles ({c} coupes rases), {t} pistes forestières, {l} tas de grumes',
@@ -3115,7 +3133,7 @@ export function importLang(text: string): boolean {
 }
 
 export function t(key: Key, vars?: Record<string, string | number>): string {
-  const s: string = dictOf(lang)?.[key] || en[key]
+  const s: string = dictOf(lang)?.[key] || en[key] || key
   // {msg} carries text from the Workbench or the bridge: rewritten for the UI language
   return vars ? s.replace(/\{(\w+)\}/g, (m, n: string) => (n in vars ? (n === 'msg' ? external(String(vars[n])) : String(vars[n])) : m)) : s
 }

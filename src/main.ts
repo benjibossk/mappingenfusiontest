@@ -20,7 +20,7 @@ import { cemeteryPathMasks, parcelGroundMasks, yardSurfaceMasks } from './module
 import { POWER_DEFAULTS, mergePowerLines, powerCorridorMasks, powerCorridorTest, tieJunctions, placePoles, poleDirtMasks, powerLineShape, type PowerKind, type PowerLine, type PowerStyle } from './modules/power'
 import { powerKindOf } from './modules/osmImport'
 import { powerWorld } from './modules/worldpower'
-import { accessShapes, gridTopology, planGrid, stationEntities, type PowerDistrib, type GridSite, type Station } from './modules/powergrid'
+import { pruneDanglingLines, accessShapes, gridTopology, planGrid, stationEntities, type PowerDistrib, type GridSite, type Station } from './modules/powergrid'
 import { FOREST_AVOID, GENERATORS, forestAvoidMissing, withAvoid, type Project, type ProjectEntity, type ProjectShape } from './project'
 import { openRealWorld, type RealPlace } from './realWorld'
 import { rasterCover, rle, unrle } from './modules/cover'
@@ -30,12 +30,13 @@ import { refReadOnly, setRefReadOnly, BRIDGE_URL, applyHeightmap, getStatus, get
 import { computeSurfaces, settlementMask, SURFACE_COLOURS, generateIsland, overfullBlocks, type Island } from './modules/island'
 import { computeRivers } from './modules/hydro'
 import { Sculpt } from './modules/sculpt'
+import { floatingRocks, rebaseRocks } from './modules/cliffRocks'
 import { type CampaignResult } from './modules/campaign'
 import { CROP_COLOURS, colourCrops, type Crop } from './modules/fieldlayout'
 import { cutForests, isAutumnBiome, riparianBands, riparianShapes, type RiparianPatch } from './modules/riparian'
 import { outsideHtml, outsideFor, wireOutside } from './outsideUi'
 import { forestEdges, forestEdgeShapes, forestFloorAreas } from './modules/forestEdge'
-import { clipRingToRect, coastRect, coastNoise, cutLineAtSea, islandMargin, keepOnIsland, polyCentroidSea, riverMouths, RIVER_MOUTH_M, SEA_CUT } from './modules/edgeBand'
+import { clipRingToRect, coastRect, coastNoise, cutLineAtSea, edgeSeaMask, islandMargin, keepOnIsland, polyCentroidSea, riverMouths, RIVER_MOUTH_M, SEA_CUT } from './modules/edgeBand'
 import { mergeForestPatches } from './modules/forestMerge'
 import { scatterBuildings } from './modules/scattered'
 import { generateTown } from './modules/town'
@@ -111,13 +112,32 @@ function splitLongLegs(pts: number[], max: number, closed: boolean): number[] {
 }
 const insideTerrain = <E extends { x: number; z: number }>(es: E[], g: { minX: number; minZ: number; step: number; cols: number; rows: number }) =>
   es.filter((e) => e.x >= g.minX && e.z >= g.minZ && e.x <= g.minX + (g.cols - 1) * g.step && e.z <= g.minZ + (g.rows - 1) * g.step)
+// roads: the single last pass (roadSanitize.finalizeRoadShape), points received vs kept logged per shape
+const finalRoad = (sh: Project['shapes'][number]) => {
+  if (!isRoadGenerator(sh.generator)) return sh
+  const out = finalizeRoadShape(sh), sent = sh.points.length / 2, kept = out.points.length / 2
+  const issues = roadGeometryIssues(out)
+  if (kept !== sent || issues.length) console.info(`[road] ${sh.id}: ${sent} pts in, ${kept} out` + (issues.length ? `, ${issues.length} issue(s) left: ${issues.map((i) => i.kind).join(',')}` : ''))
+  return out
+}
 const toWb = async (p: Project) => {
+  // gate: 2D world check before the send; fixable issues are fixed (and counted in the log), the rest listed
+  if (island) {
+    const before = worldChecks(worldCheckInput())
+    const fx = before.flatMap((it) => (it.fix ? [it.fix] : []))
+    if (fx.length) { applyFixes(fx, settled, zones, powerLines); autosave() }
+    const left = before.filter((it) => !it.fix)
+    console.info(`[worldCheck] before send: ${formatCounts(countByKind(before))}; fixed ${fx.length}, left ${formatCounts(countByKind(left))}`)
+    if (before.length) runChecks()
+  }
   const before = p.shapes.reduce((n, sh) => n + sh.points.length, 0), count = p.shapes.length
-  p = { ...p, shapes: p.shapes.map(withAvoid).map(sanitizeRoadShape).map((sh) => (sh.kind === 'spline' && !sh.lift?.length ? { ...sh, points: cleanSpline(sh.points) } : sh)).map(liftRoadShape).map((sh) => (sh.kind === 'polyline' && sh.closed && !sh.lift?.length ? { ...sh, points: splitLongLegs(sh.points, 200, true) } : sh)).filter((sh) => sh.points.length >= 4) }
+  p = { ...p, shapes: p.shapes.map(withAvoid).map((sh) => (sh.kind === 'spline' && !sh.lift?.length && !isRoadGenerator(sh.generator) ? { ...sh, points: cleanSpline(sh.points) } : sh)).map((sh) => (sh.kind === 'polyline' && sh.closed && !sh.lift?.length ? { ...sh, points: splitLongLegs(sh.points, 200, true) } : sh)).map(finalRoad).filter((sh) => sh.points.length >= 4) }
   const lostPts = (before - p.shapes.reduce((n, sh) => n + sh.points.length, 0)) / 2 - (count - p.shapes.length), crumbs = count - p.shapes.length
   // Workbench layer per type and 2 km square, small props / fences tilted on the slope (VANILLA_PLACEMENT_OPTIM.md)
   // nothing outside the terrain: an object past the edge stands in the void at its own height
   if (p.entities?.length && island) p = { ...p, entities: insideTerrain(p.entities, island.grid) }
+  // rocks: ycm again from the final relief (the generation grid is coarser and reshaped after placement)
+  if (p.entities?.length) p = { ...p, entities: rebaseRocks(p.entities, islandHeightAt) }
   if (p.entities?.length) { const ents = withWbLayers(p.entities); p = { ...p, entities: island ? withSlopeTilt(ents, islandHeightAt) : ents } }
   // every forest generator must avoid objects / roads / power lines (withAvoid forces it): 0 expected
   const noAvoid = forestAvoidMissing(p.shapes)
@@ -136,6 +156,7 @@ import { ffBiomeName, ffBiomeValue } from './ffbiome'
 import { SITE_RADIUS, pickSites, type Site, type SiteKind } from './modules/network'
 import { validate, type Issue } from './modules/validate'
 import { applyFixes, bridgeChecks, heightRangeCheck, preSendChecks, zoneLines, type PreIssue } from './validate/preSend'
+import { countByKind, formatCounts, worldChecks } from './validate/worldCheck'
 import { generateForests } from './modules/forestgen'
 import { clipForestsToWater } from './modules/forestWater'
 import { sendForests } from './modules/forestBatches'
@@ -184,7 +205,7 @@ const GC_FIELDS: readonly [string, Key, keyof BiomeSettings, boolean][] = [
 import { finalLayers } from './preview/finalMasks'
 import { drapeTint, forestGeneratorFor, mixedNeedle, treeTint, zoneForestLeaf, type ZoneLeafChoice } from './biomes/vegetation'
 import { registerAtelierCollab, notifyAtelierCollab } from './atelier/networks/comments'
-import { liftRoadShape, sanitizeRoadShape } from './modules/roadSanitize'
+import { finalizeRoadShape, isRoadGenerator, roadGeometryIssues } from './modules/roadSanitize'
 import { camLookAt, worldToMap } from './modules/wbCamera'
 import { buildingsFor } from './data/buildings'
 // three-level navigation (src/nav.ts): home / projects screens on #welcome, dashboard = the map + its sections
@@ -271,6 +292,8 @@ function nice(id: string, roadType?: string): string {
   const n = id.match(/(\d+)$/)?.[1] ?? ''
   let m = id.match(/^WATER_(RIVER|LAKE)_\d+$/)
   if (m) return t(m[1] === 'RIVER' ? 'name.river' : 'name.lake', { n })
+  const real = sites.find((s) => s.id === id)?.name
+  if (real) return real
   m = id.match(/^(TOWN|VILLAGE|HAMLET|FARM)_\d+$/)
   if (m) return t(('name.' + m[1].toLowerCase()) as K, { n })
   if (roadType && /^ROAD_/.test(id) && n) return `${t(('road.type.' + roadType) as K)} ${n}`
@@ -794,6 +817,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <label id="zoneDensRow" hidden>${t('lbl.zoneDens')} <select id="zoneDens"><option value="0.6">${t('dens.sparse')}</option><option value="1">${t('dens.normal')}</option><option value="1.5" selected>${t('dens.dense')}</option></select></label>
         <label id="zoneLeafRow" hidden>${t('lbl.zoneLeaf')} <select id="zoneLeaf"><option value="auto">${t('leaf.auto')}</option><option value="mixed">${t('leaf.mixed')}</option><option value="needle">${t('leaf.needle')}</option><option value="broad">${t('leaf.broad')}</option></select></label>
         <label id="zoneFactionRow" hidden>${t('lbl.zoneFaction')} <select id="zoneFaction"><option value="US">US</option><option value="USSR">USSR</option><option value="FIA">FIA</option></select></label>
+        <label title="${t('tip.zoneDecals')}">${t('lbl.zoneDecals')} <input id="zoneDecals" type="number" min="0" max="3" step="0.5" value="1" style="width:4em"></label>
         <label id="zoneHaRow" hidden>${t('lbl.zoneHa')} <input id="zoneHa" type="number" min="2" max="200" step="1" value="8"></label>
       </div>
       ${hint('hint.zone')}
@@ -1394,7 +1418,7 @@ function buildSite(type: SiteType, zone: number[]): ZoneItem {
   const allRoads = [...roads, ...existingRoads(), ...setLanes, ...zones.flatMap((z) => z.roads)].filter((r) => r.pts.length >= 4).map((r) => ({ pts: centreLine(r.pts, 4), half: roadHalf(r) }))
   const wet = waters.filter((w) => WATER_TYPES[w.type].closed).map((w) => w.pts)
   const ok = (x: number, z: number) => (!terrain || isLand(terrain, x, z)) && !wet.some((p) => pointInPoly(p, x, z)) && !settled.some((b) => Math.abs(b.x - x) < 30 && Math.abs(b.z - z) < 30 && pointInPoly(b.corners, x, z))
-  const zn = makeSiteZone(type, zone, { id, seed: num('seed') * 13 + zones.length, roads: allRoads, ground: terrain ? groundAt : undefined, ok, forests: areas.filter((a) => a.kind === 'forest').map((a) => a.pts), faction: $<HTMLSelectElement>('zoneFaction').value as Faction, rivers: waters.filter((w) => !WATER_TYPES[w.type].closed).map((w) => w.pts), water: (x, z) => (!!terrain && !isLand(terrain, x, z)) || wet.some((p) => pointInPoly(p, x, z)) })
+  const zn = makeSiteZone(type, zone, { id, seed: num('seed') * 13 + zones.length, roads: allRoads, ground: terrain ? groundAt : undefined, ok, forests: areas.filter((a) => a.kind === 'forest').map((a) => a.pts), faction: $<HTMLSelectElement>('zoneFaction').value as Faction, rivers: waters.filter((w) => !WATER_TYPES[w.type].closed).map((w) => w.pts), water: (x, z) => (!!terrain && !isLand(terrain, x, z)) || wet.some((p) => pointInPoly(p, x, z)), decals: num('zoneDecals') })
   return zn
 }
 function zoneSite(type: SiteType, zone: number[]) {
@@ -2535,6 +2559,7 @@ $<HTMLButtonElement>('tGen').addEventListener('click', () => {
     island = isl
     sink = undefined
     sculpt = new Sculpt(island.grid.cols, island.grid.step, num('tMax'), num('tSeed'), island.heights, 32, p.relief !== 'classic')
+    island.grid.edgeSeed = num('tSeed')
     rivers = undefined
     view.x = view.z = size / 2
     view.mpp = size / map.width
@@ -2558,6 +2583,7 @@ function useWorld(w: WorldExport) {
   let top = 1
   for (const h of island.heights) top = Math.max(top, h)
   sculpt = new Sculpt(cols, step, top, num('tSeed'), island.heights)
+  island.grid.edgeSeed = num('tSeed')
   rivers = undefined
   // the imported world replaces the previous project: nothing drawn on the old island is kept
   roads = []
@@ -2672,6 +2698,7 @@ function applyImageMap(r: ImageMapResult, img: HTMLImageElement, file: File) {
   imported = null // a new relief, not the world open in the Workbench
   // a picture map ends as an island with the random generator's coast (edgeBand.ts), not a block with a sheer wall
   sculpt!.islandCoast = true
+  delete island!.grid.edgeSeed
   island!.masks = undefined
   island!.surfaceMasks = undefined
   // roads: vanilla class from the drawn thickness, relative to the typical road of the picture
@@ -3191,6 +3218,7 @@ async function busy<T>(label: string, f: () => Promise<T> | T, cancel?: () => vo
     else toast(t('busy.done', { label, s }))
     return r
   } catch (e) {
+    console.error(e)
     toast(t('busy.fail', { label }), 'err')
     logEl.textContent = t('run.error', { label, msg: (e as Error).message })
     return undefined
@@ -4447,7 +4475,7 @@ function applyRealPlace(r: RealPlace) {
     for (const x of o.roads) roads.push({ id: nextRoadId(x.type), type: x.type, pts: x.pts, ...(x.width ? { width: x.width } : {}), ...(x.bridge ? { bridge: true } : {}) })
     for (const x of o.rivers) waters.push({ id: nextWaterId('river'), type: 'river', pts: x.pts, width: x.width, depth: 1.5 })
     for (const x of o.lakes) waters.push({ id: nextWaterId('lake'), type: 'lake', pts: x, width: 0, depth: 2 })
-    for (const s of o.sites) sites.push({ id: nextSiteId(s.kind), x: s.x, z: s.z, kind: s.kind })
+    for (const s of o.sites) sites.push({ id: nextSiteId(s.kind), x: s.x, z: s.z, kind: s.kind, ...(s.name ? { name: s.name } : {}) })
     o.forests.forEach((f, k) => areas.push({ id: `FOREST_OSM_${k + 1}`, kind: 'forest', leaf: f.leaf, ...(f.tall ? { tall: f.tall } : {}), pts: f.pts }))
     o.fields.forEach((f, k) => areas.push({ id: `FIELD_OSM_${k + 1}`, kind: 'field', pts: f }))
     if (o.buildings.length) { const b = osmBuildings(o.buildings); settled = b.placed; bSkipped = b.skipped; setInfo() }
@@ -4704,15 +4732,25 @@ function sentForests(all: MapArea[]): MapArea[] {
   return R ? f.map((a) => ({ ...a, pts: clipRingToRect(a.pts, R) })).filter((a) => a.pts.length >= 6) : f
 }
 /** picture maps (island coast, edgeBand.ts): the rectangle areas stay in, null otherwise */
-function edgeRect() {
-  if (!island || !sculpt?.islandCoast) return null
+function edgeRect(): [number, number, number, number] | null {
+  if (!island || !sculpt) return null
   const g = island.grid
+  // other maps: the natural edge ramp (edgeBand.ts applyEdgeRamp) is cut by coastSea, the rectangle is the whole map
+  if (!sculpt.islandCoast) return [g.minX, g.minZ, g.minX + (g.cols - 1) * g.step, g.minZ + (g.rows - 1) * g.step]
   return coastRect(g.minX, g.minZ, (Math.min(g.cols, g.rows) - 1) * g.step)
 }
 /** picture maps: true where the island coast put the ground under the sea (inside the coast margin only, so river
  *  beds inland never count) */
 function coastSea(): ((x: number, z: number) => boolean) | null {
-  if (!island || !sculpt?.islandCoast) return null
+  if (!island || !sculpt) return null
+  if (!sculpt.islandCoast) {
+    // natural edge ramp: sea on the ramp plus a 30 m shore margin (edgeSeaMask)
+    const g = island.grid, m = edgeSeaMask(sculpt.heights, g.cols, g.rows, g.step, sculpt.seed, 30)
+    return (x, z) => {
+      const c = Math.min(g.cols - 1, Math.max(0, Math.round((x - g.minX) / g.step))), r = Math.min(g.rows - 1, Math.max(0, Math.round((z - g.minZ) / g.step)))
+      return m[r * g.cols + c] === 1
+    }
+  }
   // the composed relief (sculpt), before the river carving: a river bed inland is no sea
   const g = island.grid, H = sculpt.heights, n = coastNoise(sculpt.seed)
   return (x, z) => {
@@ -5142,7 +5180,10 @@ function poleClearOfBuildings(x: number, z: number) {
 function powerShapes() {
   const plants = powerStations.filter((q) => q.kind === 'plant')
   const fromPlant = (pts: number[]) => pts.length >= 2 && plants.some((q) => Math.hypot(pts[0] - q.x, pts[1] - q.z) < 60)
-  const out = mergePowerLines(powerLines, 15, poleClearOfBuildings).map((l) => {
+  // cut at the coast first, then no line end in the void (dropped houses, sea cut stubs): powergrid.ts pruneDanglingLines
+  const sea = coastSea()
+  const live = pruneDanglingLines(powerLines, { stations: powerStations, houses: settled.map((b) => b.corners), land: sea ? (x, z) => !sea(x, z) : undefined })
+  const out = mergePowerLines(live, 15, poleClearOfBuildings).map((l) => {
     const sh = powerLineShape(l, l.id)
     if (fromPlant(sh.points)) return { ...sh, powerSource: true }
     // line arriving at the plant: reversed so the source is always point 0
@@ -5272,7 +5313,11 @@ function runChecks() {
     roads: [...roads.map((r) => ({ r, zone: undefined as number | undefined })), ...zones.flatMap((zn, k) => zn.roads.map((r) => ({ r, zone: k })))]
       .filter(({ r }) => r.pts.length >= 4).map(({ r, zone }) => ({ id: r.id, half: roadHalf(r), line: centreLine(r.pts, 4), zone })),
   })]
+  // 2D world check (worldCheck.ts): houses in a road corridor / on water, zone boxes on roads / houses, loose power ends
+  issues = [...issues, ...worldChecks(worldCheckInput())]
   issues = [...issues, ...heightRangeCheck(island.heights, g0)]
+  // rock pieces whose base would stand > 0.5 m above their footprint once sent (rebased on the final relief)
+  issues = [...issues, ...floatingRocks(rebaseRocks(zones.flatMap((zn) => zn.entities), islandHeightAt), islandHeightAt).map((r) => ({ kind: 'rockFloat' as const, id: r.id, x: r.x, z: r.z, value: r.over }))]
   // river bridges: deck vs road bed at both ends, one common pitch, houses kept off the deck
   {
     const hb = (id: string) => { const r = roads.find((q) => q.id === id); return r ? { half: roadHalf(r), dirt: DIRT_ROADS.has(r.type) } : undefined }
@@ -5306,9 +5351,35 @@ function runChecks() {
   draw()
   return issues
 }
+/** what the 2D world check reads: settled houses, roads + lanes, zones, power, a water mask (sea, lakes, rivers) */
+function worldCheckInput() {
+  const g0 = island!.grid, h = island!.heights
+  const sea = (x: number, z: number) => {
+    const c = Math.round(x / g0.step), r = Math.round(z / g0.step)
+    return c < 0 || r < 0 || c >= g0.cols || r >= g0.rows || h[r * g0.cols + c] <= 0.5
+  }
+  const lakes = waters.filter((w) => WATER_TYPES[w.type].closed && w.pts.length >= 6)
+  const rivers = waters.filter((w) => !WATER_TYPES[w.type].closed && w.pts.length >= 4).map((w) => ({ l: w.pts, half: w.width / 2 }))
+  const isLake = (x: number, z: number) => sea(x, z) || lakes.some((w) => pointInPoly(w.pts, x, z))
+  const nearRiver = (x: number, z: number) => rivers.some((r) => {
+    for (let i = 0; i + 3 < r.l.length; i += 2) {
+      const ax = r.l[i], az = r.l[i + 1], dx = r.l[i + 2] - ax, dz = r.l[i + 3] - az, L = dx * dx + dz * dz
+      if (x < Math.min(ax, ax + dx) - r.half || x > Math.max(ax, ax + dx) + r.half || z < Math.min(az, az + dz) - r.half || z > Math.max(az, az + dz) + r.half) continue
+      const t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)) : 0
+      if (Math.hypot(x - ax - t * dx, z - az - t * dz) < r.half) return true
+    }
+    return false
+  })
+  return {
+    houses: settled, zones,
+    roads: [...roads, ...setLanes].filter((r) => r.pts.length >= 4).map((r) => ({ id: r.id, half: roadHalf(r), line: centreLine(r.pts, 4) })),
+    power: powerLines as unknown as { id: string; path: number[] }[], stations: powerStations,
+    isWater: (x: number, z: number) => isLake(x, z) || nearRiver(x, z), isLake,
+  }
+}
 /** #1 auto-fix: drop / nudge the objects, then check again */
 function fixIssues(fixes: NonNullable<PreIssue['fix']>[]) {
-  const n = applyFixes(fixes, settled, zones)
+  const n = applyFixes(fixes, settled, zones, powerLines)
   autosave()
   runChecks()
   logEl.textContent = t('check.fixed', { n })
@@ -5397,6 +5468,8 @@ function contentDensity() {
   const objects = [...settled, ...zones.flatMap((zn) => zn.entities)]
   return densityGrid({ width: (g.cols - 1) * g.step, height: (g.rows - 1) * g.step, objects, forests: areas.filter((a) => a.kind === 'forest').map((a) => a.pts) })
 }
+/** 2D world check kinds get their own colour on the map (the rest: orange) */
+const ISSUE_COLOUR: Record<string, string> = { houseOnRoad: 'rgba(230,40,40,0.92)', zoneOnRoad: 'rgba(200,60,200,0.92)', zoneOnHouse: 'rgba(150,90,230,0.92)', onWater: 'rgba(40,140,240,0.92)', roadOnWater: 'rgba(20,90,200,0.92)', powerLoose: 'rgba(240,220,30,0.92)' }
 function drawIssues() {
   for (const it of issues) {
     const [x, y] = toScreen(it.x, it.z)
@@ -5405,7 +5478,7 @@ function drawIssues() {
     ctx.lineTo(x + 10, y + 7)
     ctx.lineTo(x - 10, y + 7)
     ctx.closePath()
-    ctx.fillStyle = 'rgba(255,150,0,0.92)'
+    ctx.fillStyle = ISSUE_COLOUR[it.kind] ?? 'rgba(255,150,0,0.92)'
     ctx.fill()
     ctx.strokeStyle = '#000'
     ctx.lineWidth = 1.5

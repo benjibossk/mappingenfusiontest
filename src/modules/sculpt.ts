@@ -3,7 +3,7 @@
 // after each stroke step (cheap), rivers can follow live.
 
 import { noise2 } from './island'
-import { applyIslandCoast } from './edgeBand'
+import { applyEdgeRamp, applyIslandCoast } from './edgeBand'
 
 export class Sculpt {
   readonly mc: number // macro nodes per side
@@ -92,19 +92,8 @@ export class Sculpt {
     }
     // the map edge stays sea whatever is painted
     if (this.islandCoast) applyIslandCoast(this.heights, cols, cols, step, this.seed, this.seaDepth)
-    else this.legacyRamp()
+    else applyEdgeRamp(this.heights, cols, cols, step, this.seed, this.seaDepth)
     return this.heights
-  }
-
-  //! the edge of every map but the picture ones: last 6 % of the map forced down to the sea floor
-  private legacyRamp() {
-    const { cols } = this
-    for (let r = 0; r < cols; r++) for (let c = 0; c < cols; c++) {
-      const edge = Math.min(c, r, cols - 1 - c, cols - 1 - r) / (cols - 1)
-      if (edge >= 0.06) continue
-      const t = edge / 0.06, floor = -this.seaDepth, i = r * cols + c, h = this.heights[i]
-      this.heights[i] = floor + (Math.min(h, -2) - floor) * t * t + (h - Math.min(h, -2)) * t * t * t
-    }
   }
 
   //! one brush step on the macro grid. dt-like strength: metres per step at the brush centre.

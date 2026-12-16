@@ -10,7 +10,7 @@ import { roleOf, type Role } from './roles'
 import type { ProjectEntity } from '../project'
 import { overBudgetCells, type DensityGrid, type Platform } from './platformBudget'
 
-export type IssueKind = 'noBridge' | 'steepRoad' | 'isolated' | 'buildingWet' | 'overlap' | 'overfull' | 'outside' | 'buildingField' | 'roadField' | 'overBudget' | 'powerOverBuilding' | 'duplicate'
+export type IssueKind = 'noBridge' | 'steepRoad' | 'isolated' | 'buildingWet' | 'overlap' | 'overfull' | 'outside' | 'buildingField' | 'roadField' | 'overBudget' | 'powerOverBuilding' | 'duplicate' | 'rockFloat'
 export interface Issue { kind: IssueKind; x: number; z: number; id: string; value?: number }
 
 // grade limits per road type: maxGrade() in network.ts, the same the auto network routes with

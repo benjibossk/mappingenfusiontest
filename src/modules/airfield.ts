@@ -29,6 +29,7 @@
 // Every prefab below carries its {GUID}; all were checked against the base-game resourceDatabase.rdb
 // (2026-11-25) and are listed in AIR_KNOWN_PREFABS (tests check nothing else is emitted).
 
+import { DECALS } from '../data/decals'
 import type { Grid } from './island'
 import type { ProjectEntity, ProjectShape } from '../project'
 import {
@@ -77,6 +78,12 @@ export const AIR_PREFABS = {
   // markings (flat meshes / decals, height 0)
   piano: air('{27DEA1289174B2DA}Prefabs/Structures/Infrastructure/Roads/Runway/Runway_Line_2x30.et', 15, 1, 0),
   hold: air('{26649EBE262394AE}Prefabs/Structures/Infrastructure/Roads/Runway/Runway_Line_WaitStart.et', 10, 1.1, 0),
+  lightTower: air('{80DF3BD810D032AF}Prefabs/Structures/Industrial/Towers/LightTower_01/LightTower_01.et', 1.2, 1, 16.7),
+  lightPortable: air('{0FE25F81E87E8131}Prefabs/Props/Airport/RunwayLightPortable_01/RunwayLightPortable_01_red.et', 0.15, 0.2, 0.4),
+  radar: air('{DED4DB7D08E6E0BE}Prefabs/Structures/Military/Radar/ApproachRadar_RPL5_01/ApproachRadar_RPL5_01.et', 3.4, 3.3, 8.8),
+  guardTower: air('{FBCE1861B987EA68}Prefabs/Structures/Military/Houses/GuardTower_01/GuardTower_01.et', 3.8, 4.4, 10.8),
+  taxiEdge: air('{FFFDC163BE13E55F}Prefabs/Structures/Infrastructure/Roads/Runway/Runway_Line_6x30.et', 15, 3, 0),
+  crossWalk: air('{92908467C49C83E5}Prefabs/Structures/Infrastructure/Roads/Runway/Runway_CrossWalk_2x30.et', 15, 11, 0),
   tyres: air('{93B0F2CFAEE378B9}Prefabs/Decals/Markings/Runway/DecalModel_AircraftTirePrints_01_v1.et', 7.9, 3.1, 0),
 } as const
 /** designation digits 0-9 (Runway_NumN.et), ~3 x 9 m each */
@@ -94,6 +101,7 @@ export const AIR_CRACKS = [
 ]
 /** spline generators: vanilla runway roads (fixed widths 10/20/40 m), roads, decal lines, fence */
 export const AIR_GEN = {
+  runway60: '{ECDB72CAC0EFF23F}Prefabs/WEGenerators/Roads/Concrete/RG_Runway_60m.et',
   runway40: '{463B1C1172BF1444}Prefabs/WEGenerators/Roads/Concrete/RG_Runway_40m.et',
   runway20: '{FBEB4E960DA4085A}Prefabs/WEGenerators/Roads/Concrete/RG_Runway_20m.et',
   runway10: '{A50367D5B2298655}Prefabs/WEGenerators/Roads/Concrete/RG_Runway_10m.et',
@@ -102,10 +110,11 @@ export const AIR_GEN = {
   dirt: '{8E83BBD5CEC42A11}Prefabs/WEGenerators/Roads/Dirt/RG_Road_Dirt_01.et',
   centre: '{E583F234A3FDB272}Prefabs/WEGenerators/Decals/Runway/RG_Runway_Line50_01.et',
   taxiLine: '{CBFAC6EDC0D57A02}Prefabs/WEGenerators/Decals/Runway/RG_Runway_Line50_01_Yellow.et',
-  fence: '{CA5FA41E2FC5DDA1}Prefabs/WEGenerators/Walls/Net/WG_NetFence_USSR_01.et',
+  fence: '{F16DA17D77523514}Prefabs/WEGenerators/Walls/Net/WG_NetFence_03.et',
+  skid: '{4C02871815ED50DE}Prefabs/WEGenerators/Decals/Runway/RG_SkidMarks_01_Light.et',
 }
 /** every prefab / generator this module can emit (rdb-verified) */
-export const AIR_KNOWN_PREFABS = new Set<string>([...Object.values(AIR_PREFABS).map((p) => p.p), ...AIR_DIGITS, ...AIR_CRACKS, ...Object.values(AIR_GEN)])
+export const AIR_KNOWN_PREFABS = new Set<string>([...Object.values(AIR_PREFABS).map((p) => p.p), ...AIR_DIGITS, ...AIR_CRACKS, ...Object.values(AIR_GEN), ...DECALS.oil, ...DECALS.petrol])
 
 export interface AirfieldSpec {
   length: number; width: number; surface: 'concrete' | 'asphalt' | StripSurface
@@ -119,13 +128,13 @@ export interface AirfieldSpec {
   tower: 'mil' | 'civil' | 'small' | null
   fuelTanks: number
 }
-const MIL = (length: number, taxiOff: number, linkEvery: number, apronW: number, apronD: number, hangars: number, shelters: number, fuelTanks: number): AirfieldSpec =>
-  ({ length, width: 40, surface: 'concrete', stripHalf: 75, taxi: 20, taxiOff, linkEvery, apronW, apronD, hangars, shelters, tower: 'mil', fuelTanks })
+const MIL = (width: number, length: number, taxiOff: number, linkEvery: number, apronW: number, apronD: number, hangars: number, shelters: number, fuelTanks: number): AirfieldSpec =>
+  ({ length, width, surface: 'concrete', stripHalf: 75, taxi: 20, taxiOff, linkEvery, apronW, apronD, hangars, shelters, tower: 'mil', fuelTanks })
 export const AIRFIELD_SPECS: Record<AirfieldKind, Record<AirfieldSize, AirfieldSpec>> = {
   military: {
-    small: MIL(900, 120, 450, 160, 80, 1, 2, 2),
-    medium: MIL(1100, 130, 450, 220, 90, 2, 4, 3),
-    large: MIL(1500, 150, 500, 300, 110, 3, 6, 4),
+    small: MIL(40, 900, 120, 450, 160, 80, 1, 2, 2),
+    medium: MIL(40, 1100, 130, 450, 220, 90, 2, 4, 3),
+    large: MIL(60, 1500, 150, 500, 300, 110, 3, 8, 4),
   },
   civil: {
     small: { length: 700, width: 20, surface: 'asphalt', stripHalf: 40, taxi: 0, taxiOff: 0, linkEvery: 0, apronW: 80, apronD: 45, hangars: 1, shelters: 0, tower: null, fuelTanks: 1 },
@@ -177,6 +186,8 @@ export interface Airfield {
   access: [number, number]
   /** placements dropped by the rules (role: reason) */
   rejected: string[]
+  /** tree clear zone: 50 m either side of the runway axis, full length + overrun (no trees / forest there) */
+  treeClear: Box
   /** extra width (m) the embankments added to the site box on a slope (flattenAirfield) */
   embank?: number
 }
@@ -245,7 +256,7 @@ export function generateAirfield(o: AirfieldOptions): Airfield {
   // --- runway surface
   const runway = lbox(0, 0, hwR, L)
   const paved = surface === 'concrete' || surface === 'asphalt'
-  const rwGen = surface === 'concrete' ? AIR_GEN.runway40 : surface === 'asphalt' ? AIR_GEN.asphalt : AIR_GEN.dirt
+  const rwGen = surface === 'concrete' ? (S.width >= 60 ? AIR_GEN.runway60 : AIR_GEN.runway40) : surface === 'asphalt' ? AIR_GEN.asphalt : AIR_GEN.dirt
   if (surface !== 'grass') shapes.push(roadShape(id('rwy'), pts([0, -L], [0, L]), rwGen, S.width))
   else for (let s = -L; s <= L + 0.1; s += 50) for (const sx of [-1, 1]) put('marker', AIR_PREFABS.marker, sx * (hwR + 1), s)
 
@@ -268,9 +279,12 @@ export function generateAirfield(o: AirfieldOptions): Airfield {
       const tt = round((R() - 0.5) * (S.width - 8)), ss = round((R() - 0.5) * 2 * (L - 40))
       placements.push({ role: 'mark', prefab: AIR_CRACKS[Math.floor(R() * 3)], box: lbox(tt, ss, 3.5, 4, round(R() * 360)) }); local.push({ role: 'mark', s: ss, t: tt, hs: 4, ht: 3.5, h: 0 })
     }
-    // edge lights every 60 m, threshold lights
-    for (let s = -L; s <= L + 0.1; s += 60) for (const sx of [-1, 1]) put('light', AIR_PREFABS.light, sx * (hwR + 2), s)
-    for (const s of [-L - 4, L + 4]) for (let t = -hwR; t <= hwR + 0.1; t += 5) put('light', AIR_PREFABS.lightEnd, t, s)
+    // edge lights ~63 m apart, 1 m outside the paved edge; threshold row 10 m apart, ~62 m beyond the digits
+    const nE = Math.max(2, Math.round((2 * L) / 63))
+    for (let i = 0; i <= nE; i++) for (const sx of [-1, 1]) put('light', AIR_PREFABS.light, sx * (hwR + 1), round(-L + (i * 2 * L) / nE))
+    for (const s of [-L - 2, L + 2]) for (let t = -hwR; t <= hwR + 0.1; t += 10) put('light', AIR_PREFABS.lightEnd, t, s)
+    // tyre skid marks on the centreline in both touchdown zones
+    if (kind === 'military') for (const end of [-1, 1]) line(`skid${end}`, AIR_GEN.skid, [0, end * (L - 320)], [0, end * (L - 110)])
   }
 
   // --- taxiways and links
@@ -283,6 +297,11 @@ export function generateAirfield(o: AirfieldOptions): Airfield {
     line(`lkl${Math.round(s)}`, AIR_GEN.taxiLine, [a + side * 4, s], [b, s])
     // holding line on the link, at the strip edge (where the link leaves the strip)
     if (sh < to) put('mark', AIR_PREFABS.hold, side * (sh - 3), s, 90)
+    if (kind === 'military') {
+      // crossing marking where the link meets the taxiway, portable red lights beside the hold line
+      put('mark', AIR_PREFABS.crossWalk, side * S.taxiOff, s, 90)
+      for (let k = 0; k < 3; k++) put('light', AIR_PREFABS.lightPortable, side * (sh - 3), s + w / 2 + 2 + k * 4.5)
+    }
   }
   let az = 0, apronT0 = 0 // apron centre along s, apron inner edge |t|
   if (kind === 'military') {
@@ -294,6 +313,8 @@ export function generateAirfield(o: AirfieldOptions): Airfield {
     for (let i = 1; i < n; i++) links.push(round(-tL + (i * 2 * tL) / n))
     for (const s of links) link(s, hwR, S.taxiOff - S.taxi / 2, S.taxi, taxiGen)
     for (let s = -tL; s <= tL + 0.1; s += 60) for (const d of [-1, 1]) put('light', AIR_PREFABS.lightTaxi, off + d * (S.taxi / 2 + 1.5), s)
+    // taxiway edge lines (Line_6x30, 30 m dashes every 60 m), clear of the links
+    for (let s = -tL + 45; s <= tL - 45; s += 60) if (links.every((k) => Math.abs(k - s) > 30)) for (const d of [-1, 1]) put('mark', AIR_PREFABS.taxiEdge, off + d * (S.taxi / 2 - 2), s, 90)
     az = round(-L * 0.35 + (R() - 0.5) * 60)
     apronT0 = S.taxiOff + S.taxi / 2
   } else if (kind === 'civil') {
@@ -331,6 +352,8 @@ export function generateAirfield(o: AirfieldOptions): Airfield {
     for (let i = 0; i < nStand; i++) {
       const s = round(az - S.apronW / 2 + pitch * (i + 0.5))
       put('mark', AIR_PREFABS.tyres, side * (apronT0 + standD / 2), s, 90)
+      // one oil / petrol stain per stand, off the tyre prints
+      put('mark', air(R() < 0.5 ? DECALS.oil[Math.floor(R() * 3)] : DECALS.petrol[Math.floor(R() * 4)], 1.5, 1.5, 0), side * (apronT0 + standD / 2 + (R() - 0.5) * 4), s + (R() < 0.5 ? -6 : 6), Math.floor(R() * 4) * 90)
       if (kind === 'military') put('prop', AIR_PREFABS.blast, side * (apronT0 + standD - 2), s, face, 'reject')
     }
     // service lane: ground power units + fuel barrels, every other stand
@@ -341,6 +364,8 @@ export function generateAirfield(o: AirfieldOptions): Airfield {
       for (let k = 0; k < 3; k++) put('prop', AIR_PREFABS.barrel, side * (laneT + 3), s + 4 + k * 0.9, 0, 'reject')
     }
     bandT0 = apronT0 + S.apronD + 4
+    // apron flood lights at both apron ends (outer edge)
+    if (kind === 'military') for (const e of [-1, 1]) put('lighttower', AIR_PREFABS.lightTower, side * (apronT0 + S.apronD - 3), round(az + e * (S.apronW / 2 + 4)), 0, 'reject')
     // building band, filled like village lots: cursor along s, each item takes its width + a gap
     const items: { role: string; pf: (typeof AIR_PREFABS)[keyof typeof AIR_PREFABS] }[] = []
     for (let i = 0; i < S.hangars; i++) items.push({ role: 'hangar', pf: AIR_PREFABS.hangar })
@@ -359,8 +384,11 @@ export function generateAirfield(o: AirfieldOptions): Airfield {
   const ws = R() < 0.5 ? -1 : 1
   put('windsock', AIR_PREFABS.windsock, side * (sh + 30), ws * (L - 120), 0, 'bump')
   if (S.tower === 'mil') {
-    const l = put('tower_ctrl', AIR_PREFABS.towerMil, side * 300, round(L * 0.05), face, 'bump')!
-    put('antenna', AIR_PREFABS.antenna, side * (Math.abs(l.t) + 20), l.s + 18, 0, 'bump')
+    // ~200 m off the axis (pushed out to the 1:7 line for its 32 m height) at 70 % of the runway length, facing it
+    const l = put('tower_ctrl', AIR_PREFABS.towerMil, side * 200, round(L * 0.4), face, 'bump')!
+    put('antenna', AIR_PREFABS.antenna, side * (Math.abs(l.t) + 20), l.s - 18, 0, 'bump')
+    // approach radar ~110 m off the axis (1:7 line), just past the -s runway end
+    put('radar', AIR_PREFABS.radar, side * 110, -L - 40, face, 'bump')
   } else if (S.tower && S.apronD > 0) {
     const pf = S.tower === 'civil' ? AIR_PREFABS.tower : AIR_PREFABS.towerSmall
     put('tower_ctrl', pf, side * (bandT0 + 30), round(az + S.apronW / 2 + 30), face, 'bump')
@@ -369,24 +397,31 @@ export function generateAirfield(o: AirfieldOptions): Airfield {
   // --- military: dispersal U-loop with hardened shelters at the +s end
   const extra: number[] = [] // |t| of the outermost items (platform and fence)
   if (kind === 'military' && S.shelters) {
-    const s0 = round(L * 0.45), s1 = tL, outer = S.taxiOff + 130
+    const s0 = round(L * 0.45), s1 = tL, outer = S.taxiOff + 90
     const lg = AIR_GEN.runway20
     shapes.push(roadShape(id('disp'), pts([off + side * (S.taxi / 2), s0], [side * outer, s0], [side * outer, s1], [off + side * (S.taxi / 2), s1]), lg, 20))
     taxiways.push(lbox(side * (S.taxiOff + outer) / 2, s0, (outer - S.taxiOff) / 2, 10), lbox(side * outer, (s0 + s1) / 2, 10, (s1 - s0) / 2), lbox(side * (S.taxiOff + outer) / 2, s1, (outer - S.taxiOff) / 2, 10))
-    const pf = AIR_PREFABS.shelter, pitch = pf.hw * 2 + 12
-    const n = Math.min(S.shelters, Math.floor((s1 - s0 - 20) / pitch))
-    for (let i = 0; i < n; i++) {
-      const s = round(s0 + 10 + pitch * (i + 0.5))
-      put('shelter', i % 2 ? AIR_PREFABS.shelterCamo : pf, side * (outer + 10 + 3 + pf.hd), s, face, 'bump')
+    // groups of 4 shelters, 17.5 m between neighbours, 40 m between groups; a jet blast deflector row
+    // (12 pieces 4.6 m apart, yaw = runway yaw + 90) behind each group
+    const pf = AIR_PREFABS.shelter, pitch = pf.hw * 2 + 17.5, gGap = 40
+    const span = (k: number) => k * pitch + Math.floor((k - 1) / 4) * gGap
+    let n = Math.min(S.shelters, Math.floor((s1 - s0 - 20) / pitch))
+    while (n > 0 && span(n) > s1 - s0 - 20) n--
+    const tS = outer + 10 + 3 + pf.hd, sStart = round((s0 + s1) / 2 - span(n) / 2)
+    for (let g = 0; g * 4 < n; g++) {
+      const k = Math.min(4, n - g * 4), g0 = sStart + g * (4 * pitch + gGap)
+      for (let i = 0; i < k; i++) put('shelter', i % 2 ? AIR_PREFABS.shelterCamo : pf, side * tS, round(g0 + pitch * (i + 0.5)), face, 'bump')
+      const gc = g0 + (k * pitch) / 2
+      for (let j = 0; j < 12; j++) put('prop', AIR_PREFABS.blast, side * (tS + pf.hd + 6), round(gc + (j - 5.5) * 4.6), 90, 'reject')
     }
-    extra.push(outer + 10 + 3 + pf.hd * 2)
+    extra.push(tS + pf.hd + 6 + AIR_PREFABS.blast.hd)
   }
 
   // --- fuel depot, isolated (>= 50 m from every other building)
   if (S.fuelTanks) {
     const big = kind === 'military'
     const tk = big ? AIR_PREFABS.fuelBig : AIR_PREFABS.fuel
-    const tc = big ? S.taxiOff + 110 : (S.taxiOff || sh) + 70
+    const tc = big ? Math.min(430, Math.max(170, S.taxiOff + 110)) : (S.taxiOff || sh) + 70
     let sc = -L + 50
     const others = () => local.filter((l) => l.h > 3)
     const far = (s: number) => others().every((l) => Math.max(Math.abs(l.s - s) - l.hs, Math.abs(Math.abs(l.t) - tc) - l.ht) > 50 + 30)
@@ -410,13 +445,15 @@ export function generateAirfield(o: AirfieldOptions): Airfield {
   let access: [number, number]
   if (kind === 'military') {
     // perimeter net fence (gap = gate on the building side, at the apron), inner perimeter road
-    const fo = maxT + 30, fi = sh + 40, fs = L + 100, gS = az, gw = 6
+    // NetFence_03: 190-450 m off the axis, ~100 m past the runway ends
+    const fo = Math.min(450, Math.max(190, maxT + 30)), fi = Math.max(190, sh + 40), fs = L + 100, gS = az, gw = 6
     const ring = (o2: number, i2: number, e: number): [number, number][] => [[side * o2, gS + gw], [side * o2, e], [-side * i2, e], [-side * i2, -e], [side * o2, -e], [side * o2, gS - gw]]
     shapes.push(wallShape(id('fence'), pts(...dense(ring(fo, fi, fs))), AIR_GEN.fence))
     shapes.push(roadShape(id('perim'), pts(...ring(fo - 10, fi - 10, fs - 10)), AIR_GEN.panel, 4))
     shapes.push(roadShape(id('gate'), pts([side * (fo + 15), gS], [side * (bandT0 || fo - 10), gS]), AIR_GEN.panel, 7))
     put('gate', AIR_PREFABS.barGate, side * fo, gS, 90, 'bump')
     put('guard', AIR_PREFABS.guardHouse, side * (fo - 8), gS + gw + 6, face, 'bump')
+    put('guard', AIR_PREFABS.guardTower, side * (fo - 8), gS - gw - 8, face, 'bump')
     access = W(side * (fo + 15), gS) as [number, number]
   } else if (kind === 'civil') {
     // car park on the road side of the terminal
@@ -437,11 +474,11 @@ export function generateAirfield(o: AirfieldOptions): Airfield {
   const sMin = Math.min(-L - 20, ...solid.map((l) => l.s - l.hs - 10)), sMax = Math.max(L + 20, ...solid.map((l) => l.s + l.hs + 10))
   const plat: FlattenRequest = { box: lbox(side * (pIn + pOut) / 2, (sMin + sMax) / 2, (pOut - pIn) / 2, (sMax - sMin) / 2), h0: 0, h1: 0, falloff: 40 }
   // whole footprint (fence, platforms and their falloff): what other generators must keep out of
-  const tOut = Math.max(pOut + 40, kind === 'military' ? maxT + 50 : 0), tIn = Math.max(hwR + 20 + strip.falloff, kind === 'military' ? sh + 50 : 0)
+  const tOut = Math.max(pOut + 40, kind === 'military' ? maxT + 50 : 0), tIn = Math.max(hwR + 20 + strip.falloff, kind === 'military' ? Math.max(190, sh + 40) + 10 : 0)
   const sLo = Math.min(sMin - 40, -L - 60 - strip.falloff, kind === 'military' ? -L - 110 : 0), sHi = Math.max(sMax + 40, L + 60 + strip.falloff, kind === 'military' ? L + 110 : 0)
   const site = lbox(side * (tOut - tIn) / 2, (sLo + sHi) / 2, (tOut + tIn) / 2, (sHi - sLo) / 2)
   return {
-    site, kind, size: o.size, spec: S, surface, side, runway, taxiways, apron, placements, local, shapes, flatten: [strip, plat], access, rejected,
+    site, treeClear: lbox(0, 0, 50, L + 60), kind, size: o.size, spec: S, surface, side, runway, taxiways, apron, placements, local, shapes, flatten: [strip, plat], access, rejected,
     entities: placements.map((p, i) => toEntity(p, `air-${o.seed}-${i}`)),
   }
 }

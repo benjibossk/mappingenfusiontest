@@ -36,6 +36,11 @@ import { styleTracks } from './network'
 import { GENERATORS, type ProjectEntity } from '../project'
 import { SITE_RADIUS, buildNetwork, insertPoint, maxGrade, nearestOn, routeLink, worstGrade, type Site, type SiteKind } from './network'
 import { validate, type Issue } from './validate'
+import type { PreIssue } from '../validate/preSend'
+import { dropOnRing, worldAutoFix } from '../validate/worldCheck'
+import { edgeSeaMask } from './edgeBand'
+/** shore band (m) kept free of content along the map-edge sea */
+export const EDGE_SHORE_M = 30
 import { settleVillages, type VillageParcel } from './village'
 import { parcelShareOf } from './parcelTemplates'
 import { MAX_PARCEL_GRADE, meanGrade } from './gen-common'
@@ -138,6 +143,8 @@ export interface WorldResult {
   /** who feeds whom (powergrid.topology.json, POWERGRID_LOGIC.md §6) */
   powerTopology?: PowerTopology
   issues: Issue[]
+  /** 2D world check (validate/worldCheck.ts): what the auto-fix did and what is left */
+  worldCheck?: { fixed: Record<string, number>; left: PreIssue[] }
   overfull: number
   /** V2 valley bridges (decks + piers) for the roads' `spans`; the river crossings stay with splitAtWater at export */
   bridges?: ProjectEntity[]
@@ -402,7 +409,7 @@ export async function generateWorld(p: WorldParams, cb: { progress?: (stage: Wor
   // the relief the page builds from this island (main.ts applyWorld -> tGen -> Sculpt.compose: 32 m macro + its own
   // detail noise) is what is drawn and sent: place everything on that one, not on the raw island (seed 21 live:
   // 32 % of land cells up to 9 m off, rocks buried, slopes / shores judged on another terrain)
-  { const sc = new Sculpt(island.grid.cols, island.grid.step, isl.maxHeight, isl.seed, island.heights, 32, isl.relief !== 'classic'); sc.seaDepth = isl.seaDepth; island.heights = sc.compose().slice() }
+  { const sc = new Sculpt(island.grid.cols, island.grid.step, isl.maxHeight, isl.seed, island.heights, 32, isl.relief !== 'classic'); sc.seaDepth = isl.seaDepth; island.heights = sc.compose().slice(); island.grid.edgeSeed = isl.seed }
   const g = island.grid, base = island.heights
   // 2. rivers + lakes (same as the Water step's "Generate")
   await step('water')
@@ -438,6 +445,8 @@ export async function generateWorld(p: WorldParams, cb: { progress?: (stage: Wor
   await step('sites')
   // one water mask for every placement: sea, carved wet cells (rivers, lake middles), lake outlines + shore margin
   const lakes0 = lakeMask(g, waters)
+  // the map-edge sea (edgeBand.ts natural ramp) + a 30 m shore band: no town, road or prefab on the beach or in the sea
+  edgeSeaMask(base, g.cols, g.rows, g.step, isl.seed, EDGE_SHORE_M).forEach((v, k) => { if (v) lakes0[k] = 1 })
   if (dm) damFootprint(base, g, dm.dams).forEach((v, k) => { if (v) lakes0[k] = 1 }) // the embankment is an obstacle for roads and placement (crest ends left open)
   const wetAt = (i: number) => lakes0[i] === 1 || (cur.wet?.[i] ?? 0) === 1 || cur.heights[i] <= 0.5
   let sites = placeWorldSites(lakeAsSea(cur.heights, lakes0), g, cur.sim.river, p, p.layerSeeds?.settlements ?? seed, cur.wet)
@@ -740,6 +749,8 @@ export async function generateWorld(p: WorldParams, cb: { progress?: (stage: Wor
         for (const sq of tr.squares) {
           const rb = squareRoundabout(roads, tr.lanes, sq.x, sq.z, sq.r + 4, `RB_${s.id}`)
           if (!rb) continue
+          // the ring radius ignores the houses already laid round the square: none may stand on or inside the ring
+          tr.placed = dropOnRing(tr.placed, sq.x, sq.z, rb.ring)
           roads = [...rb.roads, rb.ring]
           allRoads.splice(0, allRoads.length, ...roads, ...zones.flatMap((z) => z.roads))
           tr.lanes = rb.lanes
@@ -1120,6 +1131,9 @@ export async function generateWorld(p: WorldParams, cb: { progress?: (stage: Wor
   const rockZone = zones.find((zn) => zn.id === 'CLIFF_ROCKS')
   if (rockZone) paintRockSurfaces(surfaces, rockStamps(rockZone.entities), undefined, settleM)
   if (overfullBlocks(surfaces)) limitPerBlock(surfaces)
+  // 2D world check (validate/worldCheck.ts): houses on a road corridor / on water, zone boxes on roads or houses,
+  // loose power line ends; fixed here (pushed, shrunk or dropped), what cannot be fixed stays flagged
+  const worldCheck = worldAutoFix({ houses: settlement.placed, roads: [...roads, ...settlement.lanes], zones, power, stations: pw?.stations, isWater: (x, z) => isWater(x, z) || rc.near(x, z, 1), isLake: isLakeOrSea })
   const issues = validate({ roads, sites, settled: settlement.placed, power, refusedGaps: [], heights: cur.heights, grid: g })
   // the Workbench drops outline points closer than 0.5 m to the previous one (seed 21 report: 55 forest outlines
   // with lost points): merge them here so what is sent is what is built
@@ -1160,7 +1174,7 @@ export async function generateWorld(p: WorldParams, cb: { progress?: (stage: Wor
   }
   // the airfield is built into the world: whatever later stages laid on its footprint is cleared / rerouted (airClear.ts)
   for (const zn of zones.filter((z) => z.kind === 'airfield')) clearAirfield({ roads, lanes: settlement.lanes, paths: settlement.paths, squares: settlement.squares, settled: settlement.placed, parcels: settlement.parcels, fences: settlement.fences, sites, power, stations: pw?.stations, access: pw?.access, areas, campaign: camp, countryside, riparian, zones, waters }, zn)
-  return { params: p, island: isl, grid: g, heights: cur.heights, waters, sites, roads, zones, settlement, power, ...(pw && { powerStations: pw.stations, powerAccess: pw.access, powerTopology: withLamps(gridTopology(pw), lamps) }), areas, surfaces, issues, overfull: overfullBlocks(surfaces), ...(camp.fields.length && { campaign: camp, countryside }), ...(bridgesOut.length && { bridges: bridgesOut }), ...(riparian.length && { riparian }), ...(lamps.length && { streetLights: lamps }) }
+  return { params: p, island: isl, grid: g, heights: cur.heights, waters, sites, roads, zones, settlement, power, ...(pw && { powerStations: pw.stations, powerAccess: pw.access, powerTopology: withLamps(gridTopology(pw), lamps) }), areas, surfaces, issues, overfull: overfullBlocks(surfaces), ...(camp.fields.length && { campaign: camp, countryside }), ...(bridgesOut.length && { bridges: bridgesOut }), ...(riparian.length && { riparian }), ...(lamps.length && { streetLights: lamps }), worldCheck }
 }
 
 /** station footprint corners (x, z centre, yaw radians, w x d) */
