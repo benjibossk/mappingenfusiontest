@@ -374,6 +374,12 @@ export const en = {
   'check.buildingField': '{id}: building inside a field',
   'check.powerOverBuilding': '{id}: power line over a building',
   'check.roadField': '{id}: road crosses a field',
+  'check.houseOnRoad': '{id}: building on the road ({v} m into the corridor)',
+  'check.zoneOnRoad': '{id}: zone object on a road',
+  'check.zoneOnHouse': '{id}: zone object inside a building',
+  'check.onWater': '{id}: object in the water',
+  'check.roadOnWater': '{id}: road runs on water without a bridge',
+  'check.powerLoose': '{id}: power line end not on a pole ({v} loose)',
   'log.checkIssues': '{n} issue(s) detected: see the list in step 7 (Send) and the orange triangles on the map',
   'tab.wb': 'Workbench',
   'tab.fields': 'Fields',
@@ -1892,6 +1898,12 @@ export const fr: Record<Key, string> = {
   'check.buildingField': '{id} : bâtiment dans un champ',
   'check.powerOverBuilding': '{id} : ligne électrique au-dessus d’un bâtiment',
   'check.roadField': '{id} : route qui traverse un champ',
+  'check.houseOnRoad': '{id} : bâtiment sur la route ({v} m dans l\'emprise)',
+  'check.zoneOnRoad': '{id} : objet de zone sur une route',
+  'check.zoneOnHouse': '{id} : objet de zone dans un bâtiment',
+  'check.onWater': '{id} : objet dans l\'eau',
+  'check.roadOnWater': '{id} : route sur l\'eau sans pont',
+  'check.powerLoose': '{id} : bout de ligne électrique sans poteau ({v} libre)',
   'log.checkIssues': '{n} problème(s) détecté(s) : voir la liste à l’étape 7 (Envoyer) et les triangles orange sur la carte',
   'tab.wb': 'Workbench',
   'tab.fields': 'Champs',
@@ -3121,7 +3133,7 @@ export function importLang(text: string): boolean {
 }
 
 export function t(key: Key, vars?: Record<string, string | number>): string {
-  const s: string = dictOf(lang)?.[key] || en[key]
+  const s: string = dictOf(lang)?.[key] || en[key] || key
   // {msg} carries text from the Workbench or the bridge: rewritten for the UI language
   return vars ? s.replace(/\{(\w+)\}/g, (m, n: string) => (n in vars ? (n === 'msg' ? external(String(vars[n])) : String(vars[n])) : m)) : s
 }

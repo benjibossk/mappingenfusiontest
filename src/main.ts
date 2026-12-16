@@ -3216,6 +3216,7 @@ async function busy<T>(label: string, f: () => Promise<T> | T, cancel?: () => vo
     else toast(t('busy.done', { label, s }))
     return r
   } catch (e) {
+    console.error(e)
     toast(t('busy.fail', { label }), 'err')
     logEl.textContent = t('run.error', { label, msg: (e as Error).message })
     return undefined
