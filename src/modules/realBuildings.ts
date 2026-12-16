@@ -4,9 +4,11 @@
 
 import { BUILDINGS, type Building } from '../data/buildings'
 import { footprint, type Placed } from './settlements'
+import { polyOverlap } from './validate'
 
 const MAX_COST = 0.9 // sum of |log(size ratio)| on both sides; 0.9 ~ each side within x1.6
 const MAX = 4000
+const CELL = 60 // m, wider than the largest house
 
 /** smallest-area rectangle around a ring: yaw (deg, local +Z along an edge), centre, width (X) and depth (Z) */
 export function minRect(p: number[]) {
@@ -35,6 +37,7 @@ export function minRect(p: number[]) {
 export function osmBuildings(rings: number[][], pool: Building[] = BUILDINGS.filter((b) => b.cat !== 'block')) {
   const placed: Placed[] = []
   let skipped = 0
+  const grid = new Map<string, Placed[]>()
   for (const ring of rings) {
     if (placed.length >= MAX) { skipped++; continue }
     const r = minRect(ring)
@@ -49,14 +52,31 @@ export function osmBuildings(rings: number[][], pool: Building[] = BUILDINGS.fil
     }
     cands.sort((a, b) => a.cost - b.cost)
     if (!cands.length || cands[0].cost > MAX_COST) { skipped++; continue }
-    // a little variety between equally good prefabs, stable for the same footprint
-    cands = cands.filter((c) => c.cost <= cands[0].cost + 0.1)
-    const pick = cands[Math.abs(Math.round(r.cx * 7 + r.cz * 13)) % cands.length]
-    const yaw = Math.round(r.yaw + pick.turn)
-    const a = (yaw * Math.PI) / 180, s = Math.sin(a), c = Math.cos(a)
-    const bx = (pick.b.minX + pick.b.maxX) / 2, bz = (pick.b.minZ + pick.b.maxZ) / 2
-    const x = r.cx - (bx * c + bz * s), z = r.cz - (-bx * s + bz * c)
-    placed.push({ id: `OSM_BLD_${placed.length + 1}`, site: 'OSM', prefab: pick.b.prefab, cat: pick.b.cat, x, z, yaw: ((yaw % 360) + 360) % 360, corners: footprint(pick.b, x, z, yaw) })
+    // a little variety between equally good prefabs, stable for the same footprint; then the first
+    // that does not overlap a building already placed (a prefab is often a little larger than its OSM footprint)
+    const best = cands.filter((c) => c.cost <= cands[0].cost + 0.1)
+    const start = Math.abs(Math.round(r.cx * 7 + r.cz * 13)) % best.length
+    const order = [...best.slice(start), ...best.slice(0, start), ...cands.filter((c) => c.cost > cands[0].cost + 0.1 && c.cost <= MAX_COST)]
+    const gx = Math.floor(r.cx / CELL), gz = Math.floor(r.cz / CELL)
+    const near: Placed[] = []
+    for (let i = gx - 1; i <= gx + 1; i++) for (let j = gz - 1; j <= gz + 1; j++) near.push(...(grid.get(i + ',' + j) ?? []))
+    let done: Placed | null = null
+    for (const pick of order) {
+      const yaw = Math.round(r.yaw + pick.turn)
+      const a = (yaw * Math.PI) / 180, s = Math.sin(a), c = Math.cos(a)
+      const bx = (pick.b.minX + pick.b.maxX) / 2, bz = (pick.b.minZ + pick.b.maxZ) / 2
+      const x = r.cx - (bx * c + bz * s), z = r.cz - (-bx * s + bz * c)
+      const corners = footprint(pick.b, x, z, yaw)
+      if (near.some((o) => polyOverlap(o.corners, corners))) continue
+      done = { id: `OSM_BLD_${placed.length + 1}`, site: 'OSM', prefab: pick.b.prefab, cat: pick.b.cat, x, z, yaw: ((yaw % 360) + 360) % 360, corners }
+      break
+    }
+    if (!done) { skipped++; continue }
+    placed.push(done)
+    const k = gx + ',' + gz
+    let cell = grid.get(k)
+    if (!cell) grid.set(k, (cell = []))
+    cell.push(done)
   }
   return { placed, skipped }
 }
