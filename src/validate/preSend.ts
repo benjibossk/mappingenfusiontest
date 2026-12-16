@@ -12,14 +12,18 @@ import { polyOverlap } from '../modules/validate'
 import { pointInPoly } from '../modules/industrial'
 import { isLooseWallPiece } from '../modules/wallRuns'
 import { nearBridge } from '../modules/water'
+import { shrinkBox, type WorldKind } from './worldCheck'
 
 /** street lamp prefabs (streetLights.ts): exempt from onRoad as road furniture, checked on their own */
 export const STREET_LAMP = /LampStreet_E_0[123]_(4m|6m|single)|LampIndustrial_05\.et/
 
-export type PreKind = 'bldgOverlap' | 'onRoad' | 'entOutside' | 'shapeOnRoad' | 'heightRange' | 'lampOnRoad' | 'lampInBuilding' | 'bridgeStep' | 'bridgePitch' | 'bridgeHouse' | 'looseWall'
+export type PreKind = WorldKind | 'bldgOverlap' | 'onRoad' | 'entOutside' | 'shapeOnRoad' | 'heightRange' | 'lampOnRoad' | 'lampInBuilding' | 'bridgeStep' | 'bridgePitch' | 'bridgeHouse' | 'looseWall'
 export type Fix = { op: 'drop'; ref: Ref } | { op: 'move'; ref: Ref; dx: number; dz: number }
+  | { op: 'shrink'; ref: BoxRef; f: number } | { op: 'dropBox'; ref: BoxRef }
+/** a zone box (worldCheck.ts): shrunk round its centre, or dropped with the zone objects standing in it */
+export type BoxRef = { list: 'box'; zone: number; i: number }
 /** building index in `settled`, or entity index in zone `zone` */
-export type Ref = { list: 'settled'; i: number } | { list: 'zone'; zone: number; i: number }
+export type Ref = { list: 'settled'; i: number } | { list: 'zone'; zone: number; i: number } | { list: 'power'; i: number }
 export interface PreIssue { kind: PreKind; id: string; x: number; z: number; value?: number; fix?: Fix }
 
 interface Bldg { id: string; x: number; z: number; prefab: string; corners: number[]; ycm?: number }
@@ -148,22 +152,37 @@ export function preSendChecks(o: { width: number; height: number; settled: Bldg[
 }
 
 /** apply fixes in place; drops last (highest index first) so indices stay valid. Returns the count applied. */
-export function applyFixes(fixes: Fix[], settled: Bldg[], zones: { entities: Ent[] }[]): number {
+export function applyFixes(fixes: Fix[], settled: Bldg[], zones: { entities: Ent[]; boxes?: { corners: number[] }[] }[], power?: unknown[]): number {
   let n = 0
   for (const f of fixes) if (f.op === 'move') {
-    const o = f.ref.list === 'settled' ? settled[f.ref.i] : zones[f.ref.zone]?.entities[f.ref.i]
+    const o = f.ref.list === 'settled' ? settled[f.ref.i] : f.ref.list === 'zone' ? zones[f.ref.zone]?.entities[f.ref.i] : undefined
     if (!o) continue
     o.x += f.dx; o.z += f.dz
     const c = (o as Partial<Bldg>).corners
     if (c) for (let i = 0; i + 1 < c.length; i += 2) { c[i] += f.dx; c[i + 1] += f.dz }
     n++
+  } else if (f.op === 'shrink') {
+    const b = zones[f.ref.zone]?.boxes?.[f.ref.i]
+    if (b) { b.corners = shrinkBox(b.corners, f.f); n++ }
   }
-  const drops = fixes.filter((f) => f.op === 'drop').map((f) => f.ref)
-  const s = [...new Set(drops.filter((r) => r.list === 'settled').map((r) => r.i))].sort((a, b) => b - a)
+  const drops: Ref[] = fixes.flatMap((f) => (f.op === 'drop' ? [f.ref] : []))
+  // a dropped box takes the zone objects standing in it
+  const boxDrops = fixes.flatMap((f) => (f.op === 'dropBox' ? [f.ref] : []))
+  const bd = new Map<number, Set<number>>()
+  for (const r of boxDrops) {
+    const zn = zones[r.zone], b = zn?.boxes?.[r.i]
+    if (!b) continue
+    zn.entities.forEach((e, i) => { if (b.corners.length >= 6 && pointInPoly(b.corners, e.x, e.z)) drops.push({ list: 'zone', zone: r.zone, i }) })
+    if (!bd.has(r.zone)) bd.set(r.zone, new Set())
+    bd.get(r.zone)!.add(r.i)
+  }
+  const s = [...new Set(drops.flatMap((r) => (r.list === 'settled' ? [r.i] : [])))].sort((a, b) => b - a)
   for (const i of s) { settled.splice(i, 1); n++ }
   const zd = new Map<number, Set<number>>()
   for (const r of drops) if (r.list === 'zone') { if (!zd.has(r.zone)) zd.set(r.zone, new Set()); zd.get(r.zone)!.add(r.i) }
   for (const [k, set] of zd) for (const i of [...set].sort((a, b) => b - a)) { zones[k]?.entities.splice(i, 1); n++ }
+  for (const [k, set] of bd) for (const i of [...set].sort((a, b) => b - a)) { zones[k]?.boxes?.splice(i, 1); n++ }
+  if (power) for (const i of [...new Set(drops.flatMap((r) => (r.list === 'power' ? [r.i] : [])))].sort((a, b) => b - a)) { power.splice(i, 1); n++ }
   return n
 }
 
