@@ -111,9 +111,17 @@ function splitLongLegs(pts: number[], max: number, closed: boolean): number[] {
 }
 const insideTerrain = <E extends { x: number; z: number }>(es: E[], g: { minX: number; minZ: number; step: number; cols: number; rows: number }) =>
   es.filter((e) => e.x >= g.minX && e.z >= g.minZ && e.x <= g.minX + (g.cols - 1) * g.step && e.z <= g.minZ + (g.rows - 1) * g.step)
+// roads: the single last pass (roadSanitize.finalizeRoadShape), points received vs kept logged per shape
+const finalRoad = (sh: Project['shapes'][number]) => {
+  if (!isRoadGenerator(sh.generator)) return sh
+  const out = finalizeRoadShape(sh), sent = sh.points.length / 2, kept = out.points.length / 2
+  const issues = roadGeometryIssues(out)
+  if (kept !== sent || issues.length) console.info(`[road] ${sh.id}: ${sent} pts in, ${kept} out` + (issues.length ? `, ${issues.length} issue(s) left: ${issues.map((i) => i.kind).join(',')}` : ''))
+  return out
+}
 const toWb = async (p: Project) => {
   const before = p.shapes.reduce((n, sh) => n + sh.points.length, 0), count = p.shapes.length
-  p = { ...p, shapes: p.shapes.map(withAvoid).map(sanitizeRoadShape).map((sh) => (sh.kind === 'spline' && !sh.lift?.length ? { ...sh, points: cleanSpline(sh.points) } : sh)).map(liftRoadShape).map((sh) => (sh.kind === 'polyline' && sh.closed && !sh.lift?.length ? { ...sh, points: splitLongLegs(sh.points, 200, true) } : sh)).filter((sh) => sh.points.length >= 4) }
+  p = { ...p, shapes: p.shapes.map(withAvoid).map((sh) => (sh.kind === 'spline' && !sh.lift?.length && !isRoadGenerator(sh.generator) ? { ...sh, points: cleanSpline(sh.points) } : sh)).map((sh) => (sh.kind === 'polyline' && sh.closed && !sh.lift?.length ? { ...sh, points: splitLongLegs(sh.points, 200, true) } : sh)).map(finalRoad).filter((sh) => sh.points.length >= 4) }
   const lostPts = (before - p.shapes.reduce((n, sh) => n + sh.points.length, 0)) / 2 - (count - p.shapes.length), crumbs = count - p.shapes.length
   // Workbench layer per type and 2 km square, small props / fences tilted on the slope (VANILLA_PLACEMENT_OPTIM.md)
   // nothing outside the terrain: an object past the edge stands in the void at its own height
@@ -184,7 +192,7 @@ const GC_FIELDS: readonly [string, Key, keyof BiomeSettings, boolean][] = [
 import { finalLayers } from './preview/finalMasks'
 import { drapeTint, forestGeneratorFor, mixedNeedle, treeTint, zoneForestLeaf, type ZoneLeafChoice } from './biomes/vegetation'
 import { registerAtelierCollab, notifyAtelierCollab } from './atelier/networks/comments'
-import { liftRoadShape, sanitizeRoadShape } from './modules/roadSanitize'
+import { finalizeRoadShape, isRoadGenerator, roadGeometryIssues } from './modules/roadSanitize'
 import { camLookAt, worldToMap } from './modules/wbCamera'
 import { buildingsFor } from './data/buildings'
 // three-level navigation (src/nav.ts): home / projects screens on #welcome, dashboard = the map + its sections
