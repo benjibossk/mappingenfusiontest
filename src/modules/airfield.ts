@@ -29,6 +29,7 @@
 // Every prefab below carries its {GUID}; all were checked against the base-game resourceDatabase.rdb
 // (2026-11-25) and are listed in AIR_KNOWN_PREFABS (tests check nothing else is emitted).
 
+import { DECALS } from '../data/decals'
 import type { Grid } from './island'
 import type { ProjectEntity, ProjectShape } from '../project'
 import {
@@ -105,7 +106,7 @@ export const AIR_GEN = {
   fence: '{CA5FA41E2FC5DDA1}Prefabs/WEGenerators/Walls/Net/WG_NetFence_USSR_01.et',
 }
 /** every prefab / generator this module can emit (rdb-verified) */
-export const AIR_KNOWN_PREFABS = new Set<string>([...Object.values(AIR_PREFABS).map((p) => p.p), ...AIR_DIGITS, ...AIR_CRACKS, ...Object.values(AIR_GEN)])
+export const AIR_KNOWN_PREFABS = new Set<string>([...Object.values(AIR_PREFABS).map((p) => p.p), ...AIR_DIGITS, ...AIR_CRACKS, ...Object.values(AIR_GEN), ...DECALS.oil, ...DECALS.petrol])
 
 export interface AirfieldSpec {
   length: number; width: number; surface: 'concrete' | 'asphalt' | StripSurface
@@ -331,6 +332,8 @@ export function generateAirfield(o: AirfieldOptions): Airfield {
     for (let i = 0; i < nStand; i++) {
       const s = round(az - S.apronW / 2 + pitch * (i + 0.5))
       put('mark', AIR_PREFABS.tyres, side * (apronT0 + standD / 2), s, 90)
+      // one oil / petrol stain per stand, off the tyre prints
+      put('mark', air(R() < 0.5 ? DECALS.oil[Math.floor(R() * 3)] : DECALS.petrol[Math.floor(R() * 4)], 1.5, 1.5, 0), side * (apronT0 + standD / 2 + (R() - 0.5) * 4), s + (R() < 0.5 ? -6 : 6), Math.floor(R() * 4) * 90)
       if (kind === 'military') put('prop', AIR_PREFABS.blast, side * (apronT0 + standD - 2), s, face, 'reject')
     }
     // service lane: ground power units + fuel barrels, every other stand

@@ -8,6 +8,7 @@
 // (catalogue dims, library/dims.ts) when it fits a module cell; the literal estimate otherwise (shed 16x43 m,
 // US antenna with its guy wires, camo nets, helipad: bigger than a 12 m cell, the module layout reserves their room).
 
+import { DECALS } from '../data/decals'
 import type { ProjectEntity, ProjectShape } from '../project'
 import type { FlattenRequest as Platform } from './industrial'
 import { round, wallShape } from './gen-common'
@@ -272,7 +273,7 @@ export const MOD_PREFABS = {
   flag: P('1A8791C2BC2B8B75', 'Structures/Military/Flags/FlagPole_01/FlagPole_01_empty'),
   dirtTracks: P('5AA67DAA2FB46434', 'WEGenerators/Decals/Dirt/RG_Dirt_Tracks_01'),
   metalWall: '{191C938B76395B29}PrefabLibrary/DefaultLibrary/Generators/Walls/Metal/WG_MetalWall_01.et',
-  oil: '{BD7194E89FF448BA}PrefabLibrary/DefaultLibrary/Decals/Stains/Decal_OilStain_01_large.et',
+  oil: DECALS.oil[2],
   dirt: P('4932978A48FA10B0', 'Decals/Dirt/Decal_Dirt_Patch_05'),
   wrecks: ['{002B8C09F0E7E371}Prefabs/Props/Wrecks/S1203_wreck/S1203_wreck_static.et', '{1A1CE09F7BCA6650}Prefabs/Props/Wrecks/S105_wreck/S105_wreck_static.et', '{44277710A8E45F97}Prefabs/Props/Wrecks/UAZ469_wreck/UAZ469_wreck_rusty_static.et', '{56FFF0C990358ED2}Prefabs/Props/Wrecks/UAZ452_wreck/UAZ452_wreck_static.et', '{3386EAA823BE462E}Prefabs/Props/Wrecks/UAZ469_wreck/UAZ469_wreck_static.et'],
   bigWrecks: ['{AE300E34EA8FF40C}Prefabs/Props/Wrecks/Ural4320_wreck/Ural4320_wreck_static.et', '{6BE5C753730DBFED}Prefabs/Props/Wrecks/M923A1_wreck/M923A1_wreck_static.et'],
@@ -516,7 +517,7 @@ export function makeJunkyard(polygon: number[], c: ModuleCtx): ModuleOut {
   const pick = <T>(a: readonly T[]) => a[Math.floor(rand() * a.length)]
   cells.forEach((q, k) => {
     const lab = Lb[sol.label[k]], Y = g.yaw
-    if (lab === 'lane') { if (rand() < 0.5) ent(MOD_PREFABS.oil, ...L(q, (rand() - 0.5) * 3, (rand() - 0.5) * 8), rand() * 360) }
+    if (lab === 'lane') { if (rand() < 0.5) ent(rand() < 0.5 ? DECALS.oil[Math.floor(rand() * 4)] : DECALS.petrol[Math.floor(rand() * 4)], ...L(q, (rand() - 0.5) * 3, (rand() - 0.5) * 8), rand() * 360) }
     else if (lab === 'wrecks') {
       // two rows of three wrecks, nose to the lane-side; some trucks
       for (const lv of [-3.2, 3.2]) for (const lu of [-4, 0, 4]) {
@@ -540,7 +541,7 @@ export function makeJunkyard(polygon: number[], c: ModuleCtx): ModuleOut {
       const [x, z] = L(q, 0, -3); prop(pick(MOD_PREFABS.garbage), x, z, Y + 90, 6, 2.5, 1.5, 'scrap')
       const [x2, z2] = L(q, -2.5, 2.5); prop(pick(MOD_PREFABS.farmWrecks), x2, z2, rand() * 360, 3, 3, 1.5, 'scrap')
       const [x3, z3] = L(q, 3, 2.5); if (rand() < 0.5) prop(MOD_PREFABS.container, x3, z3, Y, 2.6, 6, 1.4, 'scrap'); else prop(MOD_PREFABS.craneCabin, x3, z3, Y, 2.6, 4, 2.4, 'scrap')
-    } else if (rand() < 0.6) ent(MOD_PREFABS.dirt, q.x, q.z, rand() * 360)
+    } else if (rand() < 0.6) ent(DECALS.dirtPatch[Math.floor(rand() * DECALS.dirtPatch.length)], q.x, q.z, rand() * 360)
   })
   return out
 }

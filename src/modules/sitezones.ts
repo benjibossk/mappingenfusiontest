@@ -7,6 +7,7 @@
 import { ZONE_AVOID, type ProjectEntity, type ProjectShape } from '../project'
 import type { ZoneItem } from './zones'
 import { FENCES, VEG } from '../data/biomes'
+import { DECALS, DECAL_RULES, SITE_DECAL_SET, scatterDecals } from '../data/decals'
 import { round } from './gen-common'
 import { prefabDims } from '../library/dims.ts'
 import { makeCamp, makeJunkyard, type Faction, type ModuleOut } from './modules'
@@ -36,9 +37,9 @@ export const SITE_PREFABS = {
   aisleLine: '{64D8305E29E4990B}Prefabs/WEGenerators/Decals/Runway/RG_Runway_Line20_01.et', // native decal-along-spline
   asphaltStripe: '{0F9BCCF948B130C8}Prefabs/WEGenerators/Decals/Asphalt/RG_Asphalt_Patch_Stripe_01.et',
   dirtTracks: '{5AA67DAA2FB46434}Prefabs/WEGenerators/Decals/Dirt/RG_Dirt_Tracks_01.et',
-  cracks: ['{0B6336953A280DC2}Prefabs/Decals/Asphalt/Decal_Asphalt_Cracks_01.et', '{77C91FAB81C2F906}Prefabs/Decals/Asphalt/Decal_Asphalt_Cracks_02.et', '{925553528D276E6D}Prefabs/Decals/Asphalt/Decal_Asphalt_Cracks_03.et'],
-  oil: ['{E0A677D469189266}PrefabLibrary/DefaultLibrary/Decals/Stains/Decal_OilStain_01_small.et', '{A98D90FCA8DFB543}PrefabLibrary/DefaultLibrary/Decals/Stains/Decal_OilStain_01_medium.et', '{BD7194E89FF448BA}PrefabLibrary/DefaultLibrary/Decals/Stains/Decal_OilStain_01_large.et', '{05376BFA97E95AC4}PrefabLibrary/DefaultLibrary/Decals/Stains/Decal_PetrolStain_01_V1.et', '{69635F1A2B2DD5EA}PrefabLibrary/DefaultLibrary/Decals/Stains/Decal_PetrolStain_01_V2.et'],
-  dirt: ['{ACAEDB73441F87DB}Prefabs/Decals/Dirt/Decal_Dirt_Patch_04.et', '{4932978A48FA10B0}Prefabs/Decals/Dirt/Decal_Dirt_Patch_05.et', '{2566A36AF43E9F9E}Prefabs/Decals/Dirt/Decal_Dirt_Patch_06.et', '{C0FAEF93F8DB08F5}Prefabs/Decals/Dirt/Decal_Dirt_Patch_07.et'],
+  cracks: DECALS.cracks,
+  oil: [...DECALS.oil, ...DECALS.petrol],
+  dirt: DECALS.dirtPatch,
   graves: ['{90582DA173C00605}Prefabs/Structures/Cultural/Cemeteries/Tombstones/GraveStone_E_01_A.et', '{FC0C1941CF04892B}Prefabs/Structures/Cultural/Cemeteries/Tombstones/GraveStone_E_01_B.et', '{199055B8C3E11E40}Prefabs/Structures/Cultural/Cemeteries/Tombstones/GraveStone_E_01_C.et', '{24A47080B68D9777}Prefabs/Structures/Cultural/Cemeteries/Tombstones/GraveStone_E_01_D.et', '{CEB004E2CC4D880A}Prefabs/Structures/Cultural/Cemeteries/Tombstones/GraveStone_E_02_A.et', '{A2E4300270890724}Prefabs/Structures/Cultural/Cemeteries/Tombstones/GraveStone_E_02_B.et'],
   cars: ['{002B8C09F0E7E371}Prefabs/Props/Wrecks/S1203_wreck/S1203_wreck_static.et', '{1A1CE09F7BCA6650}Prefabs/Props/Wrecks/S105_wreck/S105_wreck_static.et', '{3386EAA823BE462E}Prefabs/Props/Wrecks/UAZ469_wreck/UAZ469_wreck_static.et', '{18D107DB09E20A36}Prefabs/Props/Wrecks/UAZ469_wreck/UAZ469_wreck_blue_static.et', '{56FFF0C990358ED2}Prefabs/Props/Wrecks/UAZ452_wreck/UAZ452_wreck_static.et'],
   wrecks: ['{002B8C09F0E7E371}Prefabs/Props/Wrecks/S1203_wreck/S1203_wreck_static.et', '{1A1CE09F7BCA6650}Prefabs/Props/Wrecks/S105_wreck/S105_wreck_static.et', '{44277710A8E45F97}Prefabs/Props/Wrecks/UAZ469_wreck/UAZ469_wreck_rusty_static.et', '{56FFF0C990358ED2}Prefabs/Props/Wrecks/UAZ452_wreck/UAZ452_wreck_static.et', '{AE300E34EA8FF40C}Prefabs/Props/Wrecks/Ural4320_wreck/Ural4320_wreck_static.et', '{6BE5C753730DBFED}Prefabs/Props/Wrecks/M923A1_wreck/M923A1_wreck_static.et', '{F9B96527E16549AB}Prefabs/Props/Wrecks/M998_wreck/M998_wreck_static.et'],
@@ -60,6 +61,7 @@ export interface SiteContext {
   faction?: Faction // military camp side (US / USSR / FIA)
   rivers?: number[][] // open water centre lines (module sites keep off them)
   water?: (x: number, z: number) => boolean // sea / lake test (beach)
+  decals?: number // ground decal density multiplier (0 = off, 1 = default)
 }
 
 function rng(seed: number) {
@@ -126,7 +128,10 @@ export function makeSiteZone(type: SiteType, polygon: number[], c: SiteContext):
       // bay separator stripe (decal, 5 m long) on the left side of the bay
       decal(SITE_PREFABS.stripe, b.x - f.ux * 1.25, b.z - f.uz * 1.25, b.yaw)
       const r = rand()
-      if (r < 0.35) prop(pick(SITE_PREFABS.cars), b.x, b.z, b.yaw + (rand() - 0.5) * 8, 1.8, 4.2, 1.6)
+      if (r < 0.35) {
+        prop(pick(SITE_PREFABS.cars), b.x, b.z, b.yaw + (rand() - 0.5) * 8, 1.8, 4.2, 1.6)
+        if (rand() < 0.4 * (c.decals ?? 1)) decal(pick(DECALS.oil), b.x + (rand() - 0.5), b.z + (rand() - 0.5), rand() * 360) // oil under the parked car
+      }
       else if (r < 0.55) decal(pick(SITE_PREFABS.oil), b.x + (rand() - 0.5), b.z + (rand() - 0.5), rand() * 360)
     }
     // aisles: asphalt stripe + lamps every 25 m, cracks
@@ -140,6 +145,7 @@ export function makeSiteZone(type: SiteType, polygon: number[], c: SiteContext):
       if (u1 - u0 > 5) shapes.push({ id: `${c.id}_aisle${k}`, kind: 'spline', closed: false, points: [...a, ...b].map(round), generator: SITE_PREFABS.asphaltStripe })
       boxes.push({ corners: [...P(u0 - 1.25).map((q, i) => q - (i ? f.vz : f.vx) * 8), ...P(u1 + 1.25).map((q, i) => q - (i ? f.vz : f.vx) * 8), ...P(u1 + 1.25).map((q, i) => q + (i ? f.vz : f.vx) * 8), ...P(u0 - 1.25).map((q, i) => q + (i ? f.vz : f.vx) * 8)], role: 'pave', h: 0.05 })
       for (let u = u0; u <= u1; u += 25) { const [x, z] = P(u); if (!inPoly(polygon, x, z)) continue; prop(SITE_PREFABS.lamp, x, z, yawOut, 0.4, 0.4, 6, 'lamp'); lamp++ }
+      for (let u = u0; u <= u1; u += 6) if (rand() < 0.1 * (c.decals ?? 1)) { const [x, z] = P(u + rand() * 4); if (inPoly(polygon, x, z)) decal(pick(DECALS.puddle), x, z, rand() * 360) } // puddles on 10 % of the aisle cells
       for (let u = u0; u <= u1; u += 15) if (rand() < 0.5) { const [x, z] = P(u + rand() * 10); if (inPoly(polygon, x, z)) decal(pick(SITE_PREFABS.cracks), x, z, rand() * 360) }
     }
     if (!lamp && bays.length) warnings.push('parking: no lamp')
@@ -245,6 +251,15 @@ export function makeSiteZone(type: SiteType, polygon: number[], c: SiteContext):
       for (const s of [-1, 1]) for (const side of [-1, 1]) boxes.push({ corners: rectAt(b.x + b.ux * s * len * 0.3 - b.uz * side * (b.half + 1.5), b.z + b.uz * s * len * 0.3 + b.ux * side * (b.half + 1.5), yawOut, 1.2, 3), role: 'barracks', h: 1.1 })
       decal(SITE_PREFABS.crossWalk, b.x + b.ux * len * 0.5, b.z + b.uz * len * 0.5, yawOut + 90)
     }
+  }
+  // ground dressing: per-zone decal scatter, off footprints / water / slopes
+  const set = SITE_DECAL_SET[type]
+  if (set && (c.decals ?? 1) > 0) {
+    const GROUND = new Set(['pasture', 'pave', 'area', 'lot', 'orchard', 'sand']) // ground covers, not footprints
+    const avoid = boxes.filter((b) => !GROUND.has(b.role)).map((b) => b.corners)
+    const g = c.ground
+    for (const d of scatterDecals(polygon, DECAL_RULES[set], { rand, density: c.decals, avoid, water: c.water, ok, slope: g ? (x, z) => slopeAt(g, x, z) : undefined, existing: ents }))
+      decal(d.prefab, d.x, d.z, d.yaw)
   }
   return { id: c.id, kind: 'site', sub: type, x: cx, z: cz, yaw: Math.round(yawOut), seed: c.seed, boxes, shapes, entities: ents, flat: [], plat, roads: [], warnings }
 }
