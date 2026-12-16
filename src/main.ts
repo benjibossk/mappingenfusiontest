@@ -4472,13 +4472,21 @@ function applyRealPlace(r: RealPlace) {
   $<HTMLInputElement>('tSeaLevel').value = '0'
   const o = r.osm
   if (o) {
-    for (const x of o.roads) roads.push({ id: nextRoadId(x.type), type: x.type, pts: x.pts, ...(x.width ? { width: x.width } : {}), ...(x.bridge ? { bridge: true } : {}) })
+    // the real relief ends at the coast: nothing goes on ground at or under the sea (+1.5 m margin for the 20 m cells)
+    const dry = (x: number, z: number) => groundAt(x, z) > 1.5
+    for (const x of o.roads) {
+      // split a road where it leaves the land; keep the dry pieces (bridges stay whole)
+      const parts: typeof x.pts[] = []
+      if (x.bridge) parts.push(x.pts)
+      else { let cur: number[] = []; for (let i = 0; i + 1 < x.pts.length; i += 2) { if (dry(x.pts[i], x.pts[i + 1])) cur.push(x.pts[i], x.pts[i + 1]); else { if (cur.length >= 4) parts.push(cur); cur = [] } } if (cur.length >= 4) parts.push(cur) }
+      for (const pts of parts) roads.push({ id: nextRoadId(x.type), type: x.type, pts, ...(x.width ? { width: x.width } : {}), ...(x.bridge ? { bridge: true } : {}) })
+    }
     for (const x of o.rivers) waters.push({ id: nextWaterId('river'), type: 'river', pts: x.pts, width: x.width, depth: 1.5 })
     for (const x of o.lakes) waters.push({ id: nextWaterId('lake'), type: 'lake', pts: x, width: 0, depth: 2 })
-    for (const s of o.sites) sites.push({ id: nextSiteId(s.kind), x: s.x, z: s.z, kind: s.kind, ...(s.name ? { name: s.name } : {}) })
+    for (const s of o.sites) if (dry(s.x, s.z)) sites.push({ id: nextSiteId(s.kind), x: s.x, z: s.z, kind: s.kind, ...(s.name ? { name: s.name } : {}) })
     o.forests.forEach((f, k) => areas.push({ id: `FOREST_OSM_${k + 1}`, kind: 'forest', leaf: f.leaf, ...(f.tall ? { tall: f.tall } : {}), pts: f.pts }))
     o.fields.forEach((f, k) => areas.push({ id: `FIELD_OSM_${k + 1}`, kind: 'field', pts: f }))
-    if (o.buildings.length) { const b = osmBuildings(o.buildings); settled = b.placed; bSkipped = b.skipped; setInfo() }
+    if (o.buildings.length) { const b = osmBuildings(o.buildings); settled = b.placed.filter((p) => p.corners.every((_, i) => i % 2 === 1 || dry(p.corners[i], p.corners[i + 1]))); bSkipped = b.skipped + b.placed.length - settled.length; setInfo() }
   }
   const ex = r.extras // local .osm / .geojson import (osmImport.ts)
   if (ex) {
