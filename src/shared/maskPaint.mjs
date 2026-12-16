@@ -278,14 +278,29 @@ export function enforcePixelBlocks(bytes, side, blockPx = 63, max = 4, margin = 
     for (let k = 0; k < n; k++) { const v = bytes[k][i]; if (!v) continue; if (v <= tiny) { moved += v; bytes[k][i] = 0; } else if (b < 0 || v > bytes[b][i]) b = k; }
     if (moved && b >= 0) bytes[b][i] = Math.min(255, bytes[b][i] + moved);
   }
-  const ranked = [];
+  const totals = [];
   for (let by = 0; by < nb; by++) for (let bx = 0; bx < nb; bx++) {
     const r0 = Math.max(0, by * blockPx - margin), r1 = Math.min(side - 1, by * blockPx + blockPx + margin);
     const c0 = Math.max(0, bx * blockPx - margin), c1 = Math.min(side - 1, bx * blockPx + blockPx + margin);
-    const t = bytes.map((a, k) => { let s = 0; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) s += a[r * side + c]; return prio ? s * prio[k] : s; });
+    totals.push(bytes.map((a, k) => { let s = 0; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) s += a[r * side + c]; return prio ? s * prio[k] : s; }));
+  }
+  // rank with the neighbour blocks' totals too (half weight): neighbours then prefer the same surfaces, so the
+  // pixels on a block edge (which keep only the surfaces kept by every block covering them) rarely lose one.
+  // Ranked per block alone, a surface kept inside one block but 5th in the next was cut along the shared
+  // edge: a 7 px band of another mix on every block edge = a grid of lines every 63 px in game.
+  const ranked = [];
+  for (let by = 0; by < nb; by++) for (let bx = 0; bx < nb; bx++) {
+    const t = totals[by * nb + bx];
+    const score = t.slice();
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const y = by + dy, x = bx + dx;
+      if ((!dx && !dy) || y < 0 || x < 0 || y >= nb || x >= nb) continue;
+      const o = totals[y * nb + x];
+      for (let k = 0; k < n; k++) if (t[k] > 0) score[k] += o[k] * 0.5;
+    }
     const floor = t.reduce((a, b) => a + b, 0) * minShare;
-    const r = t.map((v, k) => [v, k]).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
-    ranked.push(r.filter(([v], j) => j === 0 || v >= floor).map(([, k]) => k));
+    const r = score.map((v, k) => [v, k]).filter(([, k]) => t[k] > 0).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+    ranked.push(r.filter(([, k], j) => j === 0 || t[k] >= floor).map(([, k]) => k));
   }
   const keep = ranked.map((l) => new Set(l.slice(0, max)));
   const single = new Map();

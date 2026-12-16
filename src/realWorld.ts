@@ -103,7 +103,7 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
           <details class="adv" id="rwImpBox"><summary>${L('rw.impSchema')}</summary><div class="hint">${L('rw.impSchemaHint')}</div><textarea id="rwImpSchema" rows="10" spellcheck="false" style="width:100%;font:11px monospace"></textarea><button id="rwImpReset" type="button" class="secondary">${L('rw.impReset')}</button></details>
           </details>
           <div class="hint">${L('rw.osmNote')}</div>
-          <div class="pc-row"><button id="rwGo" type="button">${L('rw.apply')}</button></div>
+          <div class="pc-row"><button id="rwApply" type="button">${L('rw.apply')}</button></div>
           <progress id="rwBar" class="rw-bar" hidden></progress>
           <div id="rwMsg" class="hint"></div>
         </div>
@@ -419,11 +419,11 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
   })
 
   // --- build ---
-  $<HTMLButtonElement>('rwGo').addEventListener('click', async () => {
+  $<HTMLButtonElement>('rwApply').addEventListener('click', async () => {
     const d = effective()
     if (!d || !area) return void (msg.textContent = t('rw.empty'))
     if (d.crs && !crsKnown(d.crs)) return void (msg.textContent = t('rw.badCrs', { crs: d.crs }))
-    const btn = $<HTMLButtonElement>('rwGo')
+    const btn = $<HTMLButtonElement>('rwApply')
     btn.disabled = true
     const ck = (id: string) => $<HTMLInputElement>(id).checked
     // progress: numbered steps, a bar and the time spent (the slow steps are remote servers, no honest estimate)
