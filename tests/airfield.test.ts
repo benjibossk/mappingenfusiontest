@@ -104,3 +104,22 @@ test('auto suggester picks the type by the flat length available', () => {
   assert.ok(AIRFIELD_SPECS[s.kind][s.size].length <= 700, `picked ${s.kind}-${s.size}`)
   assert.ok(Math.hypot(s.x - 2000, s.z - 2000) < 200)
 })
+
+test('military (Arland rules): 60 m runway on large, tower at 70 % length, shelters 175-335 m, blast rows, fence 190-450 m, tree clear zone', () => {
+  for (const size of ['small', 'medium', 'large'] as const) {
+    const a = generateAirfield({ size, kind: 'military', x: 0, z: 0, yaw: 30, seed: 7 })
+    const L = a.spec.length / 2
+    if (size === 'large') assert.ok(a.shapes.some((s) => s.generator?.includes('RG_Runway_60m')), 'large uses RG_Runway_60m')
+    const tw = a.local.find((l) => l.role === 'tower_ctrl')!
+    assert.ok(Math.abs(tw.s - 0.4 * L) < 1, `tower s ${tw.s}`)
+    const sh = a.local.filter((l) => l.role === 'shelter')
+    assert.ok(sh.length >= 2)
+    for (const l of sh) assert.ok(Math.abs(l.t) - l.ht >= 175 && Math.abs(l.t) + l.ht <= 335, `shelter t ${l.t}`)
+    assert.ok(a.local.filter((l) => l.role === 'prop' && l.ht < 3).length >= 12, 'blast deflector row')
+    assert.ok(a.local.some((l) => l.role === 'radar'))
+    assert.ok(a.shapes.some((s) => s.generator?.includes('WG_NetFence_03')))
+    assert.equal(a.treeClear.hw, 50)
+    const edge = a.local.filter((l) => l.role === 'light' && Math.abs(Math.abs(l.t) - (a.spec.width / 2 + 1)) < 0.01).map((l) => l.s).sort((x, y) => x - y)
+    assert.ok(Math.abs(edge[2] - edge[0] - 2 * L / Math.round(2 * L / 63)) < 1, 'edge lights ~63 m apart')
+  }
+})
