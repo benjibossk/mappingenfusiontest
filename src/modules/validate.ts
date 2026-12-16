@@ -17,6 +17,8 @@ export interface Issue { kind: IssueKind; x: number; z: number; id: string; valu
 
 export function validate(o: {
   roads: Road[]
+  /** bilinear grade reads (pre-send check); the generator keeps its nearest-cell measure */
+  smoothGrade?: boolean
   sites: Site[]
   settled: Placed[]
   refusedGaps: { id: string; from: [number, number]; to: [number, number] }[]
@@ -44,7 +46,7 @@ export function validate(o: {
   // grade over 20 m steps, the same measure the auto network routes with (network.ts)
   for (const r of o.roads) {
     if (r.pts.length < 4) continue
-    const w = worstGrade(r.pts, o.heights, o.grid, r.spans)
+    const w = worstGrade(r.pts, o.heights, o.grid, r.spans, o.smoothGrade)
     if (w.grade > maxGrade(r.type)) out.push({ kind: 'steepRoad', id: r.id, x: w.x, z: w.z, value: Math.round(w.grade * 100) })
   }
 
@@ -86,13 +88,14 @@ export function validate(o: {
   }
 
   // houses in fields, roads through fields
-  const fields = (o.areas ?? []).filter((a) => a.kind === 'field' && a.pts.length >= 6)
+  // OSM farmland = landuse zone spanning many hedged plots, tracks and farmyards: not a single plot
+  const fields = (o.areas ?? []).filter((a) => a.kind === 'field' && a.pts.length >= 6 && !String(a.id).startsWith('FIELD_OSM_'))
   for (const b of o.settled) {
-    const f = fields.find((f) => inPoly(b.x, b.z, f.pts))
+    const f = fields.find((f) => inPoly(b.x, b.z, f.pts) && edgeDist(b.x, b.z, f.pts) > 12)
     if (f) out.push({ kind: 'buildingField', id: b.id + ' / ' + f.id, x: b.x, z: b.z })
   }
   for (const r of o.roads) for (const f of fields) {
-    for (let i = 0; i + 1 < r.pts.length; i += 2) if (inPoly(r.pts[i], r.pts[i + 1], f.pts)) {
+    for (let i = 0; i + 1 < r.pts.length; i += 2) if (inPoly(r.pts[i], r.pts[i + 1], f.pts) && edgeDist(r.pts[i], r.pts[i + 1], f.pts) > 8) {
       out.push({ kind: 'roadField', id: r.id + ' / ' + f.id, x: r.pts[i], z: r.pts[i + 1] }); break
     }
   }
@@ -137,6 +140,17 @@ export function roleCounts(es: ProjectEntity[]): Record<Role, number> {
   return c
 }
 
+// distance from a point to a polygon outline: roads and farms along a field edge (hedge line) are fine
+function edgeDist(x: number, z: number, p: number[]): number {
+  let d = Infinity
+  for (let i = 0, n = p.length; i < n; i += 2) {
+    const ax = p[i], az = p[i + 1], bx = p[(i + 2) % n], bz = p[(i + 3) % n]
+    const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz
+    const t = l ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l)) : 0
+    d = Math.min(d, Math.hypot(x - ax - t * dx, z - az - t * dz))
+  }
+  return d
+}
 const clamp = (v: number, m: number) => Math.min(m, Math.max(0, v))
 
 /** point in polygon (flat X/Z list), even-odd rule */

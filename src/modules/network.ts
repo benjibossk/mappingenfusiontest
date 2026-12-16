@@ -25,10 +25,16 @@ export const maxGrade = (t: RoadType) => MAX_GRADE[t] ?? 0.12
 export const comfortGrade = (t: RoadType) => Math.min(maxGrade(t), maxGrade(t) >= 0.25 ? maxGrade(t) : maxGrade(t) > 0.12 ? 0.15 : 0.1)
 /** steepest grade along a road, over 20 m steps (the grid is coarse: shorter steps only measure noise).
  *  The pre-send check (validate.ts) uses this same measure. */
-export function worstGrade(pts: number[], h: ArrayLike<number>, g: Grid, spans?: { from: number; to: number }[]): { grade: number; x: number; z: number } {
+export function worstGrade(pts: number[], h: ArrayLike<number>, g: Grid, spans?: { from: number; to: number }[], smooth = false): { grade: number; x: number; z: number } {
   const at = (x: number, z: number) => {
-    const c = Math.min(g.cols - 1, Math.max(0, Math.round((x - g.minX) / g.step))), r = Math.min(g.rows - 1, Math.max(0, Math.round((z - g.minZ) / g.step)))
-    return h[r * g.cols + c]
+    if (!smooth) {
+      const c = Math.min(g.cols - 1, Math.max(0, Math.round((x - g.minX) / g.step))), r = Math.min(g.rows - 1, Math.max(0, Math.round((z - g.minZ) / g.step)))
+      return h[r * g.cols + c]
+    }
+    // bilinear: nearest-cell reads turn a 3 m step between two 32 m cells into a false 15 % grade
+    const fc = Math.min(g.cols - 1.001, Math.max(0, (x - g.minX) / g.step)), fr = Math.min(g.rows - 1.001, Math.max(0, (z - g.minZ) / g.step))
+    const c = Math.floor(fc), r = Math.floor(fr), tc = fc - c, tr = fr - r, i = r * g.cols + c
+    return (h[i] * (1 - tc) + h[i + 1] * tc) * (1 - tr) + (h[i + g.cols] * (1 - tc) + h[i + g.cols + 1] * tc) * tr
   }
   const line = centreLine(pts, 20)
   let grade = 0, x = 0, z = 0, acc = 0

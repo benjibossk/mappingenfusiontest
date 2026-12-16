@@ -590,7 +590,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <label>${t('lbl.tLand')} <input id="tLand" type="number" step="0.05" value="0.55"></label>
         <label>${t('lbl.tRough')} <input id="tRough" type="number" step="0.1" value="0.6"></label>
         <label>${t('lbl.tSeed')} <input id="tSeed" type="number" value="1"></label>
-        <label class="wide">${t('lbl.tRelief')} <select id="tRelief"><option value="eroded" selected>${t('relief.eroded')}</option><option value="mountains">${t('relief.mountains')}</option><option value="classic">${t('relief.classic')}</option></select></label>
+        <label class="wide">${t('lbl.tRelief')} <select id="tRelief"><option value="eroded">${t('relief.eroded')}</option><option value="mountains">${t('relief.mountains')}</option><option value="classic" selected>${t('relief.classic')}</option></select></label>
         <label>${t('lbl.tSeaLevel')} <input id="tSeaLevel" type="number" step="1" value="0"></label>
       </div>
       </details>
@@ -874,6 +874,8 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <button id="sendAll" type="button" class="big">${t('btn.sendAll')}</button>
       <label title="${t('lbl.wbBase.tip')}"><input type="checkbox" id="wbBase"> ${t('lbl.wbBase')}</label>
       <label title="${t('lbl.forestLater.tip')}"><input type="checkbox" id="forestLater"> ${t('lbl.forestLater')}</label>
+      <label><input type="checkbox" id="noRelief"> ${t('lbl.noRelief')}</label>
+      <label><input type="checkbox" id="forceAll"> ${t('lbl.forceAll')}</label>
       <!-- the Workbench check after a send: in sight under the send button (inside the closed pre-send details it
            looked empty whenever everything was fine, since that box only opens on problems) -->
       <div id="wbAudit" class="wbaudit" aria-live="polite" hidden></div>
@@ -1765,6 +1767,24 @@ function offBridges<B extends { x: number; z: number; corners: number[] }>(list:
   const plans = riverBridgePlans()
   return plans.length ? list.filter((b) => !plans.some((p) => nearBridge(p, b))) : list
 }
+/** Source DEM comes in ~100 m plateaus with 3-5 m steps: two 3x3 blur passes on land (> 1.5 m) smooth them;
+ *  beach, foreshore and sea are left as they are. */
+function deTerrace(h: Float32Array | number[], cols: number, rows: number) {
+  for (let pass = 0; pass < 2; pass++) {
+    const src = Float32Array.from(h)
+    for (let r = 1; r < rows - 1; r++) for (let c = 1; c < cols - 1; c++) {
+      const i = r * cols + c
+      if (src[i] <= 1.5) continue
+      let s = 0, w = 0
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        const v = src[i + dr * cols + dc]; if (v <= 1.5) continue
+        const k = dr === 0 && dc === 0 ? 4 : dr === 0 || dc === 0 ? 2 : 1
+        s += v * k; w += k
+      }
+      h[i] = s / w
+    }
+  }
+}
 function recompose(final: boolean) {
   if (!island || !sculpt) return
   const g = island.grid
@@ -1772,6 +1792,7 @@ function recompose(final: boolean) {
   const seaLevel = num('tSeaLevel')
   sculpt.seaDepth = num('tSea')
   island.heights = sculpt.compose().map((h) => h - seaLevel)
+  deTerrace(island.heights, g.cols, g.rows)
   preWater = island.heights.slice()
   const wl = waters.length ? carveWater(island.heights, g, waters) : undefined
   if (zones.length) applyZones(island.heights, g, zones) // platforms / runway planes, before the road beds
@@ -2574,7 +2595,7 @@ $<HTMLButtonElement>('tGen').addEventListener('click', () => {
 // load the world open in the Workbench (relief + ground materials) to carry on a map in progress
 /** world imported from the Workbench (null = generated island); kept so the project survives a reload */
 let imported: WorldExport | null = null
-function useWorld(w: WorldExport) {
+function useWorld(w: WorldExport, raw = false) {
   setRefReadOnly(false)
   imported = { ...w, materials: [], surfaces: [] }
   island = worldToIsland(w)
@@ -2582,8 +2603,16 @@ function useWorld(w: WorldExport) {
   sink = undefined
   let top = 1
   for (const h of island.heights) top = Math.max(top, h)
-  sculpt = new Sculpt(cols, step, top, num('tSeed'), island.heights)
-  island.grid.edgeSeed = num('tSeed')
+  if (raw) {
+    $<HTMLSelectElement>('tRelief').value = 'classic' // real place: no erosion, shown as such
+    // real place kept as it is: no noise, no sea ramp at the edges, no runoff carving
+    sculpt = new Sculpt(cols, step, top, num('tSeed'), island.heights, 32, true)
+    sculpt.noEdge = true
+    island.grid.edgeSeed = undefined
+  } else {
+    sculpt = new Sculpt(cols, step, top, num('tSeed'), island.heights)
+    island.grid.edgeSeed = num('tSeed')
+  }
   rivers = undefined
   // the imported world replaces the previous project: nothing drawn on the old island is kept
   roads = []
@@ -2922,7 +2951,27 @@ $<HTMLButtonElement>('tIngame').addEventListener('click', () =>
   }),
 )
 
+let wbBusy = false
+async function pollWbProgress() {
+  try {
+    const p = await (await fetch(BRIDGE_URL + '/progress')).json() as { active?: boolean; what?: string; i?: number; n?: number; pct?: number }
+    wbBusy = !!p.active
+    if (wbBusy) {
+      const pct = Math.round(p.pct ?? 0)
+      statusEl.textContent = `Workbench occupé : ${p.what} ${p.i}/${p.n} (${pct} %)`
+      statusEl.style.background = `linear-gradient(90deg, rgba(80,160,80,.45) ${pct}%, transparent ${pct}%)`
+      statusEl.dataset.ok = 'true'
+      $('wbGuide').hidden = true
+    } else if (statusEl.style.background) {
+      statusEl.style.background = ''
+      void refreshStatus()
+    }
+  } catch { /* relais absent */ }
+}
+setInterval(() => void pollWbProgress(), 3000)
+
 async function refreshStatus() {
+  if (wbBusy) return true
   const s = await getStatus()
   statusEl.textContent = s.workbench ? t('wb.chip.on') : t('wb.chip.off')
   statusEl.title = (s.workbench ? '' : t('wb.chip.tip') + '\n') + t('status.line', { bridge: s.bridge ? t('status.ok') : t('status.no'), wb: s.workbench ? t('status.ok') : t('status.no'), detail: s.detail })
@@ -3188,6 +3237,17 @@ function toast(msg: string, kind: 'ok' | 'err' | 'info' = 'ok', action?: { label
   while (box.childElementCount > 3) box.firstElementChild!.remove()
   if (kind !== 'err') setTimeout(drop, ms)
 }
+/** polls the relay's /progress while a long Workbench job runs, so the busy bar shows a real % instead of spinning */
+async function withWbProgress<T>(name: string, f: () => Promise<T>): Promise<T> {
+  busyStage(name)
+  const tick = window.setInterval(async () => {
+    try {
+      const p = await (await fetch(BRIDGE_URL + '/progress')).json()
+      if (p.active) busyStage(`${name} (${p.what} ${p.i}/${p.n})`, undefined, undefined, p.pct)
+    } catch { /* relay busy: keep the last value */ }
+  }, 2000)
+  try { return await f() } finally { clearInterval(tick) }
+}
 /** stage of the current busy job: i/n gives a real bar, nothing gives an indeterminate one */
 function busyStage(name: string, i?: number, n?: number, pct?: number) {
   $('busyStage').textContent = i !== undefined && n ? t('busy.stage', { i: i + 1, n, s: name }) : name
@@ -3427,6 +3487,7 @@ function islandProject() {
     settlements: setState(),
     fields: result,
     noBridge: [...noBridge],
+    rawRelief: !!sculpt.noEdge,
     imported: imported && { ...imported, heights: b64(new Uint8Array(new Float32Array(imported.heights).buffer)) },
     existing,
     removed,
@@ -3472,7 +3533,7 @@ function loadProject(p: any) {
     if (el.type === 'checkbox') el.checked = !!v
     else el.value = String(v)
   }
-  if (p.imported) useWorld({ ...p.imported, heights: [...new Float32Array(unb64(p.imported.heights).buffer)] })
+  if (p.imported) useWorld({ ...p.imported, heights: [...new Float32Array(unb64(p.imported.heights).buffer)] }, true) // an imported relief (real place, heightmap) never gets the edge sea ring
   else islandNow() // rebuilds grid + sculpt with the saved settings
   if (!island || !sculpt) return
   const macro = new Float32Array(unb64(p.macro).buffer)
@@ -4464,17 +4525,8 @@ function parcelShapes(): ProjectShape[] {
 }
 function applyRealPlace(r: RealPlace) {
   let bSkipped = 0
-  useWorld(r.world)
-  if (!r.shape) {
-    // the real relief as it is: no noise, no sea ramp at the edges, no runoff carving
-    const g = island!.grid
-    let hi = 1
-    for (const h of island!.heights) hi = Math.max(hi, h)
-    sculpt = new Sculpt(g.cols, g.step, hi, num('tSeed'), island!.heights, 32, true)
-    sculpt.noEdge = true
-    g.edgeSeed = undefined
-    $<HTMLInputElement>('rLive').checked = false
-  }
+  useWorld(r.world, !r.shape)
+  if (!r.shape) $<HTMLInputElement>('rLive').checked = false
   // the real relief sets the height scale; the sea level is already in the heights
   let top = 1
   for (const h of r.world.heights) top = Math.max(top, h)
@@ -4822,7 +4874,12 @@ $<HTMLButtonElement>('sendAll').addEventListener('click', () =>
     const deps = modDepsText(entities.map((e) => e.prefab)), depsEl = $<HTMLPreElement>('modDeps')
     depsEl.textContent = deps; depsEl.hidden = !deps
     // relief first: objects are dropped on the ground that is there when they are created
-    const relief = island ? (await applyHeightmap({ ...island.grid, heights: island.heights, patches: heightPatches() })).message + '\n' : ''
+    // send index: the relief is skipped when its hash matches the last one sent (unless forceAll)
+    const reliefHash = island ? fnv1a(JSON.stringify(island.grid) + '|' + JSON.stringify(heightPatches()) + '|' + Array.from(island.heights).join(',')) : ''
+    const reliefSame = !$<HTMLInputElement>('forceAll').checked && !!reliefHash && localStorage.getItem('reforger-mapper.sent.relief') === reliefHash
+    if (reliefSame) logEl.textContent = t('log.reliefSame')
+    const relief = island && !$<HTMLInputElement>('noRelief').checked && !reliefSame ? (await withWbProgress(t('run.l.relief'), () => applyHeightmap({ ...island!.grid, heights: island!.heights, patches: heightPatches() }))).message + '\n' : ''
+    if (relief && reliefHash) localStorage.setItem('reforger-mapper.sent.relief', reliefHash)
     // the mask files follow the map sent (their import stays a separate step, wb-import-masks): a failure is
     // reported, never blocks the send, and says the files on disk may be the previous map's
     let masks = ''
@@ -5320,7 +5377,7 @@ document.querySelectorAll<HTMLInputElement>('#layers [data-layer]').forEach((el)
 function runChecks() {
   if (!island) return (issues = [])
   const ids = new Set(roads.map((r) => r.id))
-  issues = validate({
+  issues = validate({ smoothGrade: true,
     roads, sites, settled, power: powerLines, heights: island.heights, grid: island.grid, areas, zones, surfaces: island.surfaces,
     refusedGaps: roadGaps().filter((g) => ids.has(g.id) && noBridge.has(gapKey(g))),
     budget: { platform: budgetPlatform(), grid: (density = contentDensity()) },
@@ -5539,8 +5596,10 @@ $<HTMLButtonElement>('gameplayRun').addEventListener('click', runGameplay)
 $<HTMLDetailsElement>('gameplayBox').addEventListener('toggle', () => draw())
 $<HTMLSelectElement>('checkPlatform').addEventListener('change', () => { if (issues.length || density) runChecks() })
 $<HTMLButtonElement>('checkRun').addEventListener('click', () => {
-  const n = runChecks().length
-  logEl.textContent = n ? t('log.checkIssues', { n }) : t('check.none')
+  const list = runChecks(), n = list.length
+  if (import.meta.env.DEV) Object.assign(window, { __checks: list, __mg: { island, roads } })
+  const byKind = Object.entries(list.reduce<Record<string, number>>((m, i) => ((m[i.kind] = (m[i.kind] ?? 0) + 1), m), {})).sort((a, b) => b[1] - a[1])
+  logEl.textContent = n ? t('log.checkIssues', { n }) + '\n' + byKind.map(([k, c]) => `${k}: ${c}`).join(' · ') : t('check.none')
 })
 
 // zone suggestions / empty areas / evolving fill (src/ui/zoneSuggestUi.ts)
@@ -6411,3 +6470,10 @@ btn3d.addEventListener('click', () => void (async () => {
 // dev-only probe for the Playwright checks: read the world state, move the 2D view
 wireOutside(() => terrain, (m) => { logEl.textContent = m })
 if (import.meta.env.DEV) (window as unknown as { __app: unknown }).__app = { view, draw, toScreen, get zoneCands() { return zoneCands }, get terrain() { return terrain }, get roads() { return roads }, get sites() { return sites }, get areas() { return areas }, get waters() { return waters }, get riparian() { return riparian }, get countryside() { return countryside }, get powerLines() { return powerLines }, get powerStations() { return powerStations }, get worldBridges() { return worldBridges }, get pipeline() { return pipeline }, get result() { return result }, get zones() { return zones }, get settled() { return settled }, get parcels() { return setParcels }, get island() { return island }, get setLanes() { return setLanes }, get preWater() { return preWater }, isLand: (x: number, z: number) => !!terrain && isLand(terrain, x, z), height: (x: number, z: number) => (terrain ? heightAt(terrain, x, z) : 0) }
+
+/** FNV-1a 32-bit hash, used by the send index */
+function fnv1a(str: string): string {
+  let h = 0x811c9dc5
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) }
+  return (h >>> 0).toString(16)
+}

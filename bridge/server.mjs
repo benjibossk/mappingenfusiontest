@@ -96,7 +96,7 @@ async function callWorkbench(apiFunc, params = {}, timeoutMs = 120_000) {
   for (;;) {
     try { return await callWorkbenchOnce(apiFunc, params, timeoutMs); }
     catch (e) {
-      if (!/ECONNREFUSED/.test(e.message) || Date.now() > until) throw e;
+      if (!/ECONNREFUSED|ECONNRESET/.test(e.message) || Date.now() > until) throw e;
       await new Promise((ok) => setTimeout(ok, 3000));
     }
   }
@@ -247,6 +247,20 @@ const server = createServer(async (req, res) => {
       else if (wb?.world) terr = worldFile(wb.world, ".terr");
       if (!terr || terr.includes("..") || !existsSync(terr)) return send(res, 404, { error: "terrain .terr not found", workbench: wb });
       return send(res, 200, { terr, declared: listTerrainMaterials(terr), coverage: null, coverageNote: wb?.note ?? "painted coverage not exposed by the script API", workbench: wb });
+    }
+    // progress of the running Workbench job: last "[MapGen] progress: <what> N/M" line of the newest log (fresh < 90 s)
+    if (req.method === "GET" && req.url === "/progress") {
+      const dir = join(PROFILE_DIR, "..", "logs");
+      const logs = existsSync(dir) ? readdirSync(dir).map((d) => join(dir, d, "console.log")).filter((f) => existsSync(f)) : [];
+      logs.sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
+      let m = null;
+      for (const f of logs.slice(0, 25)) {
+        if (Date.now() - statSync(f).mtimeMs > 300_000) continue;
+        const all = [...readFileSync(f, "latin1").slice(-65536).matchAll(/\[MapGen\] progress: (.+?) (\d+)\/(\d+)/g)];
+        if (all.length) { m = all[all.length - 1]; break; }
+      }
+      if (!m || m[2] === m[3]) return send(res, 200, { active: false });
+      return send(res, 200, { active: true, what: m[1], i: Number(m[2]), n: Number(m[3]), pct: (100 * Number(m[2])) / Number(m[3]) });
     }
     if (req.method === "GET" && req.url === "/status") {
       const state = await callWorkbench("MG_Status", {}, 5_000).catch((e) => ({ error: e.message }));
