@@ -289,7 +289,10 @@ export function computeSurfaces(grid: Grid, heights: number[], maxHeight: number
     // the map-edge sea ramp (Sculpt.compose: the last 6 % of the map forced down to the sea floor) is no cliff: a
     // straight grey Rock_01 band ran along the whole edge slope (picture 120, x 2350-2400). Coastal grass there
     // edgeBand.ts made that edge a natural shore: rock where it is steep, like any coast (Arland cliffs)
-    const edgeRamp = 1
+    // the edge ramp is generated, not a real coast: no cliff there, sand above water (SeaBed below, via deep)
+    const edgeD = Math.min(c, r, cols - 1 - c, rows - 1 - r) / Math.max(1, 0.06 * (cols - 1))
+    const inEdge = 1 - band(edgeD, 0.85, 1.05)
+    const edgeRamp = 1 - inEdge
     const cliff = Math.min(1, rm.rock[i] + rm.scree[i]) * (h > -2 ? 1 : 0) * (1 - bed) * edgeRamp
     let scree = Math.min(cliff, rm.scree[i] * (1 - bed))
     let rock = cliff - scree
@@ -298,6 +301,8 @@ export function computeSurfaces(grid: Grid, heights: number[], maxHeight: number
     const villageDirt = rock * sv * 0.25
     let free = clamp01(1 - deepAll - bed - cliff + rock * sv * 0.75)
     rock -= rock * sv
+    const edgeSand = free * inEdge * (1 - band(h, 6, 25))
+    free -= edgeSand
     const take = (w: number) => { const t = Math.min(free, Math.max(w, 0)); free -= t; return t }
     // dry low ground (a picture map lies at 0-1.5 m over whole plains) is shingle only on the water's edge
     // the map-edge ramp above the sea is no coast either: beach / coastal grass made a light band along the whole
@@ -330,7 +335,7 @@ export function computeSurfaces(grid: Grid, heights: number[], maxHeight: number
     // settle: the gentle, concave ground of the deposit cones and ravine mouths, not the slope above
     const cone = mk ? band(mk.deposits[i], 0.2, 0.7) * (1 - band(slope, 0.25, 0.45)) * band(-shape.tpi[i], -0.5, 1) : 0
     const gravel = Math.min(1, gw.gravel * (1 - band(slope, 0.3, 0.5)) + 0.5 * cone)
-    scree += free * inland * gravel
+    scree += free * inland * gravel * (1 - inEdge)
     const moist = covered0(i, h) ? 0 : free * inland * (mk ? Math.min(1 - gravel, gw.moist + 0.5 * band(mk.flow[i], 0.55, 0.85)) : gw.moist)
     free -= free * inland * gravel + moist
     const rest = Math.max(free, 0)
@@ -340,7 +345,7 @@ export function computeSurfaces(grid: Grid, heights: number[], maxHeight: number
     // the dry strip on the water's edge is a sand beach (Dirt_02), BeachGrass_01 (dark olive on the satmap) only behind
     // it: picture 120 round 20 showed a dark green rim and no beach
     const beachSand = beach * (1 - band(h, 1.5, 2.5)) // the low strip of the beach is bare sand
-    weights.Dirt_02.push(bare + villageDirt + wetSand + dryShore + beachSand) // sandy look
+    weights.Dirt_02.push(edgeSand + bare + villageDirt + wetSand + dryShore + beachSand) // sandy look
     weights.BeachGrass_01.push(beach - beachSand + sand)
     weights.Grass_03_coastal.push(coastal)
     weights.Rock_01.push(rock)

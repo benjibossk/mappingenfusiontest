@@ -74,6 +74,9 @@ export interface ProjectEntity {
   z: number
   yaw: number
   ycm?: number // absolute height in cm (bridges); absent = on the terrain
+  /** rocks: cm offset of the pivot from the ground at x,z; ycm is recomputed from the final terrain at export
+   *  (cliffRocks.ts rebaseRocks) and this field stripped before sending */
+  grel?: number
   /** essential (gameplay/cover) / pc (PC-only detail) / clutter (decoration); absent = roleOf() default (src/modules/roles.ts) */
   role?: 'essential' | 'pc' | 'clutter'
   /** Workbench layer "<type>_<ix>_<iz>" (src/modules/layers.ts withWbLayers); absent = the plugin's default layer */

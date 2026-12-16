@@ -20,7 +20,7 @@ import { cemeteryPathMasks, parcelGroundMasks, yardSurfaceMasks } from './module
 import { POWER_DEFAULTS, mergePowerLines, powerCorridorMasks, powerCorridorTest, tieJunctions, placePoles, poleDirtMasks, powerLineShape, type PowerKind, type PowerLine, type PowerStyle } from './modules/power'
 import { powerKindOf } from './modules/osmImport'
 import { powerWorld } from './modules/worldpower'
-import { accessShapes, gridTopology, planGrid, stationEntities, type PowerDistrib, type GridSite, type Station } from './modules/powergrid'
+import { pruneDanglingLines, accessShapes, gridTopology, planGrid, stationEntities, type PowerDistrib, type GridSite, type Station } from './modules/powergrid'
 import { FOREST_AVOID, GENERATORS, forestAvoidMissing, withAvoid, type Project, type ProjectEntity, type ProjectShape } from './project'
 import { openRealWorld, type RealPlace } from './realWorld'
 import { rasterCover, rle, unrle } from './modules/cover'
@@ -30,6 +30,7 @@ import { refReadOnly, setRefReadOnly, BRIDGE_URL, applyHeightmap, getStatus, get
 import { computeSurfaces, settlementMask, SURFACE_COLOURS, generateIsland, overfullBlocks, type Island } from './modules/island'
 import { computeRivers } from './modules/hydro'
 import { Sculpt } from './modules/sculpt'
+import { floatingRocks, rebaseRocks } from './modules/cliffRocks'
 import { type CampaignResult } from './modules/campaign'
 import { CROP_COLOURS, colourCrops, type Crop } from './modules/fieldlayout'
 import { cutForests, isAutumnBiome, riparianBands, riparianShapes, type RiparianPatch } from './modules/riparian'
@@ -135,6 +136,8 @@ const toWb = async (p: Project) => {
   // Workbench layer per type and 2 km square, small props / fences tilted on the slope (VANILLA_PLACEMENT_OPTIM.md)
   // nothing outside the terrain: an object past the edge stands in the void at its own height
   if (p.entities?.length && island) p = { ...p, entities: insideTerrain(p.entities, island.grid) }
+  // rocks: ycm again from the final relief (the generation grid is coarser and reshaped after placement)
+  if (p.entities?.length) p = { ...p, entities: rebaseRocks(p.entities, islandHeightAt) }
   if (p.entities?.length) { const ents = withWbLayers(p.entities); p = { ...p, entities: island ? withSlopeTilt(ents, islandHeightAt) : ents } }
   // every forest generator must avoid objects / roads / power lines (withAvoid forces it): 0 expected
   const noAvoid = forestAvoidMissing(p.shapes)
@@ -5161,7 +5164,10 @@ function poleClearOfBuildings(x: number, z: number) {
 function powerShapes() {
   const plants = powerStations.filter((q) => q.kind === 'plant')
   const fromPlant = (pts: number[]) => pts.length >= 2 && plants.some((q) => Math.hypot(pts[0] - q.x, pts[1] - q.z) < 60)
-  const out = mergePowerLines(powerLines, 15, poleClearOfBuildings).map((l) => {
+  // cut at the coast first, then no line end in the void (dropped houses, sea cut stubs): powergrid.ts pruneDanglingLines
+  const sea = coastSea()
+  const live = pruneDanglingLines(powerLines, { stations: powerStations, houses: settled.map((b) => b.corners), land: sea ? (x, z) => !sea(x, z) : undefined })
+  const out = mergePowerLines(live, 15, poleClearOfBuildings).map((l) => {
     const sh = powerLineShape(l, l.id)
     if (fromPlant(sh.points)) return { ...sh, powerSource: true }
     // line arriving at the plant: reversed so the source is always point 0
@@ -5294,6 +5300,8 @@ function runChecks() {
   // 2D world check (worldCheck.ts): houses in a road corridor / on water, zone boxes on roads / houses, loose power ends
   issues = [...issues, ...worldChecks(worldCheckInput())]
   issues = [...issues, ...heightRangeCheck(island.heights, g0)]
+  // rock pieces whose base would stand > 0.5 m above their footprint once sent (rebased on the final relief)
+  issues = [...issues, ...floatingRocks(rebaseRocks(zones.flatMap((zn) => zn.entities), islandHeightAt), islandHeightAt).map((r) => ({ kind: 'rockFloat' as const, id: r.id, x: r.x, z: r.z, value: r.over }))]
   // river bridges: deck vs road bed at both ends, one common pitch, houses kept off the deck
   {
     const hb = (id: string) => { const r = roads.find((q) => q.id === id); return r ? { half: roadHalf(r), dirt: DIRT_ROADS.has(r.type) } : undefined }

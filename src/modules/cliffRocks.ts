@@ -94,12 +94,49 @@ export function buryRocks<T extends ProjectEntity>(es: T[], groundAt: (x: number
     const dy = DY.get(e.prefab)
     if (dy === undefined || e.ycm !== undefined || Math.abs(dy) < 0.3) continue
     e.ycm = Math.round((groundAt(e.x, e.z) + dy) * 100) || -1
+    e.grel = Math.round(dy * 100)
   }
   return es
 }
 
+/** ground under a rock piece: lowest of its centre and 4 footprint points (m) */
+const footGround = (e: ProjectEntity, groundAt: (x: number, z: number) => number) => {
+  const r = FOOT[rockKind(e.prefab) ?? 'stone'] * 0.7
+  return Math.min(groundAt(e.x, e.z), groundAt(e.x + r, e.z), groundAt(e.x - r, e.z), groundAt(e.x, e.z + r), groundAt(e.x, e.z - r))
+}
+/** height of the visible base of a rock piece (pivot minus its vanilla median offset), m */
+const rockBase = (e: ProjectEntity) => (e.ycm ?? 0) / 100 - (DY.get(e.prefab) ?? 0)
+
+/** export pass: rocks were placed on the generation grid, the terrain is reshaped afterwards (coast pass, sculpt,
+ *  finer Workbench grid) and an absolute ycm then floats. Each piece carrying grel (cm offset from the ground at
+ *  placement) gets its ycm again from the FINAL ground, then is lowered so its base never stands > 0.5 m above
+ *  the lowest point of its footprint. grel is stripped. Other entities pass through unchanged. */
+export function rebaseRocks<T extends ProjectEntity>(es: T[], groundAt: (x: number, z: number) => number): T[] {
+  return es.map((e) => {
+    if (e.grel === undefined) return e
+    const { grel, ...rest } = e
+    const out = rest as T
+    let ycm = Math.round(groundAt(e.x, e.z) * 100 + grel)
+    const over = (ycm / 100 - (DY.get(e.prefab) ?? 0)) - footGround(e, groundAt)
+    if (over > 0.5) ycm -= Math.round((over - 0.5) * 100)
+    out.ycm = ycm || -1
+    return out
+  })
+}
+
+/** check: rock pieces whose base stands more than `tol` m above the lowest ground of their footprint */
+export function floatingRocks(es: ProjectEntity[], groundAt: (x: number, z: number) => number, tol = 0.5): { id: string; x: number; z: number; over: number }[] {
+  const out: { id: string; x: number; z: number; over: number }[] = []
+  for (const e of es) {
+    if (e.ycm === undefined || !rockKind(e.prefab)) continue
+    const over = rockBase(e) - footGround(e, groundAt)
+    if (over > tol) out.push({ id: e.id, x: e.x, z: e.z, over: Math.round(over * 100) / 100 })
+  }
+  return out
+}
+
 /** [M] tilt half-ranges (deg) ~ 2x the vanilla median |pitch| / |roll| */
-const TILT: Record<Kind, number> = { cliff: 25, rock: 10, slab: 8, boulder: 20, cluster: 5, stone: 6, beach: 8 }
+const TILT: Record<Kind, number> = { cliff: 15, rock: 10, slab: 8, boulder: 20, cluster: 5, stone: 6, beach: 8 }
 /** share of the slope tilt a piece takes (0 = upright, random tilt only) and its footprint radius (m) */
 const LEAN: Record<Kind, number> = { cliff: 0.5, rock: 0.45, slab: 0.7, boulder: 0.6, cluster: 0.8, stone: 0.8, beach: 0.6 }
 const FOOT: Record<Kind, number> = { cliff: 6, rock: 4, slab: 2.5, boulder: 1.5, cluster: 1.5, stone: 0.6, beach: 1 }
@@ -200,9 +237,10 @@ export function cliffRocks(o: CliffOptions): ProjectEntity[] {
     // tall pieces (cliffs, rocks) on > 40 deg: half-buried rather than standing as a pillar
     const sink = lean ? sl * R * 0.6 + 0.2 * Math.min(1, sl) + ((kind === 'cliff' || kind === 'rock') && sl > 0.84 ? 1.5 * R * (sl - 0.84) + 1 : 0) : 0
     const ycm = Math.round((ground(x, z) + dy - sink) * 100) || -1
-    const tilt = (s0: number) => Math.max(-40, Math.min(40, Math.round(s0 * lean + (rand() - 0.5) * 2 * t)))
+    // the slope read on a coarse grid (8 m cells) is only an estimate: the total tilt stays within 25 deg
+    const tilt = (s0: number) => Math.max(-25, Math.min(25, Math.round(s0 * lean + (rand() - 0.5) * 2 * t)))
     const e: ProjectEntity = { id: `${o.prefix ?? 'CLIFF_'}${out.length + 1}`, prefab: pc.p, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, yaw,
-      ycm, pitch: tilt(sp0), roll: tilt(sr0), role: kind === 'stone' || kind === 'beach' ? 'clutter' : 'essential' }
+      ycm, grel: Math.round((dy - sink) * 100), pitch: tilt(sp0), roll: tilt(sr0), role: kind === 'stone' || kind === 'beach' ? 'clutter' : 'essential' }
     if (!e.pitch) delete e.pitch
     if (!e.roll) delete e.roll
     out.push(e)
@@ -230,7 +268,7 @@ export function cliffRocks(o: CliffOptions): ProjectEntity[] {
       const [x, z] = pts[i]
       if (!(inBox(x, z) && o.heightAt(x, z) > 0.5 && o.ok(x, z))) return
       const e: ProjectEntity = { id: `${o.prefix ?? 'CLIFF_'}G${out.length + 1}`, prefab: it.p, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100,
-        yaw: Math.round(((down + it.yaw) % 360 + 360) % 360), ycm: Math.round((ground(x, z) + it.dy) * 100) || -1,
+        yaw: Math.round(((down + it.yaw) % 360 + 360) % 360), ycm: Math.round((ground(x, z) + it.dy) * 100) || -1, grel: Math.round(it.dy * 100),
         role: /Stone|Pebble/i.test(it.p) ? 'clutter' : 'essential' }
       if (it.pitch) e.pitch = Math.round(it.pitch)
       if (it.roll) e.roll = Math.round(it.roll)
