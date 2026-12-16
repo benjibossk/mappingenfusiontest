@@ -47,19 +47,25 @@ export function overpassQuery([s, w, n, e]: [number, number, number, number], o:
   return `[out:json][timeout:90];(${q.join('')});out geom;`
 }
 
+/** readable start of an HTML/XML error page */
+const plain = (t: string) => t.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200)
+
 export async function fetchOverpass(query: string, onTry?: (host: string, k: number, n: number) => void): Promise<unknown> {
   let last = ''
   for (let k = 0; k < MIRRORS.length; k++) {
     const url = MIRRORS[k]
     onTry?.(new URL(url).host, k + 1, MIRRORS.length)
     try {
-      const res = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: query }) })
-      if (res.ok) return await res.json()
-      last = `${res.status}: ${(await res.text()).slice(0, 200)}`
-      if (res.status === 400) break // the query itself is wrong, no mirror will take it
+      const res = await fetch(url, { method: 'POST', headers: { Accept: 'application/json' }, body: new URLSearchParams({ data: query }) })
+      const text = await res.text()
+      if (res.status === 400) { last = `400: ${plain(text)}`; break } // the query itself is wrong, no mirror will take it
+      if (res.ok) {
+        // a busy mirror may answer 200 with an HTML/XML error page instead of JSON: try the next one
+        try { return JSON.parse(text) } catch { last = `${new URL(url).host}: ${plain(text) || 'invalid answer'}` }
+      } else last = `${new URL(url).host} ${res.status}: ${plain(text)}`
     } catch (e) { last = (e as Error).message }
   }
-  throw new Error(`Overpass ${last}`)
+  throw new Error(`Overpass (all mirrors busy, try again in a minute or load an .osm file) ${last}`)
 }
 
 /** ways of a multipolygon relation joined into closed rings */

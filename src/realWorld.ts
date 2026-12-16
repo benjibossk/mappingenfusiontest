@@ -42,13 +42,14 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
     <div class="pc-body">
       <div class="pc-edit">
         <div class="rw-left">
-          <div class="pc-row">
-            <label class="pc-file">${L('rw.open')}<input id="rwFile" type="file" accept=".tif,.tiff,.asc,.hgt,.png" hidden></label>
-            <span class="hint">${L('rw.formats')}</span>
-          </div>
           <div class="pc-row rw-cop">
             <input id="rwPlace" type="search" placeholder="${L('rw.placePh')}"><button id="rwFind" type="button">${L('rw.find')}</button>
             <span id="rwFavs"></span>
+          </div>
+          <details class="adv"><summary>${L('rw.moreSrc')}</summary>
+          <div class="pc-row">
+            <label class="pc-file">${L('rw.open')}<input id="rwFile" type="file" accept=".tif,.tiff,.asc,.hgt,.png" hidden></label>
+            <span class="hint">${L('rw.formats')}</span>
           </div>
           <div class="pc-row rw-cop">
             <select id="rwSrc" title="${L('hint.src')}"><option value="auto">${L('rw.src.auto')}</option><option value="copernicus">${L('rw.src.copernicus')}</option><option value="terrarium">${L('rw.src.terrarium')}</option><option value="ign">${L('rw.src.ign')}</option><option value="ignLidar">${L('rw.src.ignLidar')}</option></select>
@@ -56,17 +57,26 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
             <label>${L('rw.lon')} <input id="rwLon" type="number" step="0.0001" placeholder="5.7245"></label>
             <button id="rwCopGo" type="button">${L('rw.download')}</button>
           </div>
+          </details>
           <canvas id="rwCv" width="520" height="520"></canvas>
           <label class="check" title="${L('hint.satBg')}"><input id="rwSatBg" type="checkbox"> ${L('rw.satBg')}</label>
           <div id="rwInfo" class="hint"></div>
         </div>
         <div class="pc-side">
           <b>${L('rw.area')}</b>
+          <div class="pc-row">${[4, 8, 16, 32].map((k) => `<button type="button" data-km="${k}">${k} km</button>`).join('')}</div>
+          <div id="rwStep" class="hint"></div>
+          <b>${L('rw.osm')}</b>
+          <div class="rw-checks">
+            ${chk('rwOsm', 'rw.osmOn')}
+            ${chk('rwMain', 'rw.mainRoads')}${chk('rwMinor', 'rw.minorRoads')}${chk('rwTracks', 'rw.tracks')}
+            ${chk('rwWater', 'rw.water')}${chk('rwForests', 'rw.forests')}${chk('rwFields', 'rw.fields')}${chk('rwPlaces', 'rw.places')}
+          </div>
+          <details class="adv"><summary>${L('rw.moreOpts')}</summary>
           <div class="pc-row">
             <label>${L('rw.size')} <input id="rwSize" type="number" min="256" step="256"></label>
             <label>${L('rw.rot')} <input id="rwRot" type="number" step="1" value="0"></label>
           </div>
-          <div class="pc-row">${[4, 8, 16, 32].map((k) => `<button type="button" data-km="${k}">${k} km</button>`).join('')}</div>
           <label>${L('rw.crs')} <input id="rwCrs" type="text" list="rwCrsList" placeholder="EPSG:2154"></label>
           <datalist id="rwCrsList">${CRS_CHOICES.filter((c) => c !== 'UTM').map((c) => `<option value="${c}">`).join('')}<option value="EPSG:32631"><option value="EPSG:32632"><option value="EPSG:25832"></datalist>
           <div id="rwPng" class="pc-row" hidden>
@@ -80,12 +90,8 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
             <label>${L('rw.exag')} <input id="rwExag" type="number" value="1" min="0.1" max="5" step="0.1"></label>
             <label>${L('rw.sea')} <input id="rwSea" type="number" step="0.5"></label>
           </div>
-          <div id="rwStep" class="hint"></div>
-          <b>${L('rw.osm')}</b>
           <div class="rw-checks">
-            ${chk('rwOsm', 'rw.osmOn')}
-            ${chk('rwMain', 'rw.mainRoads')}${chk('rwMinor', 'rw.minorRoads')}${chk('rwTracks', 'rw.tracks')}${chk('rwPaths', 'rw.paths', false)}
-            ${chk('rwWater', 'rw.water')}${chk('rwForests', 'rw.forests')}${chk('rwFields', 'rw.fields')}${chk('rwPlaces', 'rw.places')}${chk('rwBuildings', 'rw.buildings', false)}<span title="${L('hint.adapt')}">${chk('rwAdapt', 'rw.adapt')}</span>
+            ${chk('rwPaths', 'rw.paths', false)}${chk('rwBuildings', 'rw.buildings', false)}<span title="${L('hint.adapt')}">${chk('rwAdapt', 'rw.adapt')}</span>
             <span title="${L('hint.wc')}">${chk('rwWc', 'rw.wc')}${chk('rwWcForest', 'rw.wcForest', false)}</span>
             <span title="${L('hint.sat')}">${chk('rwSat', 'rw.sat', false)}</span>
           </div>
@@ -95,6 +101,7 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
             <label class="pc-file" title="${L('hint.chm')}">${L('rw.chm')}<input id="rwChm" type="file" accept=".tif,.tiff,.asc" hidden></label>
           </div>
           <details class="adv" id="rwImpBox"><summary>${L('rw.impSchema')}</summary><div class="hint">${L('rw.impSchemaHint')}</div><textarea id="rwImpSchema" rows="10" spellcheck="false" style="width:100%;font:11px monospace"></textarea><button id="rwImpReset" type="button" class="secondary">${L('rw.impReset')}</button></details>
+          </details>
           <div class="hint">${L('rw.osmNote')}</div>
           <div class="pc-row"><button id="rwGo" type="button">${L('rw.apply')}</button></div>
           <progress id="rwBar" class="rw-bar" hidden></progress>

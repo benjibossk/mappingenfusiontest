@@ -40,6 +40,8 @@ export async function fetchIgn(lat: number, lon: number, size: number, layer: Ig
   if (!r.ok || !(r.headers.get('content-type') ?? '').includes('bil')) throw new Error(`IGN ${r.status}: ${(await r.text()).slice(0, 160)}`)
   const data = new Float32Array(await r.arrayBuffer())
   if (data.length !== px * px) throw new Error(`IGN: ${data.length} values for ${px}×${px}`)
+  // IGN marks sea and uncovered ground with -9999: map it to our nodata so it is masked and filled
+  for (let k = 0; k < data.length; k++) if (data[k] <= -1000) data[k] = -99999
   // the WMS bbox is the outer edge: pixel centres are half a pixel inside, first row = north
   return { name: `IGN ${layer} ${lat.toFixed(3)} ${lon.toFixed(3)}`, w: px, h: px, data, nodata: -99999, x0: x0 + res / 2, y0: y0 + span - res / 2, dx: res, dy: -res, crs: 'EPSG:2154' }
 }
