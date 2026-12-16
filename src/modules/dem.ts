@@ -287,7 +287,42 @@ const filledDems = new WeakSet<Dem>()
 export function fillDemHoles(dem: Dem): number {
   if (filledDems.has(dem)) return 0
   filledDems.add(dem)
-  return fillNoData(dem.data, dem.w, dem.h, (v) => Number.isNaN(v) || (dem.nodata !== null && (v === dem.nodata || v < -1e4)))
+  // holes touching the file border are open sea (LiDAR measures nothing under water): they stay "no data" and
+  // buildWorld gives them a sea bed (seaBed) instead of the height of the nearest beach
+  return fillNoData(dem.data, dem.w, dem.h, (v) => Number.isNaN(v) || (dem.nodata !== null && (v === dem.nodata || v < -1e4)), true)
+}
+
+/** sea bed for the cells with no data (open sea): depth grows with the distance to the nearest land cell, like a
+ *  sandy Channel shore (Utah, 1944): about 1:150 on the tidal flat, then 1:60 down to the floor. Landing craft
+ *  (LCVP, LCM3) beach on the gentle part. Exported for the tests. */
+export function seaBed(dist: number, floor = 12): number {
+  const flat = 400 // m of tidal flat
+  const d = dist <= flat ? dist / 150 : flat / 150 + (dist - flat) / 60
+  return -Math.min(floor, 0.5 + d)
+}
+
+/** distance in metres from each sea cell (sea[k]) to the nearest land cell, chamfer 3-4 on the grid */
+export function seaDistance(sea: Uint8Array, cols: number, rows: number, step: number): Float32Array {
+  const n = cols * rows, d = new Float32Array(n)
+  for (let k = 0; k < n; k++) d[k] = sea[k] ? 1e9 : 0
+  const a = step, b = step * Math.SQRT2
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const k = r * cols + c
+    if (!sea[k]) continue
+    let v = d[k]
+    if (c > 0) v = Math.min(v, d[k - 1] + a)
+    if (r > 0) { v = Math.min(v, d[k - cols] + a); if (c > 0) v = Math.min(v, d[k - cols - 1] + b); if (c < cols - 1) v = Math.min(v, d[k - cols + 1] + b) }
+    d[k] = v
+  }
+  for (let r = rows - 1; r >= 0; r--) for (let c = cols - 1; c >= 0; c--) {
+    const k = r * cols + c
+    if (!sea[k]) continue
+    let v = d[k]
+    if (c < cols - 1) v = Math.min(v, d[k + 1] + a)
+    if (r < rows - 1) { v = Math.min(v, d[k + cols] + a); if (c < cols - 1) v = Math.min(v, d[k + cols + 1] + b); if (c > 0) v = Math.min(v, d[k + cols - 1] + b) }
+    d[k] = v
+  }
+  return d
 }
 
 /** the Reforger terrain grid for an area: X east, Z north, origin at the south-west corner */
@@ -296,16 +331,25 @@ export function buildWorld(dem: Dem, a: Area, o: BuildOptions): WorldExport {
   const [lo, hi] = o.pngRange ?? [0, 1]
   const heights = new Array<number>(cols * rows)
   fillDemHoles(dem) // interior holes: nearest valid height instead of a pit to the sea
-  let missing = 0
+  let missing = 0, wet = 0
+  const sea = new Uint8Array(cols * rows)
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const [x, y] = toSource(dem, a, c * step - a.size / 2, r * step - a.size / 2)
       let v = sample(dem, x, y)
-      if (Number.isNaN(v)) { missing++; v = o.sea - 30 / o.exaggeration } else if (dem.normalized) v = lo + v * (hi - lo)
+      if (Number.isNaN(v)) {
+        const fc = (x - dem.x0) / dem.dx, fr = (y - dem.y0) / dem.dy
+        if (fc < 0 || fr < 0 || fc > dem.w - 1 || fr > dem.h - 1) missing++
+        sea[r * cols + c] = 1; wet++; v = o.sea
+      } else if (dem.normalized) v = lo + v * (hi - lo)
       heights[r * cols + c] = (v - o.sea) * o.exaggeration
     }
   }
   if (missing > heights.length / 2) throw new Error('the area is mostly outside the file')
+  if (wet && wet < heights.length) {
+    const d = seaDistance(sea, cols, rows, step)
+    for (let k = 0; k < heights.length; k++) if (sea[k]) heights[k] = seaBed(d[k]) * o.exaggeration
+  }
   return { minX: 0, minZ: 0, step, cols, rows, ocean: 0, heights, materials: [], surfaces: [] }
 }
 
