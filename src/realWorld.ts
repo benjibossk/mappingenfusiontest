@@ -64,13 +64,13 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
         </div>
         <div class="pc-side">
           <b>${L('rw.area')}</b>
-          <div class="pc-row">${[4, 8, 16, 32].map((k) => `<button type="button" data-km="${k}">${k} km</button>`).join('')}</div>
+          <div class="pc-row">${[4, 8, 10, 16, 32].map((k) => `<button type="button" data-km="${k}">${k} km</button>`).join('')}</div>
           <div id="rwStep" class="hint"></div>
           <b>${L('rw.osm')}</b>
           <div class="rw-checks">
             ${chk('rwOsm', 'rw.osmOn')}
             ${chk('rwMain', 'rw.mainRoads')}${chk('rwMinor', 'rw.minorRoads')}${chk('rwTracks', 'rw.tracks')}
-            ${chk('rwWater', 'rw.water')}${chk('rwForests', 'rw.forests')}${chk('rwFields', 'rw.fields')}${chk('rwPlaces', 'rw.places')}
+            ${chk('rwWater', 'rw.water')}${chk('rwForests', 'rw.forests')}${chk('rwFields', 'rw.fields')}${chk('rwPlaces', 'rw.places')}${chk('rwBuildings', 'rw.buildings')}
           </div>
           <details class="adv"><summary>${L('rw.moreOpts')}</summary>
           <div class="pc-row">
@@ -91,7 +91,7 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
             <label>${L('rw.sea')} <input id="rwSea" type="number" step="0.5"></label>
           </div>
           <div class="rw-checks">
-            ${chk('rwPaths', 'rw.paths', false)}${chk('rwBuildings', 'rw.buildings', false)}<span title="${L('hint.adapt')}">${chk('rwAdapt', 'rw.adapt')}</span>
+            ${chk('rwPaths', 'rw.paths', false)}<span title="${L('hint.adapt')}">${chk('rwAdapt', 'rw.adapt')}</span>
             <span title="${L('hint.wc')}">${chk('rwWc', 'rw.wc')}${chk('rwWcForest', 'rw.wcForest', false)}</span>
             <span title="${L('hint.sat')}">${chk('rwSat', 'rw.sat', false)}</span>
           </div>

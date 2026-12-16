@@ -12,7 +12,7 @@ import { smoothRoad } from './roadgeom'
 import { riverCrossCost } from './bridges'
 
 export type SiteKind = 'town' | 'village' | 'hamlet'
-export interface Site { id: string; x: number; z: number; kind: SiteKind }
+export interface Site { id: string; x: number; z: number; kind: SiteKind; /** real name (real-place import) */ name?: string }
 //! settlement footprint radius (m), also the distance under which a road already serves it
 export const SITE_RADIUS: Record<SiteKind, number> = { town: 250, village: 120, hamlet: 50 }
 // steepest grade a vehicle copes with, by road family (shared with the pre-send check in validate.ts)

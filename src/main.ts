@@ -292,6 +292,8 @@ function nice(id: string, roadType?: string): string {
   const n = id.match(/(\d+)$/)?.[1] ?? ''
   let m = id.match(/^WATER_(RIVER|LAKE)_\d+$/)
   if (m) return t(m[1] === 'RIVER' ? 'name.river' : 'name.lake', { n })
+  const real = sites.find((s) => s.id === id)?.name
+  if (real) return real
   m = id.match(/^(TOWN|VILLAGE|HAMLET|FARM)_\d+$/)
   if (m) return t(('name.' + m[1].toLowerCase()) as K, { n })
   if (roadType && /^ROAD_/.test(id) && n) return `${t(('road.type.' + roadType) as K)} ${n}`
@@ -4473,7 +4475,7 @@ function applyRealPlace(r: RealPlace) {
     for (const x of o.roads) roads.push({ id: nextRoadId(x.type), type: x.type, pts: x.pts, ...(x.width ? { width: x.width } : {}), ...(x.bridge ? { bridge: true } : {}) })
     for (const x of o.rivers) waters.push({ id: nextWaterId('river'), type: 'river', pts: x.pts, width: x.width, depth: 1.5 })
     for (const x of o.lakes) waters.push({ id: nextWaterId('lake'), type: 'lake', pts: x, width: 0, depth: 2 })
-    for (const s of o.sites) sites.push({ id: nextSiteId(s.kind), x: s.x, z: s.z, kind: s.kind })
+    for (const s of o.sites) sites.push({ id: nextSiteId(s.kind), x: s.x, z: s.z, kind: s.kind, ...(s.name ? { name: s.name } : {}) })
     o.forests.forEach((f, k) => areas.push({ id: `FOREST_OSM_${k + 1}`, kind: 'forest', leaf: f.leaf, ...(f.tall ? { tall: f.tall } : {}), pts: f.pts }))
     o.fields.forEach((f, k) => areas.push({ id: `FIELD_OSM_${k + 1}`, kind: 'field', pts: f }))
     if (o.buildings.length) { const b = osmBuildings(o.buildings); settled = b.placed; bSkipped = b.skipped; setInfo() }
