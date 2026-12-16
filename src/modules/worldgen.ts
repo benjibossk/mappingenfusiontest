@@ -38,6 +38,9 @@ import { SITE_RADIUS, buildNetwork, insertPoint, maxGrade, nearestOn, routeLink,
 import { validate, type Issue } from './validate'
 import type { PreIssue } from '../validate/preSend'
 import { dropOnRing, worldAutoFix } from '../validate/worldCheck'
+import { edgeSeaMask } from './edgeBand'
+/** shore band (m) kept free of content along the map-edge sea */
+export const EDGE_SHORE_M = 30
 import { settleVillages, type VillageParcel } from './village'
 import { parcelShareOf } from './parcelTemplates'
 import { MAX_PARCEL_GRADE, meanGrade } from './gen-common'
@@ -406,7 +409,7 @@ export async function generateWorld(p: WorldParams, cb: { progress?: (stage: Wor
   // the relief the page builds from this island (main.ts applyWorld -> tGen -> Sculpt.compose: 32 m macro + its own
   // detail noise) is what is drawn and sent: place everything on that one, not on the raw island (seed 21 live:
   // 32 % of land cells up to 9 m off, rocks buried, slopes / shores judged on another terrain)
-  { const sc = new Sculpt(island.grid.cols, island.grid.step, isl.maxHeight, isl.seed, island.heights, 32, isl.relief !== 'classic'); sc.seaDepth = isl.seaDepth; island.heights = sc.compose().slice() }
+  { const sc = new Sculpt(island.grid.cols, island.grid.step, isl.maxHeight, isl.seed, island.heights, 32, isl.relief !== 'classic'); sc.seaDepth = isl.seaDepth; island.heights = sc.compose().slice(); island.grid.edgeSeed = isl.seed }
   const g = island.grid, base = island.heights
   // 2. rivers + lakes (same as the Water step's "Generate")
   await step('water')
@@ -442,6 +445,8 @@ export async function generateWorld(p: WorldParams, cb: { progress?: (stage: Wor
   await step('sites')
   // one water mask for every placement: sea, carved wet cells (rivers, lake middles), lake outlines + shore margin
   const lakes0 = lakeMask(g, waters)
+  // the map-edge sea (edgeBand.ts natural ramp) + a 30 m shore band: no town, road or prefab on the beach or in the sea
+  edgeSeaMask(base, g.cols, g.rows, g.step, isl.seed, EDGE_SHORE_M).forEach((v, k) => { if (v) lakes0[k] = 1 })
   if (dm) damFootprint(base, g, dm.dams).forEach((v, k) => { if (v) lakes0[k] = 1 }) // the embankment is an obstacle for roads and placement (crest ends left open)
   const wetAt = (i: number) => lakes0[i] === 1 || (cur.wet?.[i] ?? 0) === 1 || cur.heights[i] <= 0.5
   let sites = placeWorldSites(lakeAsSea(cur.heights, lakes0), g, cur.sim.river, p, p.layerSeeds?.settlements ?? seed, cur.wet)

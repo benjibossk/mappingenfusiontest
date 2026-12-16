@@ -184,3 +184,88 @@ export function polyCentroidSea(pts: number[], sea: (x: number, z: number) => bo
   for (let i = 0; i + 1 < pts.length; i += 2) { x += pts[i]; z += pts[i + 1]; n++ }
   return n > 0 && sea(x / n, z / n)
 }
+
+// --- natural map-edge ramp (random / real-place maps: every map but the picture ones) ---
+// The legacy ramp forced the last 6 % of the map down to the sea floor at the same distance all round: a square
+// uniform border. Same idea as the generator's island margin (and giorbev/Map-generator's radial island falloff
+// modulated by noise), rewritten for a thin ramp: the ramp width varies along the coast (fbm over a domain-warped
+// position: coves where it widens, headlands where it narrows), corners are rounded, and the profile exponent varies
+// too (low = wide shallow beach, high = land kept high to a steep drop, a cliff). Seeded: same seed, same coast.
+
+/** nominal / min / max ramp width (map fractions) */
+export const EDGE_RAMP = 0.06, EDGE_RAMP_MIN = 0.025, EDGE_RAMP_MAX = 0.13
+const EDGE_CORNER = 0.14
+const stretch = (k: number) => Math.min(1, Math.max(0, (k - 0.5) * 2.4 + 0.5)) // fbm sits around 0.5: use the range
+
+/** noise of the natural edge ramp for a seed: (x, z in 600 m units) -> width fraction + profile exponent */
+export function edgeRampNoise(seed: number) {
+  const n = coastNoise(seed * 17 + 3), wx = noise2(seed * 29 + 11, 3), wz = noise2(seed * 29 + 12, 3), s = noise2(seed * 43 + 5, 3)
+  return (x: number, z: number) => {
+    // domain warp (~250 m): the coves bend instead of lining up with the noise lattice
+    const u = x + 0.9 * (wx(x * 0.7, z * 0.7) - 0.5), v = z + 0.9 * (wz(x * 0.7 + 4.1, z * 0.7 - 2.3) - 0.5)
+    const k = stretch(n(u, v))
+    const width = Math.min(EDGE_RAMP_MAX, Math.max(EDGE_RAMP_MIN, EDGE_RAMP * (0.4 + 1.3 * k)))
+    // narrow ramp = steep coast: the exponent leans to the cliff there, to the beach where the ramp is wide
+    const p = 0.55 + 1.6 * stretch(0.5 * s(u * 1.3, v * 1.3) + 0.5 * k)
+    return { width, p }
+  }
+}
+
+/** 0 at the map edge (sea floor) .. 1 inland (untouched); `p` the profile exponent already applied */
+export function edgeRampT(c: number, r: number, cols: number, rows: number, step: number, nz: ReturnType<typeof edgeRampNoise>): number {
+  const ex = Math.min(c, cols - 1 - c) / Math.max(1, cols - 1), ez = Math.min(r, rows - 1 - r) / Math.max(1, rows - 1)
+  const e = EDGE_CORNER - Math.hypot(Math.max(0, EDGE_CORNER - ex), Math.max(0, EDGE_CORNER - ez)) // rounded corners
+  if (e >= EDGE_RAMP_MAX) return 1
+  const { width, p } = nz((c * step) / 600, (r * step) / 600)
+  if (e >= width) return 1
+  return Math.pow(Math.max(0, e / width), p)
+}
+
+/** the natural edge ramp on a square grid of heights (in place): floor at the edge, land eased down to it */
+export function applyEdgeRamp(heights: { [i: number]: number }, cols: number, rows: number, step: number, seed: number, seaDepth: number) {
+  const nz = edgeRampNoise(seed), floor = -seaDepth
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const t = edgeRampT(c, r, cols, rows, step, nz)
+    if (t >= 1) continue
+    const i = r * cols + c, h = heights[i]
+    heights[i] = floor + (Math.min(h, -2) - floor) * t * t + (h - Math.min(h, -2)) * t * t * t
+  }
+  return heights
+}
+
+/** 0..1 share of the edge ramp at each cell (1 = on the ramp), for the surface paint (island.ts computeSurfaces) */
+export function edgeRampShare(cols: number, rows: number, step: number, seed: number): Float32Array {
+  const nz = edgeRampNoise(seed), out = new Float32Array(cols * rows)
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const ex = Math.min(c, cols - 1 - c) / Math.max(1, cols - 1), ez = Math.min(r, rows - 1 - r) / Math.max(1, rows - 1)
+    if (Math.min(ex, ez) >= EDGE_RAMP_MAX * 1.1) continue
+    const t = edgeRampT(c, r, cols, rows, step, nz)
+    out[r * cols + c] = t >= 1 ? 0 : Math.min(1, (1 - t) / 0.15)
+  }
+  return out
+}
+
+/** sea test of the edge ramp for content (roads, houses, prefabs): ground under SEA_CUT on the ramp, plus a
+ *  `marginM` shore band so nothing stands on the wet beach. Pure grid lookup, precomputed. */
+export function edgeSeaMask(heights: ArrayLike<number>, cols: number, rows: number, step: number, seed: number, marginM = 30): Uint8Array {
+  const nz = edgeRampNoise(seed), wet = new Uint8Array(cols * rows)
+  const band = Math.ceil((EDGE_RAMP_MAX * (cols - 1) * step + marginM) / step)
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    if (Math.min(c, r, cols - 1 - c, rows - 1 - r) > band) continue
+    const i = r * cols + c
+    if (heights[i] < SEA_CUT && (edgeRampT(c, r, cols, rows, step, nz) < 1 || Math.min(c, r, cols - 1 - c, rows - 1 - r) <= 1)) wet[i] = 1
+  }
+  // dilate by the margin (chessboard passes, cheap)
+  const k = Math.max(0, Math.round(marginM / step))
+  let cur = wet
+  for (let s = 0; s < k; s++) {
+    const nx = cur.slice()
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const i = r * cols + c
+      if (cur[i] || Math.min(c, r, cols - 1 - c, rows - 1 - r) > band) continue
+      if ((c > 0 && cur[i - 1]) || (c < cols - 1 && cur[i + 1]) || (r > 0 && cur[i - cols]) || (r < rows - 1 && cur[i + cols])) nx[i] = 1
+    }
+    cur = nx
+  }
+  return cur
+}

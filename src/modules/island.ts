@@ -1,5 +1,6 @@
 // Procedural island: height grid (bridge POST /heightmap) + surface weights and colours (POST /masks).
 // Grids are row 0 = south, west to east, like the bridge expects.
+import { edgeRampShare } from './edgeBand'
 import { groundWeights, terrainShape } from './groundMasks'
 import { rockMasks } from './rockMask'
 import { erodeIsland, mountainBase, type ReliefMasks } from './gaeaRelief'
@@ -24,6 +25,8 @@ export interface Grid {
   step: number
   cols: number
   rows: number
+  /** seed of the natural map-edge ramp (edgeBand.ts applyEdgeRamp); unset = picture map / legacy 6 % band */
+  edgeSeed?: number
 }
 
 export interface SurfaceGrid extends Grid {
@@ -247,6 +250,7 @@ export function computeSurfaces(grid: Grid, heights: number[], maxHeight: number
   const hd = heights.map((h, i) => { const c = i % cols, r = (i - c) / cols; return (h < -0.5 && Math.min(c, r, cols - 1 - c, rows - 1 - r) < edgeN) || inl?.[i] ? 1 : h })
   const toInland = inl ? waterDistance(Array.from(inl, (v) => (v ? -1 : 1)), cols, rows, step, 0) : undefined
   const toWater = waterDistance(hd, cols, rows, step, -0.5)
+  const edgeShare = grid.edgeSeed !== undefined ? edgeRampShare(cols, rows, step, grid.edgeSeed) : undefined
   // pebbles / sand / beach grass only on open water (sea, wide lakes): river and pond banks of a map from a picture
   // (all at the sea level) were a pink-grey shingle band (Pebbles_02 ~10 % of the land on picture 120); Arland's
   // inland banks are grass. Open = water more than OPEN_WATER_M from the land, its own bank measured back from there.
@@ -290,8 +294,7 @@ export function computeSurfaces(grid: Grid, heights: number[], maxHeight: number
     // straight grey Rock_01 band ran along the whole edge slope (picture 120, x 2350-2400). Coastal grass there
     // edgeBand.ts made that edge a natural shore: rock where it is steep, like any coast (Arland cliffs)
     // the edge ramp is generated, not a real coast: no cliff there, sand above water (SeaBed below, via deep)
-    const edgeD = Math.min(c, r, cols - 1 - c, rows - 1 - r) / Math.max(1, 0.06 * (cols - 1))
-    const inEdge = 1 - band(edgeD, 0.85, 1.05)
+    const inEdge = edgeShare ? edgeShare[i] : 1 - band(Math.min(c, r, cols - 1 - c, rows - 1 - r) / Math.max(1, 0.06 * (cols - 1)), 0.85, 1.05)
     const edgeRamp = 1 - inEdge
     const cliff = Math.min(1, rm.rock[i] + rm.scree[i]) * (h > -2 ? 1 : 0) * (1 - bed) * edgeRamp
     let scree = Math.min(cliff, rm.scree[i] * (1 - bed))
@@ -373,7 +376,7 @@ export function computeSurfaces(grid: Grid, heights: number[], maxHeight: number
     weights.Grass_01.push((open - heath) * (1 - mountain) * (1 - lush))
   }
   for (const k of names) weights[k] = weights[k].map((w) => (w < 1 / 255 ? 0 : w))
-  const out = names.map((name) => ({ ...grid, name, weights: weights[name] }))
+  const out = names.map((name) => ({ minX: grid.minX, minZ: grid.minZ, step, cols, rows, name, weights: weights[name] }))
   // P2 #11 / MAPS4FS item 10: bare ground broken up into two dirt tones by low-frequency noise
   if (cover) splitVariants(out, 'Dirt_01', ['Dirt_01', 'Dirt_02'], { seed: 5113, scale: 160 })
   limitPerBlock(out)

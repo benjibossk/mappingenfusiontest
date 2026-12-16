@@ -36,7 +36,7 @@ import { CROP_COLOURS, colourCrops, type Crop } from './modules/fieldlayout'
 import { cutForests, isAutumnBiome, riparianBands, riparianShapes, type RiparianPatch } from './modules/riparian'
 import { outsideHtml, outsideFor, wireOutside } from './outsideUi'
 import { forestEdges, forestEdgeShapes, forestFloorAreas } from './modules/forestEdge'
-import { clipRingToRect, coastRect, coastNoise, cutLineAtSea, islandMargin, keepOnIsland, polyCentroidSea, riverMouths, RIVER_MOUTH_M, SEA_CUT } from './modules/edgeBand'
+import { clipRingToRect, coastRect, coastNoise, cutLineAtSea, edgeSeaMask, islandMargin, keepOnIsland, polyCentroidSea, riverMouths, RIVER_MOUTH_M, SEA_CUT } from './modules/edgeBand'
 import { mergeForestPatches } from './modules/forestMerge'
 import { scatterBuildings } from './modules/scattered'
 import { generateTown } from './modules/town'
@@ -2557,6 +2557,7 @@ $<HTMLButtonElement>('tGen').addEventListener('click', () => {
     island = isl
     sink = undefined
     sculpt = new Sculpt(island.grid.cols, island.grid.step, num('tMax'), num('tSeed'), island.heights, 32, p.relief !== 'classic')
+    island.grid.edgeSeed = num('tSeed')
     rivers = undefined
     view.x = view.z = size / 2
     view.mpp = size / map.width
@@ -2580,6 +2581,7 @@ function useWorld(w: WorldExport) {
   let top = 1
   for (const h of island.heights) top = Math.max(top, h)
   sculpt = new Sculpt(cols, step, top, num('tSeed'), island.heights)
+  island.grid.edgeSeed = num('tSeed')
   rivers = undefined
   // the imported world replaces the previous project: nothing drawn on the old island is kept
   roads = []
@@ -2694,6 +2696,7 @@ function applyImageMap(r: ImageMapResult, img: HTMLImageElement, file: File) {
   imported = null // a new relief, not the world open in the Workbench
   // a picture map ends as an island with the random generator's coast (edgeBand.ts), not a block with a sheer wall
   sculpt!.islandCoast = true
+  delete island!.grid.edgeSeed
   island!.masks = undefined
   island!.surfaceMasks = undefined
   // roads: vanilla class from the drawn thickness, relative to the typical road of the picture
@@ -4726,15 +4729,25 @@ function sentForests(all: MapArea[]): MapArea[] {
   return R ? f.map((a) => ({ ...a, pts: clipRingToRect(a.pts, R) })).filter((a) => a.pts.length >= 6) : f
 }
 /** picture maps (island coast, edgeBand.ts): the rectangle areas stay in, null otherwise */
-function edgeRect() {
-  if (!island || !sculpt?.islandCoast) return null
+function edgeRect(): [number, number, number, number] | null {
+  if (!island || !sculpt) return null
   const g = island.grid
+  // other maps: the natural edge ramp (edgeBand.ts applyEdgeRamp) is cut by coastSea, the rectangle is the whole map
+  if (!sculpt.islandCoast) return [g.minX, g.minZ, g.minX + (g.cols - 1) * g.step, g.minZ + (g.rows - 1) * g.step]
   return coastRect(g.minX, g.minZ, (Math.min(g.cols, g.rows) - 1) * g.step)
 }
 /** picture maps: true where the island coast put the ground under the sea (inside the coast margin only, so river
  *  beds inland never count) */
 function coastSea(): ((x: number, z: number) => boolean) | null {
-  if (!island || !sculpt?.islandCoast) return null
+  if (!island || !sculpt) return null
+  if (!sculpt.islandCoast) {
+    // natural edge ramp: sea on the ramp plus a 30 m shore margin (edgeSeaMask)
+    const g = island.grid, m = edgeSeaMask(sculpt.heights, g.cols, g.rows, g.step, sculpt.seed, 30)
+    return (x, z) => {
+      const c = Math.min(g.cols - 1, Math.max(0, Math.round((x - g.minX) / g.step))), r = Math.min(g.rows - 1, Math.max(0, Math.round((z - g.minZ) / g.step)))
+      return m[r * g.cols + c] === 1
+    }
+  }
   // the composed relief (sculpt), before the river carving: a river bed inland is no sea
   const g = island.grid, H = sculpt.heights, n = coastNoise(sculpt.seed)
   return (x, z) => {

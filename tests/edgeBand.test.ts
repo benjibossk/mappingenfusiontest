@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { applyIslandCoast, coastRect, cutLineAtSea, keepOnIsland } from '../src/modules/edgeBand.ts'
+import { applyEdgeRamp, applyIslandCoast, coastRect, cutLineAtSea, edgeSeaMask, keepOnIsland } from '../src/modules/edgeBand.ts'
 import { Sculpt } from '../src/modules/sculpt.ts'
 import { computeSurfaces } from '../src/modules/island.ts'
 
@@ -66,4 +66,26 @@ test('roads stop on the shore, objects in the sea dropped, areas kept in, water 
   assert.ok(p.shapes.some((s) => s.id === 'WATER_RIVER_1'))
   assert.deepEqual(p.entities!.map((e) => e.id), ['E1'])
   assert.equal(cutLineAtSea([0, 2400, 100, 2400], sea).length, 0)
+})
+
+test('natural edge ramp: seeded, edge under the sea, shore distance varies along a side', () => {
+  const a = applyEdgeRamp(plateau(), cols, cols, step, 11, 30), b = applyEdgeRamp(plateau(), cols, cols, step, 11, 30)
+  assert.deepEqual(Array.from(a), Array.from(b), 'same seed, same ramp')
+  const c = applyEdgeRamp(plateau(), cols, cols, step, 12, 30)
+  assert.notDeepEqual(Array.from(a), Array.from(c), 'another seed, another ramp')
+  for (let k = 0; k < cols; k++) assert.ok(a[k] < 0 && a[k * cols] < 0, 'map edge under the sea')
+  const shore: number[] = []
+  for (let r = 20; r < cols - 20; r++) { let x = 0; while (x < cols && a[r * cols + x] < 59) x++; shore.push(x) }
+  assert.ok(Math.max(...shore) - Math.min(...shore) >= 3, `ramp width ${Math.min(...shore)}-${Math.max(...shore)} cells`)
+})
+
+test('edgeSeaMask: ramp sea plus a 30 m shore margin, inland stays dry', () => {
+  const h = applyEdgeRamp(plateau(), cols, cols, step, 11, 30)
+  const m = edgeSeaMask(h, cols, cols, step, 11, 30)
+  assert.equal(m[0], 1)
+  assert.equal(m[64 * cols + 64], 0, 'map centre is land')
+  for (let r = 0; r < cols; r++) {
+    let x = 0; while (x < cols && h[r * cols + x] < 0) x++
+    if (x + 1 < cols) assert.equal(m[r * cols + x + 1], 1, `row ${r}: first land cell inside the margin`)
+  }
 })
