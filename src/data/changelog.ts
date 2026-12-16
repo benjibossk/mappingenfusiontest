@@ -16,6 +16,9 @@ export const CHANGELOG: ChangelogEntry[] = [
       { en: "A new project starts empty; Atelier zones keep their own project file", fr: "Un nouveau projet démarre vide ; les zones de l'Atelier ont leur propre fichier projet" },
       { en: "Real place: 'Automatic' relief source picks IGN LiDAR HD / RGE ALTI in France, Copernicus or Terrain Tiles elsewhere", fr: "Lieu réel : la source de relief « Automatique » prend IGN LiDAR HD / RGE ALTI en France, Copernicus ou Terrain Tiles ailleurs" },
       { en: "Fixed: the app crashed on load and 'Create a project' did nothing", fr: "Corrigé : l'appli plantait au chargement et « Créer un projet » ne faisait rien" },
+      { en: "Real place: simpler window, rarely used settings moved under 'More options'", fr: "Lieu réel : fenêtre simplifiée, les réglages rarement utiles sont sous « Plus d'options »" },
+      { en: "Fixed: a busy OpenStreetMap server no longer stops the build, the next mirror is tried", fr: "Corrigé : un serveur OpenStreetMap saturé n'arrête plus la construction, le miroir suivant est essayé" },
+      { en: "Fixed: IGN sea and missing areas (-9999 m) are now masked", fr: "Corrigé : la mer et les zones manquantes de l'IGN (-9999 m) sont maintenant masquées" },
     ],
   },
   {
