@@ -112,6 +112,15 @@ function splitLongLegs(pts: number[], max: number, closed: boolean): number[] {
 const insideTerrain = <E extends { x: number; z: number }>(es: E[], g: { minX: number; minZ: number; step: number; cols: number; rows: number }) =>
   es.filter((e) => e.x >= g.minX && e.z >= g.minZ && e.x <= g.minX + (g.cols - 1) * g.step && e.z <= g.minZ + (g.rows - 1) * g.step)
 const toWb = async (p: Project) => {
+  // gate: 2D world check before the send; fixable issues are fixed (and counted in the log), the rest listed
+  if (island) {
+    const before = worldChecks(worldCheckInput())
+    const fx = before.flatMap((it) => (it.fix ? [it.fix] : []))
+    if (fx.length) { applyFixes(fx, settled, zones, powerLines); autosave() }
+    const left = before.filter((it) => !it.fix)
+    console.info(`[worldCheck] before send: ${formatCounts(countByKind(before))}; fixed ${fx.length}, left ${formatCounts(countByKind(left))}`)
+    if (before.length) runChecks()
+  }
   const before = p.shapes.reduce((n, sh) => n + sh.points.length, 0), count = p.shapes.length
   p = { ...p, shapes: p.shapes.map(withAvoid).map(sanitizeRoadShape).map((sh) => (sh.kind === 'spline' && !sh.lift?.length ? { ...sh, points: cleanSpline(sh.points) } : sh)).map(liftRoadShape).map((sh) => (sh.kind === 'polyline' && sh.closed && !sh.lift?.length ? { ...sh, points: splitLongLegs(sh.points, 200, true) } : sh)).filter((sh) => sh.points.length >= 4) }
   const lostPts = (before - p.shapes.reduce((n, sh) => n + sh.points.length, 0)) / 2 - (count - p.shapes.length), crumbs = count - p.shapes.length
@@ -136,6 +145,7 @@ import { ffBiomeName, ffBiomeValue } from './ffbiome'
 import { SITE_RADIUS, pickSites, type Site, type SiteKind } from './modules/network'
 import { validate, type Issue } from './modules/validate'
 import { applyFixes, bridgeChecks, heightRangeCheck, preSendChecks, zoneLines, type PreIssue } from './validate/preSend'
+import { countByKind, formatCounts, worldChecks } from './validate/worldCheck'
 import { generateForests } from './modules/forestgen'
 import { clipForestsToWater } from './modules/forestWater'
 import { sendForests } from './modules/forestBatches'
@@ -5272,6 +5282,8 @@ function runChecks() {
     roads: [...roads.map((r) => ({ r, zone: undefined as number | undefined })), ...zones.flatMap((zn, k) => zn.roads.map((r) => ({ r, zone: k })))]
       .filter(({ r }) => r.pts.length >= 4).map(({ r, zone }) => ({ id: r.id, half: roadHalf(r), line: centreLine(r.pts, 4), zone })),
   })]
+  // 2D world check (worldCheck.ts): houses in a road corridor / on water, zone boxes on roads / houses, loose power ends
+  issues = [...issues, ...worldChecks(worldCheckInput())]
   issues = [...issues, ...heightRangeCheck(island.heights, g0)]
   // river bridges: deck vs road bed at both ends, one common pitch, houses kept off the deck
   {
@@ -5306,9 +5318,35 @@ function runChecks() {
   draw()
   return issues
 }
+/** what the 2D world check reads: settled houses, roads + lanes, zones, power, a water mask (sea, lakes, rivers) */
+function worldCheckInput() {
+  const g0 = island!.grid, h = island!.heights
+  const sea = (x: number, z: number) => {
+    const c = Math.round(x / g0.step), r = Math.round(z / g0.step)
+    return c < 0 || r < 0 || c >= g0.cols || r >= g0.rows || h[r * g0.cols + c] <= 0.5
+  }
+  const lakes = waters.filter((w) => WATER_TYPES[w.type].closed && w.pts.length >= 6)
+  const rivers = waters.filter((w) => !WATER_TYPES[w.type].closed && w.pts.length >= 4).map((w) => ({ l: w.pts, half: w.width / 2 }))
+  const isLake = (x: number, z: number) => sea(x, z) || lakes.some((w) => pointInPoly(w.pts, x, z))
+  const nearRiver = (x: number, z: number) => rivers.some((r) => {
+    for (let i = 0; i + 3 < r.l.length; i += 2) {
+      const ax = r.l[i], az = r.l[i + 1], dx = r.l[i + 2] - ax, dz = r.l[i + 3] - az, L = dx * dx + dz * dz
+      if (x < Math.min(ax, ax + dx) - r.half || x > Math.max(ax, ax + dx) + r.half || z < Math.min(az, az + dz) - r.half || z > Math.max(az, az + dz) + r.half) continue
+      const t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)) : 0
+      if (Math.hypot(x - ax - t * dx, z - az - t * dz) < r.half) return true
+    }
+    return false
+  })
+  return {
+    houses: settled, zones,
+    roads: [...roads, ...setLanes].filter((r) => r.pts.length >= 4).map((r) => ({ id: r.id, half: roadHalf(r), line: centreLine(r.pts, 4) })),
+    power: powerLines as unknown as { id: string; path: number[] }[], stations: powerStations,
+    isWater: (x: number, z: number) => isLake(x, z) || nearRiver(x, z), isLake,
+  }
+}
 /** #1 auto-fix: drop / nudge the objects, then check again */
 function fixIssues(fixes: NonNullable<PreIssue['fix']>[]) {
-  const n = applyFixes(fixes, settled, zones)
+  const n = applyFixes(fixes, settled, zones, powerLines)
   autosave()
   runChecks()
   logEl.textContent = t('check.fixed', { n })
@@ -5397,6 +5435,8 @@ function contentDensity() {
   const objects = [...settled, ...zones.flatMap((zn) => zn.entities)]
   return densityGrid({ width: (g.cols - 1) * g.step, height: (g.rows - 1) * g.step, objects, forests: areas.filter((a) => a.kind === 'forest').map((a) => a.pts) })
 }
+/** 2D world check kinds get their own colour on the map (the rest: orange) */
+const ISSUE_COLOUR: Record<string, string> = { houseOnRoad: 'rgba(230,40,40,0.92)', zoneOnRoad: 'rgba(200,60,200,0.92)', zoneOnHouse: 'rgba(150,90,230,0.92)', onWater: 'rgba(40,140,240,0.92)', roadOnWater: 'rgba(20,90,200,0.92)', powerLoose: 'rgba(240,220,30,0.92)' }
 function drawIssues() {
   for (const it of issues) {
     const [x, y] = toScreen(it.x, it.z)
@@ -5405,7 +5445,7 @@ function drawIssues() {
     ctx.lineTo(x + 10, y + 7)
     ctx.lineTo(x - 10, y + 7)
     ctx.closePath()
-    ctx.fillStyle = 'rgba(255,150,0,0.92)'
+    ctx.fillStyle = ISSUE_COLOUR[it.kind] ?? 'rgba(255,150,0,0.92)'
     ctx.fill()
     ctx.strokeStyle = '#000'
     ctx.lineWidth = 1.5
