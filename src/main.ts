@@ -4465,6 +4465,16 @@ function parcelShapes(): ProjectShape[] {
 function applyRealPlace(r: RealPlace) {
   let bSkipped = 0
   useWorld(r.world)
+  if (!r.shape) {
+    // the real relief as it is: no noise, no sea ramp at the edges, no runoff carving
+    const g = island!.grid
+    let hi = 1
+    for (const h of island!.heights) hi = Math.max(hi, h)
+    sculpt = new Sculpt(g.cols, g.step, hi, num('tSeed'), island!.heights, 32, true)
+    sculpt.noEdge = true
+    g.edgeSeed = undefined
+    $<HTMLInputElement>('rLive').checked = false
+  }
   // the real relief sets the height scale; the sea level is already in the heights
   let top = 1
   for (const h of r.world.heights) top = Math.max(top, h)
@@ -4751,6 +4761,7 @@ function edgeRect(): [number, number, number, number] | null {
  *  beds inland never count) */
 function coastSea(): ((x: number, z: number) => boolean) | null {
   if (!island || !sculpt) return null
+  if (sculpt.noEdge) return null
   if (!sculpt.islandCoast) {
     // natural edge ramp: sea on the ramp plus a 30 m shore margin (edgeSeaMask)
     const g = island.grid, m = edgeSeaMask(sculpt.heights, g.cols, g.rows, g.step, sculpt.seed, 30)

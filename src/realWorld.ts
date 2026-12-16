@@ -22,6 +22,7 @@ export interface RealPlace {
   name: string
   credits: string[]
   adapted?: ReturnType<typeof adaptForGame>
+  shape?: boolean // erosion and an edge coast added to the real relief
   cover?: Uint8Array // land-cover code per terrain vertex (cover.ts), from ESA WorldCover
   warn?: string
   trace?: HTMLCanvasElement // satellite picture of the area, north up, for the tracing layer
@@ -91,7 +92,7 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
             <label>${L('rw.sea')} <input id="rwSea" type="number" step="0.5"></label>
           </div>
           <div class="rw-checks">
-            ${chk('rwPaths', 'rw.paths', false)}<span title="${L('hint.adapt')}">${chk('rwAdapt', 'rw.adapt')}</span>
+            ${chk('rwPaths', 'rw.paths', false)}<span title="${L('hint.shape')}">${chk('rwShape', 'rw.shape', false)}</span><span title="${L('hint.adapt')}">${chk('rwAdapt', 'rw.adapt')}</span>
             <span title="${L('hint.wc')}">${chk('rwWc', 'rw.wc')}${chk('rwWcForest', 'rw.wcForest', false)}</span>
             <span title="${L('hint.sat')}">${chk('rwSat', 'rw.sat', false)}</span>
           </div>
@@ -521,7 +522,7 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
         credits.push(CREDITS.esri)
       }
       await step('rw.applying')
-      onApply({ world, osm, name: d.name, credits, adapted, cover, trace, warn, extras })
+      onApply({ world, osm, name: d.name, credits, adapted, shape: ck('rwShape'), cover, trace, warn, extras })
       root!.hidden = true
       msg.textContent = ''
     } catch (e) {

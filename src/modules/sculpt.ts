@@ -19,6 +19,8 @@ export class Sculpt {
   /** map made from a picture: the land shrunk into an island with the random generator's coast (edgeBand.ts);
    *  other maps (generated islands, imported worlds, worldgen.ts) keep the former 6 % edge ramp */
   islandCoast = false
+  /** real place: the map edge is left as it is (no sea ramp) */
+  noEdge = false
   private keepFine = false
 
   constructor(
@@ -92,7 +94,7 @@ export class Sculpt {
     }
     // the map edge stays sea whatever is painted
     if (this.islandCoast) applyIslandCoast(this.heights, cols, cols, step, this.seed, this.seaDepth)
-    else applyEdgeRamp(this.heights, cols, cols, step, this.seed, this.seaDepth)
+    else if (!this.noEdge) applyEdgeRamp(this.heights, cols, cols, step, this.seed, this.seaDepth)
     return this.heights
   }
 
