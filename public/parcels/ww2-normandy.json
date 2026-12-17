@@ -1,0 +1,4078 @@
+[
+ {
+  "name": "WW2 Farm courtyard 1",
+  "anchor": "{CD370ECB385DE67A}Prefabs/Structures/Houses/Farm/FarmHouse_E_1L01/FarmHouse_E_1L01.et",
+  "cat": "farm",
+  "free": true,
+  "source": "library",
+  "bounds": [
+   -38,
+   -78.6,
+   25,
+   20
+  ],
+  "tags": [
+   "ww2",
+   "normandy",
+   "farm",
+   "courtyard"
+  ],
+  "items": [
+   {
+    "p": "{CD370ECB385DE67A}Prefabs/Structures/Houses/Farm/FarmHouse_E_1L01/FarmHouse_E_1L01.et",
+    "x": 0,
+    "z": 0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{5943A8F87263D906}Prefabs/Structures/Agriculture/Barn/Barn_E_01/Barn_E_01_old.et",
+    "x": -2,
+    "z": -30,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{F5A2DC0597B53E19}Prefabs/Structures/Agriculture/Barn/Barn_E_02/Barn_E_02.et",
+    "x": -24,
+    "z": -16,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{325991D9993FA95B}Prefabs/Structures/Houses/Village/HouseAddon_Shed_E_01/HouseAddon_Shed_E_01.et",
+    "x": 13,
+    "z": -14,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{52F1B4468BB8AE09}Prefabs/Structures/Infrastructure/Waterworks/Well_01/Well_01.et",
+    "x": -3,
+    "z": -15,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{57237781CE749464}Prefabs/Props/Agriculture/Farm/Trough_01.et",
+    "x": 1,
+    "z": -12.5,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{6BEDCCDEE119AC7C}Prefabs/Props/Agriculture/Farm/HaystackSmall_01.et",
+    "x": 12,
+    "z": -26,
+    "y": 0,
+    "yaw": 280,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{6BEDCCDEE119AC7C}Prefabs/Props/Agriculture/Farm/HaystackSmall_01.et",
+    "x": 15,
+    "z": -31,
+    "y": 0,
+    "yaw": 241,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{E537DCDB9B3F2278}Prefabs/Props/Agriculture/Farm/HayPile_01.et",
+    "x": -14,
+    "z": -27,
+    "y": 0,
+    "yaw": 36,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{A208248B503EF831}Prefabs/Props/Civilian/Cart_01.et",
+    "x": 7.5,
+    "z": -20,
+    "y": 0,
+    "yaw": 30,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{FBC8A28A5C908D2F}Prefabs/Props/Agriculture/Cartwheel_01.et",
+    "x": 9.5,
+    "z": -21.5,
+    "y": 0,
+    "yaw": 80,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{13FD3EC5D111AD6D}Prefabs/Props/Forest/WoodPile/WoodPile_01_A.et",
+    "x": -14,
+    "z": -6,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -32.0,
+    "z": 15.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -24.0,
+    "z": 15.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -16.0,
+    "z": 15.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 8.0,
+    "z": 15.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 16.0,
+    "z": 15.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -32.0,
+    "z": 15.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -32.0,
+    "z": 7.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -32.0,
+    "z": -17.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -32.0,
+    "z": -25.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -32.0,
+    "z": -33.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -32.0,
+    "z": -37.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 20.0,
+    "z": -40.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 20.0,
+    "z": -32.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 20.0,
+    "z": -24.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 20.0,
+    "z": -16.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 20.0,
+    "z": -8.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 20.0,
+    "z": 0.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 20.0,
+    "z": 8.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 20.0,
+    "z": 12.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -29.92,
+    "z": -68.85,
+    "y": 0,
+    "yaw": 168,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -12.03,
+    "z": -70.71,
+    "y": 0,
+    "yaw": 131,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -3.1,
+    "z": -71.1,
+    "y": 0,
+    "yaw": 82,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 5.91,
+    "z": -69.49,
+    "y": 0,
+    "yaw": 175,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 13.86,
+    "z": -69.2,
+    "y": 0,
+    "yaw": 320,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -24.43,
+    "z": -59.84,
+    "y": 0,
+    "yaw": 292,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -17.44,
+    "z": -61.82,
+    "y": 0,
+    "yaw": 252,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 2.35,
+    "z": -61.5,
+    "y": 0,
+    "yaw": 6,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 9.77,
+    "z": -61.5,
+    "y": 0,
+    "yaw": 197,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -30.64,
+    "z": -51.71,
+    "y": 0,
+    "yaw": 237,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -21.49,
+    "z": -52.1,
+    "y": 0,
+    "yaw": 313,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -12.41,
+    "z": -50.84,
+    "y": 0,
+    "yaw": 101,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 14.5,
+    "z": -51.3,
+    "y": 0,
+    "yaw": 27,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": -33.42,
+    "z": -76.44,
+    "y": 0,
+    "yaw": 45,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": -30.2,
+    "z": -75.69,
+    "y": 0,
+    "yaw": 325,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{D6EC31A48403A52A}Prefabs/Vegetation/Bush/b_sambucus_nigra_1.et",
+    "x": -25.55,
+    "z": -75.69,
+    "y": 0,
+    "yaw": 73,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": -22.24,
+    "z": -75.48,
+    "y": 0,
+    "yaw": 109,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": -17.89,
+    "z": -76.4,
+    "y": 0,
+    "yaw": 202,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{D6EC31A48403A52A}Prefabs/Vegetation/Bush/b_sambucus_nigra_1.et",
+    "x": -14.12,
+    "z": -75.5,
+    "y": 0,
+    "yaw": 169,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": -10.36,
+    "z": -76.48,
+    "y": 0,
+    "yaw": 16,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": -6.44,
+    "z": -76.28,
+    "y": 0,
+    "yaw": 35,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": -2.35,
+    "z": -76.54,
+    "y": 0,
+    "yaw": 37,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{D6EC31A48403A52A}Prefabs/Vegetation/Bush/b_sambucus_nigra_1.et",
+    "x": 2.11,
+    "z": -76.4,
+    "y": 0,
+    "yaw": 333,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{D6EC31A48403A52A}Prefabs/Vegetation/Bush/b_sambucus_nigra_1.et",
+    "x": 5.73,
+    "z": -76.58,
+    "y": 0,
+    "yaw": 81,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{F89B942712FD22D6}Prefabs/Vegetation/Tree/t_carpinus_betulus/t_carpinus_betulus_2s.et",
+    "x": 10.32,
+    "z": -75.87,
+    "y": 0,
+    "yaw": 271,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": 14.34,
+    "z": -75.6,
+    "y": 0,
+    "yaw": 172,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": 18.42,
+    "z": -75.41,
+    "y": 0,
+    "yaw": 235,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{D6EC31A48403A52A}Prefabs/Vegetation/Bush/b_sambucus_nigra_1.et",
+    "x": 22.47,
+    "z": -75.79,
+    "y": 0,
+    "yaw": 218,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{63DC62906A5917F3}Prefabs/Vegetation/Tree/t_populus_nigra/t_populus_nigra_3s.et",
+    "x": -36,
+    "z": 18,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{63DC62906A5917F3}Prefabs/Vegetation/Tree/t_populus_nigra/t_populus_nigra_3s.et",
+    "x": 23,
+    "z": 18,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   }
+  ]
+ },
+ {
+  "name": "WW2 Farm courtyard 2",
+  "anchor": "{18B2439FBF6CADFD}Prefabs/Structures/Houses/Farm/FarmHouse_E_1L01/FarmHouse_E_1L01_Wood.et",
+  "cat": "farm",
+  "free": true,
+  "source": "library",
+  "bounds": [
+   -36.3,
+   -78.5,
+   24.6,
+   17.0
+  ],
+  "tags": [
+   "ww2",
+   "normandy",
+   "farm",
+   "courtyard"
+  ],
+  "items": [
+   {
+    "p": "{18B2439FBF6CADFD}Prefabs/Structures/Houses/Farm/FarmHouse_E_1L01/FarmHouse_E_1L01_Wood.et",
+    "x": 0,
+    "z": 0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{5943A8F87263D906}Prefabs/Structures/Agriculture/Barn/Barn_E_01/Barn_E_01_old.et",
+    "x": 0,
+    "z": -30,
+    "y": 0,
+    "yaw": 180,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{F5A2DC0597B53E19}Prefabs/Structures/Agriculture/Barn/Barn_E_02/Barn_E_02.et",
+    "x": -24,
+    "z": -13,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{325991D9993FA95B}Prefabs/Structures/Houses/Village/HouseAddon_Shed_E_01/HouseAddon_Shed_E_01.et",
+    "x": 13,
+    "z": -14,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{52F1B4468BB8AE09}Prefabs/Structures/Infrastructure/Waterworks/Well_01/Well_01.et",
+    "x": -2,
+    "z": -15,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{57237781CE749464}Prefabs/Props/Agriculture/Farm/Trough_01.et",
+    "x": 2,
+    "z": -12.5,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{6BEDCCDEE119AC7C}Prefabs/Props/Agriculture/Farm/HaystackSmall_01.et",
+    "x": 12,
+    "z": -24,
+    "y": 0,
+    "yaw": 287,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{E537DCDB9B3F2278}Prefabs/Props/Agriculture/Farm/HayPile_01.et",
+    "x": -14,
+    "z": -27,
+    "y": 0,
+    "yaw": 21,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{A208248B503EF831}Prefabs/Props/Civilian/Cart_01.et",
+    "x": 7.5,
+    "z": -20,
+    "y": 0,
+    "yaw": 70,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{FBC8A28A5C908D2F}Prefabs/Props/Agriculture/Cartwheel_01.et",
+    "x": 9.5,
+    "z": -21.5,
+    "y": 0,
+    "yaw": 80,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{13FD3EC5D111AD6D}Prefabs/Props/Forest/WoodPile/WoodPile_01_A.et",
+    "x": -14,
+    "z": -6,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -32.0,
+    "z": 15.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -24.0,
+    "z": 15.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -16.0,
+    "z": 15.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 8.0,
+    "z": 15.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 16.0,
+    "z": 15.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -32.0,
+    "z": 15.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -32.0,
+    "z": 7.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -32.0,
+    "z": -17.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -32.0,
+    "z": -25.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -32.0,
+    "z": -33.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -32.0,
+    "z": -37.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 20.0,
+    "z": -40.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 20.0,
+    "z": -32.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 20.0,
+    "z": -24.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 20.0,
+    "z": -16.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 20.0,
+    "z": -8.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 20.0,
+    "z": 0.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 20.0,
+    "z": 8.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 20.0,
+    "z": 12.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -30.98,
+    "z": -69.03,
+    "y": 0,
+    "yaw": 311,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -21.3,
+    "z": -69.64,
+    "y": 0,
+    "yaw": 146,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -11.74,
+    "z": -71.08,
+    "y": 0,
+    "yaw": 206,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -1.99,
+    "z": -69.48,
+    "y": 0,
+    "yaw": 255,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 5.25,
+    "z": -70.0,
+    "y": 0,
+    "yaw": 265,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 13.85,
+    "z": -69.09,
+    "y": 0,
+    "yaw": 333,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -26.39,
+    "z": -60.13,
+    "y": 0,
+    "yaw": 146,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -17.52,
+    "z": -60.86,
+    "y": 0,
+    "yaw": 213,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -8.3,
+    "z": -62.11,
+    "y": 0,
+    "yaw": 110,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 0.31,
+    "z": -60.81,
+    "y": 0,
+    "yaw": 219,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 11.53,
+    "z": -60.18,
+    "y": 0,
+    "yaw": 72,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -30.68,
+    "z": -53.11,
+    "y": 0,
+    "yaw": 356,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -19.93,
+    "z": -52.92,
+    "y": 0,
+    "yaw": 66,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -13.1,
+    "z": -52.99,
+    "y": 0,
+    "yaw": 311,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -4.15,
+    "z": -51.59,
+    "y": 0,
+    "yaw": 129,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 5.11,
+    "z": -52.91,
+    "y": 0,
+    "yaw": 20,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 14.44,
+    "z": -51.21,
+    "y": 0,
+    "yaw": 234,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{F89B942712FD22D6}Prefabs/Vegetation/Tree/t_carpinus_betulus/t_carpinus_betulus_2s.et",
+    "x": -34.33,
+    "z": -76.46,
+    "y": 0,
+    "yaw": 324,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{D6EC31A48403A52A}Prefabs/Vegetation/Bush/b_sambucus_nigra_1.et",
+    "x": -30.15,
+    "z": -76.52,
+    "y": 0,
+    "yaw": 187,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": -25.66,
+    "z": -76.3,
+    "y": 0,
+    "yaw": 171,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": -22.24,
+    "z": -75.56,
+    "y": 0,
+    "yaw": 176,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": -17.51,
+    "z": -76.45,
+    "y": 0,
+    "yaw": 294,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": -14.3,
+    "z": -75.54,
+    "y": 0,
+    "yaw": 282,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": -9.51,
+    "z": -75.49,
+    "y": 0,
+    "yaw": 40,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{F89B942712FD22D6}Prefabs/Vegetation/Tree/t_carpinus_betulus/t_carpinus_betulus_2s.et",
+    "x": -5.8,
+    "z": -76.52,
+    "y": 0,
+    "yaw": 261,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": -1.91,
+    "z": -76.45,
+    "y": 0,
+    "yaw": 191,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{F89B942712FD22D6}Prefabs/Vegetation/Tree/t_carpinus_betulus/t_carpinus_betulus_2s.et",
+    "x": 2.34,
+    "z": -76.0,
+    "y": 0,
+    "yaw": 320,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": 5.69,
+    "z": -75.74,
+    "y": 0,
+    "yaw": 23,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": 10.12,
+    "z": -76.2,
+    "y": 0,
+    "yaw": 54,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": 14.16,
+    "z": -75.49,
+    "y": 0,
+    "yaw": 161,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": 17.89,
+    "z": -75.73,
+    "y": 0,
+    "yaw": 104,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{F89B942712FD22D6}Prefabs/Vegetation/Tree/t_carpinus_betulus/t_carpinus_betulus_2s.et",
+    "x": 22.55,
+    "z": -76.03,
+    "y": 0,
+    "yaw": 61,
+    "pitch": 0,
+    "roll": 0
+   }
+  ]
+ },
+ {
+  "name": "WW2 Farm courtyard 3",
+  "anchor": "{87D032F62D9FF82F}Prefabs/Structures/Houses/Farm/FarmHouse_E_1L01/FarmHouse_E_1L01_Green.et",
+  "cat": "farm",
+  "free": true,
+  "source": "library",
+  "bounds": [
+   -35.6,
+   -78.5,
+   24.6,
+   17.0
+  ],
+  "tags": [
+   "ww2",
+   "normandy",
+   "farm",
+   "courtyard"
+  ],
+  "items": [
+   {
+    "p": "{87D032F62D9FF82F}Prefabs/Structures/Houses/Farm/FarmHouse_E_1L01/FarmHouse_E_1L01_Green.et",
+    "x": 0,
+    "z": 0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{5943A8F87263D906}Prefabs/Structures/Agriculture/Barn/Barn_E_01/Barn_E_01_old.et",
+    "x": 2,
+    "z": -30,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{F5A2DC0597B53E19}Prefabs/Structures/Agriculture/Barn/Barn_E_02/Barn_E_02.et",
+    "x": -24,
+    "z": -10,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{325991D9993FA95B}Prefabs/Structures/Houses/Village/HouseAddon_Shed_E_01/HouseAddon_Shed_E_01.et",
+    "x": 13,
+    "z": -14,
+    "y": 0,
+    "yaw": 180,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{52F1B4468BB8AE09}Prefabs/Structures/Infrastructure/Waterworks/Well_01/Well_01.et",
+    "x": -1,
+    "z": -15,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{57237781CE749464}Prefabs/Props/Agriculture/Farm/Trough_01.et",
+    "x": 3,
+    "z": -12.5,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{6BEDCCDEE119AC7C}Prefabs/Props/Agriculture/Farm/HaystackSmall_01.et",
+    "x": 12,
+    "z": -22,
+    "y": 0,
+    "yaw": 188,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{6BEDCCDEE119AC7C}Prefabs/Props/Agriculture/Farm/HaystackSmall_01.et",
+    "x": 15,
+    "z": -31,
+    "y": 0,
+    "yaw": 152,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{E537DCDB9B3F2278}Prefabs/Props/Agriculture/Farm/HayPile_01.et",
+    "x": -14,
+    "z": -27,
+    "y": 0,
+    "yaw": 80,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{A208248B503EF831}Prefabs/Props/Civilian/Cart_01.et",
+    "x": 7.5,
+    "z": -20,
+    "y": 0,
+    "yaw": 110,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{FBC8A28A5C908D2F}Prefabs/Props/Agriculture/Cartwheel_01.et",
+    "x": 9.5,
+    "z": -21.5,
+    "y": 0,
+    "yaw": 80,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{13FD3EC5D111AD6D}Prefabs/Props/Forest/WoodPile/WoodPile_01_A.et",
+    "x": -14,
+    "z": -6,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -32.0,
+    "z": 15.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -24.0,
+    "z": 15.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -16.0,
+    "z": 15.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 16.0,
+    "z": 15.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -32.0,
+    "z": 15.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -32.0,
+    "z": 7.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -32.0,
+    "z": -17.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -32.0,
+    "z": -25.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -32.0,
+    "z": -33.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -32.0,
+    "z": -37.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 20.0,
+    "z": -40.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 20.0,
+    "z": -32.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 20.0,
+    "z": -24.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 20.0,
+    "z": -16.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 20.0,
+    "z": -8.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 20.0,
+    "z": 0.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 20.0,
+    "z": 8.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 20.0,
+    "z": 12.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -20.71,
+    "z": -69.5,
+    "y": 0,
+    "yaw": 225,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -12.66,
+    "z": -69.31,
+    "y": 0,
+    "yaw": 17,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -2.58,
+    "z": -69.38,
+    "y": 0,
+    "yaw": 203,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 6.37,
+    "z": -68.96,
+    "y": 0,
+    "yaw": 168,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 15.84,
+    "z": -69.94,
+    "y": 0,
+    "yaw": 324,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -25.64,
+    "z": -61.51,
+    "y": 0,
+    "yaw": 337,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -15.98,
+    "z": -60.65,
+    "y": 0,
+    "yaw": 36,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -7.24,
+    "z": -61.83,
+    "y": 0,
+    "yaw": 338,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 0.5,
+    "z": -60.26,
+    "y": 0,
+    "yaw": 344,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 11.51,
+    "z": -62.0,
+    "y": 0,
+    "yaw": 287,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -30.02,
+    "z": -51.19,
+    "y": 0,
+    "yaw": 174,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -11.23,
+    "z": -50.92,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 6.7,
+    "z": -52.65,
+    "y": 0,
+    "yaw": 4,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 14.93,
+    "z": -52.82,
+    "y": 0,
+    "yaw": 228,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": -33.58,
+    "z": -75.88,
+    "y": 0,
+    "yaw": 192,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": -29.45,
+    "z": -76.2,
+    "y": 0,
+    "yaw": 99,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{F89B942712FD22D6}Prefabs/Vegetation/Tree/t_carpinus_betulus/t_carpinus_betulus_2s.et",
+    "x": -25.75,
+    "z": -75.74,
+    "y": 0,
+    "yaw": 135,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": -21.61,
+    "z": -76.5,
+    "y": 0,
+    "yaw": 125,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{D6EC31A48403A52A}Prefabs/Vegetation/Bush/b_sambucus_nigra_1.et",
+    "x": -17.56,
+    "z": -75.61,
+    "y": 0,
+    "yaw": 36,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": -14.37,
+    "z": -76.14,
+    "y": 0,
+    "yaw": 34,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": -9.44,
+    "z": -75.76,
+    "y": 0,
+    "yaw": 303,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": -5.8,
+    "z": -75.64,
+    "y": 0,
+    "yaw": 265,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": -1.51,
+    "z": -76.5,
+    "y": 0,
+    "yaw": 144,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{D6EC31A48403A52A}Prefabs/Vegetation/Bush/b_sambucus_nigra_1.et",
+    "x": 2.38,
+    "z": -76.23,
+    "y": 0,
+    "yaw": 307,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": 6.2,
+    "z": -75.61,
+    "y": 0,
+    "yaw": 223,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": 10.04,
+    "z": -76.5,
+    "y": 0,
+    "yaw": 113,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{D6EC31A48403A52A}Prefabs/Vegetation/Bush/b_sambucus_nigra_1.et",
+    "x": 13.61,
+    "z": -76.12,
+    "y": 0,
+    "yaw": 292,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et",
+    "x": 18.54,
+    "z": -75.76,
+    "y": 0,
+    "yaw": 9,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{F89B942712FD22D6}Prefabs/Vegetation/Tree/t_carpinus_betulus/t_carpinus_betulus_2s.et",
+    "x": 22.58,
+    "z": -76.5,
+    "y": 0,
+    "yaw": 321,
+    "pitch": 0,
+    "roll": 0
+   }
+  ]
+ },
+ {
+  "name": "WW2 Farm small 1",
+  "anchor": "{CD370ECB385DE67A}Prefabs/Structures/Houses/Farm/FarmHouse_E_1L01/FarmHouse_E_1L01.et",
+  "cat": "farm",
+  "free": true,
+  "source": "library",
+  "bounds": [
+   -28.0,
+   -52.0,
+   32.0,
+   2
+  ],
+  "tags": [
+   "ww2",
+   "normandy",
+   "farm"
+  ],
+  "items": [
+   {
+    "p": "{CD370ECB385DE67A}Prefabs/Structures/Houses/Farm/FarmHouse_E_1L01/FarmHouse_E_1L01.et",
+    "x": 0,
+    "z": 0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{F5A2DC0597B53E19}Prefabs/Structures/Agriculture/Barn/Barn_E_02/Barn_E_02.et",
+    "x": 18,
+    "z": -6,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{325991D9993FA95B}Prefabs/Structures/Houses/Village/HouseAddon_Shed_E_01/HouseAddon_Shed_E_01.et",
+    "x": -15,
+    "z": -2,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{52F1B4468BB8AE09}Prefabs/Structures/Infrastructure/Waterworks/Well_01/Well_01.et",
+    "x": 6,
+    "z": -14,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{6BEDCCDEE119AC7C}Prefabs/Props/Agriculture/Farm/HaystackSmall_01.et",
+    "x": 22,
+    "z": -20,
+    "y": 0,
+    "yaw": 161,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{13FD3EC5D111AD6D}Prefabs/Props/Forest/WoodPile/WoodPile_01_A.et",
+    "x": -13,
+    "z": -10,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -26.0,
+    "z": -22.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -18.0,
+    "z": -22.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -10.0,
+    "z": -22.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 6.0,
+    "z": -22.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 14.0,
+    "z": -22.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 22.0,
+    "z": -22.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -26.0,
+    "z": -22.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -26.0,
+    "z": -30.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -26.0,
+    "z": -38.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{A3B70E75E3769FB4}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_4m.et",
+    "x": -26.0,
+    "z": -46.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 30.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 30.0,
+    "z": -42.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 30.0,
+    "z": -34.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{A3B70E75E3769FB4}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_4m.et",
+    "x": 30.0,
+    "z": -26.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -26.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -18.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -10.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -2.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 6.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 14.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 22.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -19.36,
+    "z": -44.3,
+    "y": 0,
+    "yaw": 171,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -9.29,
+    "z": -44.82,
+    "y": 0,
+    "yaw": 91,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 10.77,
+    "z": -45.85,
+    "y": 0,
+    "yaw": 68,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 19.63,
+    "z": -45.18,
+    "y": 0,
+    "yaw": 257,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -14.29,
+    "z": -34.16,
+    "y": 0,
+    "yaw": 74,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -5.14,
+    "z": -33.9,
+    "y": 0,
+    "yaw": 214,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 5.55,
+    "z": -34.01,
+    "y": 0,
+    "yaw": 341,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 15.2,
+    "z": -33.84,
+    "y": 0,
+    "yaw": 317,
+    "pitch": 0,
+    "roll": 0
+   }
+  ]
+ },
+ {
+  "name": "WW2 Farm small 2",
+  "anchor": "{18B2439FBF6CADFD}Prefabs/Structures/Houses/Farm/FarmHouse_E_1L01/FarmHouse_E_1L01_Wood.et",
+  "cat": "farm",
+  "free": true,
+  "source": "library",
+  "bounds": [
+   -28.0,
+   -52.0,
+   32.0,
+   2
+  ],
+  "tags": [
+   "ww2",
+   "normandy",
+   "farm"
+  ],
+  "items": [
+   {
+    "p": "{18B2439FBF6CADFD}Prefabs/Structures/Houses/Farm/FarmHouse_E_1L01/FarmHouse_E_1L01_Wood.et",
+    "x": 0,
+    "z": 0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{F5A2DC0597B53E19}Prefabs/Structures/Agriculture/Barn/Barn_E_02/Barn_E_02.et",
+    "x": -18,
+    "z": -6,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{325991D9993FA95B}Prefabs/Structures/Houses/Village/HouseAddon_Shed_E_01/HouseAddon_Shed_E_01.et",
+    "x": 15,
+    "z": -2,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{52F1B4468BB8AE09}Prefabs/Structures/Infrastructure/Waterworks/Well_01/Well_01.et",
+    "x": -6,
+    "z": -14,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{6BEDCCDEE119AC7C}Prefabs/Props/Agriculture/Farm/HaystackSmall_01.et",
+    "x": -22,
+    "z": -20,
+    "y": 0,
+    "yaw": 211,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{13FD3EC5D111AD6D}Prefabs/Props/Forest/WoodPile/WoodPile_01_A.et",
+    "x": 13,
+    "z": -10,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -26.0,
+    "z": -22.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -18.0,
+    "z": -22.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -10.0,
+    "z": -22.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 6.0,
+    "z": -22.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 14.0,
+    "z": -22.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 22.0,
+    "z": -22.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -26.0,
+    "z": -22.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -26.0,
+    "z": -30.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -26.0,
+    "z": -38.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{A3B70E75E3769FB4}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_4m.et",
+    "x": -26.0,
+    "z": -46.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 30.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 30.0,
+    "z": -42.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 30.0,
+    "z": -34.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{A3B70E75E3769FB4}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_4m.et",
+    "x": 30.0,
+    "z": -26.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -26.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -18.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -10.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -2.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 6.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 14.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 22.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -19.64,
+    "z": -43.92,
+    "y": 0,
+    "yaw": 19,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -9.41,
+    "z": -44.69,
+    "y": 0,
+    "yaw": 205,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -0.84,
+    "z": -44.66,
+    "y": 0,
+    "yaw": 91,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 20.39,
+    "z": -45.35,
+    "y": 0,
+    "yaw": 157,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -15.07,
+    "z": -35.59,
+    "y": 0,
+    "yaw": 333,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -5.6,
+    "z": -34.71,
+    "y": 0,
+    "yaw": 166,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 14.19,
+    "z": -35.68,
+    "y": 0,
+    "yaw": 300,
+    "pitch": 0,
+    "roll": 0
+   }
+  ]
+ },
+ {
+  "name": "WW2 Farm small 3",
+  "anchor": "{CD370ECB385DE67A}Prefabs/Structures/Houses/Farm/FarmHouse_E_1L01/FarmHouse_E_1L01.et",
+  "cat": "farm",
+  "free": true,
+  "source": "library",
+  "bounds": [
+   -28.0,
+   -52.0,
+   32.0,
+   2
+  ],
+  "tags": [
+   "ww2",
+   "normandy",
+   "farm"
+  ],
+  "items": [
+   {
+    "p": "{CD370ECB385DE67A}Prefabs/Structures/Houses/Farm/FarmHouse_E_1L01/FarmHouse_E_1L01.et",
+    "x": 0,
+    "z": 0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{F5A2DC0597B53E19}Prefabs/Structures/Agriculture/Barn/Barn_E_02/Barn_E_02.et",
+    "x": 18,
+    "z": -6,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{325991D9993FA95B}Prefabs/Structures/Houses/Village/HouseAddon_Shed_E_01/HouseAddon_Shed_E_01.et",
+    "x": -15,
+    "z": -2,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{52F1B4468BB8AE09}Prefabs/Structures/Infrastructure/Waterworks/Well_01/Well_01.et",
+    "x": 6,
+    "z": -14,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{6BEDCCDEE119AC7C}Prefabs/Props/Agriculture/Farm/HaystackSmall_01.et",
+    "x": 22,
+    "z": -20,
+    "y": 0,
+    "yaw": 262,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{13FD3EC5D111AD6D}Prefabs/Props/Forest/WoodPile/WoodPile_01_A.et",
+    "x": -13,
+    "z": -10,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{A208248B503EF831}Prefabs/Props/Civilian/Cart_01.et",
+    "x": 10,
+    "z": -16,
+    "y": 0,
+    "yaw": 120,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -26.0,
+    "z": -22.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -18.0,
+    "z": -22.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -10.0,
+    "z": -22.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 6.0,
+    "z": -22.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 14.0,
+    "z": -22.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 22.0,
+    "z": -22.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -26.0,
+    "z": -22.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -26.0,
+    "z": -30.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -26.0,
+    "z": -38.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{A3B70E75E3769FB4}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_4m.et",
+    "x": -26.0,
+    "z": -46.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 30.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 30.0,
+    "z": -42.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 30.0,
+    "z": -34.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{A3B70E75E3769FB4}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_4m.et",
+    "x": 30.0,
+    "z": -26.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -26.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -18.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -10.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": -2.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 6.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 14.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{422C2BC6C73E34D2}Prefabs/Structures/Walls/Wooden/WoodenFenceOld_01/WoodenFenceOld_01_8m.et",
+    "x": 22.0,
+    "z": -50.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -19.85,
+    "z": -44.09,
+    "y": 0,
+    "yaw": 280,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -11.2,
+    "z": -45.56,
+    "y": 0,
+    "yaw": 215,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -1.07,
+    "z": -44.34,
+    "y": 0,
+    "yaw": 358,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 8.84,
+    "z": -45.78,
+    "y": 0,
+    "yaw": 10,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 20.04,
+    "z": -44.82,
+    "y": 0,
+    "yaw": 132,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -14.91,
+    "z": -36.17,
+    "y": 0,
+    "yaw": 15,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -4.17,
+    "z": -33.99,
+    "y": 0,
+    "yaw": 355,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 5.69,
+    "z": -35.42,
+    "y": 0,
+    "yaw": 358,
+    "pitch": 0,
+    "roll": 0
+   }
+  ]
+ },
+ {
+  "name": "WW2 Town house houseS 1",
+  "anchor": "{EDBC0E94793BA9F1}Prefabs/Structures/Houses/Village/House_Village_E_1I01/House_Village_E_1I01.et",
+  "cat": "houseS",
+  "free": true,
+  "source": "library",
+  "bounds": [
+   -9.0,
+   -21.1,
+   9.0,
+   2
+  ],
+  "tags": [
+   "ww2",
+   "normandy",
+   "town"
+  ],
+  "items": [
+   {
+    "p": "{EDBC0E94793BA9F1}Prefabs/Structures/Houses/Village/House_Village_E_1I01/House_Village_E_1I01.et",
+    "x": 0,
+    "z": 0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -19.1,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -3.0,
+    "z": -19.1,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 1.0,
+    "z": -19.1,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 5.0,
+    "z": -19.1,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -7.1,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -11.1,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -15.1,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 7.0,
+    "z": -19.1,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 7.0,
+    "z": -15.1,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 7.0,
+    "z": -11.1,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 1.37,
+    "z": -14.1,
+    "y": 0,
+    "yaw": 293,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{13FD3EC5D111AD6D}Prefabs/Props/Forest/WoodPile/WoodPile_01_A.et",
+    "x": 5,
+    "z": -10.1,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   }
+  ]
+ },
+ {
+  "name": "WW2 Town house houseS 2",
+  "anchor": "{EDBC0E94793BA9F1}Prefabs/Structures/Houses/Village/House_Village_E_1I01/House_Village_E_1I01.et",
+  "cat": "houseS",
+  "free": true,
+  "source": "library",
+  "bounds": [
+   -9.0,
+   -21.1,
+   9.0,
+   2
+  ],
+  "tags": [
+   "ww2",
+   "normandy",
+   "town"
+  ],
+  "items": [
+   {
+    "p": "{EDBC0E94793BA9F1}Prefabs/Structures/Houses/Village/House_Village_E_1I01/House_Village_E_1I01.et",
+    "x": 0,
+    "z": 0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -19.1,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -3.0,
+    "z": -19.1,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 1.0,
+    "z": -19.1,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 5.0,
+    "z": -19.1,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -7.1,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -11.1,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -15.1,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 7.0,
+    "z": -19.1,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 7.0,
+    "z": -15.1,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 7.0,
+    "z": -11.1,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{13FD3EC5D111AD6D}Prefabs/Props/Forest/WoodPile/WoodPile_01_A.et",
+    "x": 5,
+    "z": -10.1,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   }
+  ]
+ },
+ {
+  "name": "WW2 Town house houseM 1",
+  "anchor": "{81E83A74C5FF26DF}Prefabs/Structures/Houses/Village/House_Village_E_1I02/House_Village_E_1I02.et",
+  "cat": "houseM",
+  "free": true,
+  "source": "library",
+  "bounds": [
+   -9.0,
+   -26.3,
+   9.0,
+   2
+  ],
+  "tags": [
+   "ww2",
+   "normandy",
+   "town"
+  ],
+  "items": [
+   {
+    "p": "{81E83A74C5FF26DF}Prefabs/Structures/Houses/Village/House_Village_E_1I02/House_Village_E_1I02.et",
+    "x": 0,
+    "z": 0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -24.3,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -3.0,
+    "z": -24.3,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 1.0,
+    "z": -24.3,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 5.0,
+    "z": -24.3,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -12.3,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -16.3,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -20.3,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 7.0,
+    "z": -24.3,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 7.0,
+    "z": -20.3,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 7.0,
+    "z": -16.3,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 1.37,
+    "z": -19.3,
+    "y": 0,
+    "yaw": 293,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{13FD3EC5D111AD6D}Prefabs/Props/Forest/WoodPile/WoodPile_01_A.et",
+    "x": 5,
+    "z": -15.3,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   }
+  ]
+ },
+ {
+  "name": "WW2 Town house houseM 2",
+  "anchor": "{81E83A74C5FF26DF}Prefabs/Structures/Houses/Village/House_Village_E_1I02/House_Village_E_1I02.et",
+  "cat": "houseM",
+  "free": true,
+  "source": "library",
+  "bounds": [
+   -9.0,
+   -26.3,
+   9.0,
+   2
+  ],
+  "tags": [
+   "ww2",
+   "normandy",
+   "town"
+  ],
+  "items": [
+   {
+    "p": "{81E83A74C5FF26DF}Prefabs/Structures/Houses/Village/House_Village_E_1I02/House_Village_E_1I02.et",
+    "x": 0,
+    "z": 0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -24.3,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -3.0,
+    "z": -24.3,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 1.0,
+    "z": -24.3,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 5.0,
+    "z": -24.3,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -12.3,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -16.3,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -20.3,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 7.0,
+    "z": -24.3,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 7.0,
+    "z": -20.3,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 7.0,
+    "z": -16.3,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{13FD3EC5D111AD6D}Prefabs/Props/Forest/WoodPile/WoodPile_01_A.et",
+    "x": 5,
+    "z": -15.3,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   }
+  ]
+ },
+ {
+  "name": "WW2 Town house houseL 1",
+  "anchor": "{38A5F3E4578087AB}Prefabs/Structures/Houses/Town/House_Town_E_2I01/House_Town_E_2I01.et",
+  "cat": "houseL",
+  "free": true,
+  "source": "library",
+  "bounds": [
+   -9.0,
+   -23.7,
+   9.0,
+   2
+  ],
+  "tags": [
+   "ww2",
+   "normandy",
+   "town"
+  ],
+  "items": [
+   {
+    "p": "{38A5F3E4578087AB}Prefabs/Structures/Houses/Town/House_Town_E_2I01/House_Town_E_2I01.et",
+    "x": 0,
+    "z": 0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -21.7,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -3.0,
+    "z": -21.7,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 1.0,
+    "z": -21.7,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 5.0,
+    "z": -21.7,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -9.7,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -13.7,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -17.7,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 7.0,
+    "z": -21.7,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 7.0,
+    "z": -17.7,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 7.0,
+    "z": -13.7,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": 1.37,
+    "z": -16.7,
+    "y": 0,
+    "yaw": 293,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{13FD3EC5D111AD6D}Prefabs/Props/Forest/WoodPile/WoodPile_01_A.et",
+    "x": 5,
+    "z": -12.7,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   }
+  ]
+ },
+ {
+  "name": "WW2 Town house houseL 2",
+  "anchor": "{54F1C704EB440885}Prefabs/Structures/Houses/Town/House_Town_E_2I02/House_Town_E_2I02.et",
+  "cat": "houseL",
+  "free": true,
+  "source": "library",
+  "bounds": [
+   -9.0,
+   -21.7,
+   9.0,
+   2
+  ],
+  "tags": [
+   "ww2",
+   "normandy",
+   "town"
+  ],
+  "items": [
+   {
+    "p": "{54F1C704EB440885}Prefabs/Structures/Houses/Town/House_Town_E_2I02/House_Town_E_2I02.et",
+    "x": 0,
+    "z": 0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -19.7,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -3.0,
+    "z": -19.7,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 1.0,
+    "z": -19.7,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 5.0,
+    "z": -19.7,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -7.7,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -11.7,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -15.7,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 7.0,
+    "z": -19.7,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 7.0,
+    "z": -15.7,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 7.0,
+    "z": -11.7,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{13FD3EC5D111AD6D}Prefabs/Props/Forest/WoodPile/WoodPile_01_A.et",
+    "x": 5,
+    "z": -10.7,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   }
+  ]
+ },
+ {
+  "name": "WW2 Town house houseL 3",
+  "anchor": "{E7EC0E80F0645DFE}Prefabs/Structures/Houses/Town/House_Town_E_2I03/House_Town_E_2I03.et",
+  "cat": "houseL",
+  "free": true,
+  "source": "library",
+  "bounds": [
+   -9.0,
+   -21.2,
+   9.0,
+   2
+  ],
+  "tags": [
+   "ww2",
+   "normandy",
+   "town"
+  ],
+  "items": [
+   {
+    "p": "{E7EC0E80F0645DFE}Prefabs/Structures/Houses/Town/House_Town_E_2I03/House_Town_E_2I03.et",
+    "x": 0,
+    "z": 0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -19.2,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -3.0,
+    "z": -19.2,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 1.0,
+    "z": -19.2,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 5.0,
+    "z": -19.2,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -7.2,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -11.2,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -7.0,
+    "z": -15.2,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 7.0,
+    "z": -19.2,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 7.0,
+    "z": -15.2,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 7.0,
+    "z": -11.2,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{1C6F9AD2669C17F9}Prefabs/Vegetation/Tree/t_malus_domestica/t_malus_domestica_2s.et",
+    "x": -0.89,
+    "z": -14.2,
+    "y": 0,
+    "yaw": 282,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{13FD3EC5D111AD6D}Prefabs/Props/Forest/WoodPile/WoodPile_01_A.et",
+    "x": 5,
+    "z": -10.2,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   }
+  ]
+ },
+ {
+  "name": "WW2 Church square 1",
+  "anchor": "{0FD764569422DBA7}Prefabs/Structures/Cultural/Churches/ChurchSmall_E_01/ChurchSmall_E_01.et",
+  "cat": "civic",
+  "free": true,
+  "source": "library",
+  "bounds": [
+   -18.0,
+   -22.0,
+   18.0,
+   30
+  ],
+  "tags": [
+   "ww2",
+   "normandy",
+   "civic",
+   "church"
+  ],
+  "items": [
+   {
+    "p": "{0FD764569422DBA7}Prefabs/Structures/Cultural/Churches/ChurchSmall_E_01/ChurchSmall_E_01.et",
+    "x": 0,
+    "z": 0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -16.0,
+    "z": 16.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -8.0,
+    "z": 16.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 4.0,
+    "z": 16.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 12.0,
+    "z": 16.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -16.0,
+    "z": -20.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -16.0,
+    "z": -12.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -16.0,
+    "z": -4.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -16.0,
+    "z": 4.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -16.0,
+    "z": 12.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 16.0,
+    "z": 16.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 16.0,
+    "z": 8.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 16.0,
+    "z": 0.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 16.0,
+    "z": -8.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 16.0,
+    "z": -16.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 16.0,
+    "z": -20.0,
+    "y": 0,
+    "yaw": 180,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 8.0,
+    "z": -20.0,
+    "y": 0,
+    "yaw": 180,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 0.0,
+    "z": -20.0,
+    "y": 0,
+    "yaw": 180,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -8.0,
+    "z": -20.0,
+    "y": 0,
+    "yaw": 180,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{52F1B4468BB8AE09}Prefabs/Structures/Infrastructure/Waterworks/Well_01/Well_01.et",
+    "x": -8,
+    "z": 24,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{63DC62906A5917F3}Prefabs/Vegetation/Tree/t_populus_nigra/t_populus_nigra_3s.et",
+    "x": -14,
+    "z": 28,
+    "y": 0,
+    "yaw": 148,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{63DC62906A5917F3}Prefabs/Vegetation/Tree/t_populus_nigra/t_populus_nigra_3s.et",
+    "x": 14,
+    "z": 28,
+    "y": 0,
+    "yaw": 150,
+    "pitch": 0,
+    "roll": 0
+   }
+  ]
+ },
+ {
+  "name": "WW2 Church square 2",
+  "anchor": "{0FD764569422DBA7}Prefabs/Structures/Cultural/Churches/ChurchSmall_E_01/ChurchSmall_E_01.et",
+  "cat": "civic",
+  "free": true,
+  "source": "library",
+  "bounds": [
+   -18.0,
+   -22.0,
+   18.0,
+   30
+  ],
+  "tags": [
+   "ww2",
+   "normandy",
+   "civic",
+   "church"
+  ],
+  "items": [
+   {
+    "p": "{0FD764569422DBA7}Prefabs/Structures/Cultural/Churches/ChurchSmall_E_01/ChurchSmall_E_01.et",
+    "x": 0,
+    "z": 0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -16.0,
+    "z": 16.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -8.0,
+    "z": 16.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 4.0,
+    "z": 16.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 12.0,
+    "z": 16.0,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -16.0,
+    "z": -20.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -16.0,
+    "z": -12.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -16.0,
+    "z": -4.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -16.0,
+    "z": 4.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": -16.0,
+    "z": 12.0,
+    "y": 0,
+    "yaw": 270,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 16.0,
+    "z": 16.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 16.0,
+    "z": 8.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 16.0,
+    "z": 0.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 16.0,
+    "z": -8.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{20304FC74D23C37F}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_4m_A.et",
+    "x": 16.0,
+    "z": -16.0,
+    "y": 0,
+    "yaw": 90,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 16.0,
+    "z": -20.0,
+    "y": 0,
+    "yaw": 180,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 8.0,
+    "z": -20.0,
+    "y": 0,
+    "yaw": 180,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": 0.0,
+    "z": -20.0,
+    "y": 0,
+    "yaw": 180,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{EEE23553967B32A8}Prefabs/Structures/Walls/Stone/StoneWall_01/StoneWall_01_8m.et",
+    "x": -8.0,
+    "z": -20.0,
+    "y": 0,
+    "yaw": 180,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{52F1B4468BB8AE09}Prefabs/Structures/Infrastructure/Waterworks/Well_01/Well_01.et",
+    "x": 8,
+    "z": 24,
+    "y": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{F89B942712FD22D6}Prefabs/Vegetation/Tree/t_carpinus_betulus/t_carpinus_betulus_2s.et",
+    "x": -14,
+    "z": 28,
+    "y": 0,
+    "yaw": 150,
+    "pitch": 0,
+    "roll": 0
+   },
+   {
+    "p": "{F89B942712FD22D6}Prefabs/Vegetation/Tree/t_carpinus_betulus/t_carpinus_betulus_2s.et",
+    "x": 14,
+    "z": 28,
+    "y": 0,
+    "yaw": 49,
+    "pitch": 0,
+    "roll": 0
+   }
+  ]
+ }
+]

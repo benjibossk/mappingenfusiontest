@@ -27,6 +27,7 @@ export interface RealPlace {
   cover?: Uint8Array // land-cover code per terrain vertex (cover.ts), from ESA WorldCover
   warn?: string
   trace?: HTMLCanvasElement // satellite picture of the area, north up, for the tracing layer
+  parcels?: boolean // OSM buildings replaced by WW2 parcels (farmyard, town house, church square) where one fits
   extras?: ImportExtras // local .osm / .geojson import (osmImport.ts): residential / industrial areas, power
 }
 
@@ -72,7 +73,7 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
           <div class="rw-checks">
             ${chk('rwOsm', 'rw.osmOn')}
             ${chk('rwMain', 'rw.mainRoads')}${chk('rwMinor', 'rw.minorRoads')}${chk('rwTracks', 'rw.tracks')}
-            ${chk('rwWater', 'rw.water')}${chk('rwForests', 'rw.forests')}${chk('rwFields', 'rw.fields')}${chk('rwPlaces', 'rw.places')}${chk('rwBuildings', 'rw.buildings')}
+            ${chk('rwWater', 'rw.water')}${chk('rwForests', 'rw.forests')}${chk('rwFields', 'rw.fields')}${chk('rwPlaces', 'rw.places')}${chk('rwBuildings', 'rw.buildings')}${chk('rwParcels', 'rw.parcels')}
           </div>
           <details class="adv"><summary>${L('rw.moreOpts')}</summary>
           <div class="pc-row">
@@ -528,7 +529,7 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
       // 1944: causeways above the flooded marshes, modern fills cut down, foreshore 1:100, seawall (relief1944.ts)
       if (ck('rwEra1944') && osm) relief1944(world, osm, Math.max(0.1, num('rwExag') || 1))
       await step('rw.applying')
-      onApply({ world, osm, name: d.name, credits, adapted, shape: ck('rwShape'), cover, trace, warn, extras })
+      onApply({ world, osm, name: d.name, credits, adapted, shape: ck('rwShape'), cover, trace, warn, extras, parcels: ck('rwParcels') })
       root!.hidden = true
       msg.textContent = ''
     } catch (e) {

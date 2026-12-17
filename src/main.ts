@@ -166,6 +166,7 @@ import { applySurfaceMasks, heightsFromImage, maskKind, maskOnGrid, readHeightFi
 import type { ReliefMasks } from './modules/gaeaRelief'
 import { REF_MAPS, loadRefMap, refHeights, refBuildings, refFences, forestMask, maskOutlines, mapStats, treesPerHa, polyArea, type RefMap, type RefMapId, type MapStats, type StatRoad } from './modules/refMap'
 import { parcelItems, parcelPool, type Parcel } from './modules/templates'
+import { swapToParcels } from './modules/parcelSwap'
 import { libraryParcels, openParcels } from './parcels'
 import { ProjectStore, indexedKV, memoryKV, type ProjectMeta } from './projects'
 import { SECTIONS, SECTION_STEPS, SECTION_TILES, followStep, startState, type Level, type NavState, type Section, type Tile } from './nav'
@@ -4572,7 +4573,10 @@ function applyRealPlace(r: RealPlace) {
         result.shapes.push({ id: `OSM_Hedge_${result.shapes.length}`, kind: 'polyline', closed: false, points: pts.flat().map((v) => Math.round(v * 100) / 100), generator: GENERATORS.hedgeCorylus })
       }
     }
-    if (o.buildings.length) { const b = osmBuildings(o.buildings, undefined, roads); settled = b.placed.filter((p) => p.corners.every((_, i) => i % 2 === 1 || dry(p.corners[i], p.corners[i + 1]))); bSkipped = b.skipped + b.placed.length - settled.length; setInfo() }
+    if (o.buildings.length) { const b = osmBuildings(o.buildings, undefined, roads); settled = b.placed.filter((p) => p.corners.every((_, i) => i % 2 === 1 || dry(p.corners[i], p.corners[i + 1]))); bSkipped = b.skipped + b.placed.length - settled.length; setInfo() 
+      // WW2 parcels instead of the plain buildings where one fits (farmyard, town house, church square)
+      if (r.parcels) { const list = settled; void loadParcels().then((ps) => { const n = swapToParcels(list, ps, roads, dry); if (n) toast(`${n} ${t('rw.parcelsDone')}`); setInfo() }) }
+    }
     // WW2 Atlantic Wall belt on the north beach (vanilla hedgehogs, wire, trenches, MG nests, bunkers)
     placeWw2Coast()
   }
