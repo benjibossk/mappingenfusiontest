@@ -168,7 +168,8 @@ export function relief1944(world: WorldExport, osm: OsmResult, exag = 1, o: Reli
     for (let k = 0; k < n; k++) if (sea[k] && off[k] < 150) h[k] = Math.max(h[k], -(0.05 + off[k] * o.foreshoreSlope) * exag)
   }
 
-  // 4. seawall along the landward edge of the foreshore (dune foot)
+  // 4. seawall along the landward edge of the foreshore (dune foot), only where the sea lies east / north-east
+  //    (bearing 30-135 deg, the Utah stretch) and on sand when OSM has beaches
   if (o.seawall > 0) {
     for (let r = 1; r < rows - 1; r++) for (let c = 1; c < cols - 1; c++) {
       const k = r * cols + c
@@ -176,6 +177,11 @@ export function relief1944(world: WorldExport, osm: OsmResult, exag = 1, o: Reli
       const nb = [k - 1, k + 1, k - cols, k + cols]
       // landward edge: a neighbour that is land, not foreshore, and further from the sea
       if (!nb.some((j) => !fore[j] && src[j] > 0 && dist[j] > dist[k])) continue
+      // Utah only: open-sea sand beach facing east / north-east (the sea lies east of the cell)
+      if (anySand && sand[k] < 0) continue
+      const c2 = Math.min(cols - 1, c + 3), c1 = Math.max(0, c - 3), r2 = Math.min(rows - 1, r + 3), r1 = Math.max(0, r - 3)
+      const gx = dist[r * cols + c1] - dist[r * cols + c2], gz = dist[r1 * cols + c] - dist[r2 * cols + c] // seaward vector
+      if (!(gx > 0 && gx >= -gz * 0.4 && Math.atan2(gx, gz) > Math.PI / 6 && Math.atan2(gx, gz) < Math.PI * 0.75)) continue
       h[k] = Math.max(h[k], h[k] + o.seawall * exag)
       stats.seawallCells++
     }
