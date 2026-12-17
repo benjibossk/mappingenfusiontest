@@ -131,7 +131,7 @@ const toWb = async (p: Project) => {
     if (before.length) runChecks()
   }
   const before = p.shapes.reduce((n, sh) => n + sh.points.length, 0), count = p.shapes.length
-  p = { ...p, shapes: p.shapes.map(withAvoid).map((sh) => (sh.kind === 'spline' && !sh.lift?.length && !isRoadGenerator(sh.generator) ? { ...sh, points: cleanSpline(sh.points) } : sh)).map((sh) => (sh.kind === 'polyline' && sh.closed && !sh.lift?.length ? { ...sh, points: splitLongLegs(sh.points, 200, true) } : sh)).map(finalRoad).filter((sh) => sh.points.length >= 4) }
+  p = { ...p, shapes: p.shapes.map(withAvoid).map((sh) => (sh.kind === 'spline' && !sh.lift?.length && !isRoadGenerator(sh.generator) ? { ...sh, points: cleanSpline(sh.points) } : sh)).map((sh) => (sh.kind === 'polyline' && sh.closed && !sh.lift?.length ? { ...sh, points: splitLongLegs(sh.points, 200, true) } : sh)).map(finalRoad).flatMap((sh) => (island ? splitRoadAtCliffs(sh, islandHeightAt) : [sh])).filter((sh) => sh.points.length >= 4 && (!isRoadGenerator(sh.generator) || !roadGeometryIssues(sh).length || (console.warn(`[road] ${sh.id} not sent: geometry issues left`), false))) }
   const lostPts = (before - p.shapes.reduce((n, sh) => n + sh.points.length, 0)) / 2 - (count - p.shapes.length), crumbs = count - p.shapes.length
   // Workbench layer per type and 2 km square, small props / fences tilted on the slope (VANILLA_PLACEMENT_OPTIM.md)
   // nothing outside the terrain: an object past the edge stands in the void at its own height
@@ -206,7 +206,7 @@ const GC_FIELDS: readonly [string, Key, keyof BiomeSettings, boolean][] = [
 import { finalLayers } from './preview/finalMasks'
 import { drapeTint, forestGeneratorFor, mixedNeedle, treeTint, zoneForestLeaf, type ZoneLeafChoice } from './biomes/vegetation'
 import { registerAtelierCollab, notifyAtelierCollab } from './atelier/networks/comments'
-import { finalizeRoadShape, isRoadGenerator, roadGeometryIssues } from './modules/roadSanitize'
+import { finalizeRoadShape, isRoadGenerator, roadGeometryIssues, splitRoadAtCliffs } from './modules/roadSanitize'
 import { camLookAt, worldToMap } from './modules/wbCamera'
 import { buildingsFor } from './data/buildings'
 // three-level navigation (src/nav.ts): home / projects screens on #welcome, dashboard = the map + its sections

@@ -238,3 +238,19 @@ export function roadGeometryIssues(sh: ProjectShape, others: ProjectShape[] = []
   }
   return issues
 }
+
+/** splits a road where the ground between two consecutive points is steeper than maxGrade (cliff, dune face,
+ *  quay edge: real data crossing it gives the road generator "invalid segments"). Pieces under 2 points are dropped. */
+export function splitRoadAtCliffs(sh: ProjectShape, heightAt: (x: number, z: number) => number, maxGrade = 0.5): ProjectShape[] {
+  if (!isRoadGenerator(sh.generator)) return [sh]
+  const P = toPts(sh.points), L = sh.lift, parts: number[][] = [[0]]
+  for (let i = 0; i + 1 < P.length; i++) {
+    const h = d2(P[i], P[i + 1]), dy = Math.abs(heightAt(P[i + 1][0], P[i + 1][1]) - heightAt(P[i][0], P[i][1]))
+    if (h > 1e-3 && dy / h > maxGrade) parts.push([i + 1])
+    else parts[parts.length - 1].push(i + 1)
+  }
+  if (parts.length === 1) return [sh]
+  return parts.filter((ix) => ix.length >= 2).map((ix, k) => ({
+    ...sh, id: `${sh.id}_c${k + 1}`, points: ix.flatMap((i) => P[i]), lift: L?.length === P.length ? ix.map((i) => L[i]) : sh.lift,
+  }))
+}
