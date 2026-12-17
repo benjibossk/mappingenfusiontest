@@ -45,7 +45,7 @@ import type { Faction } from './modules/modules'
 import { makeProdForest, type ProdLog } from './modules/prodforest'
 import { addRoundabouts, dropOrphanRings, villageWalls } from './modules/roundabouts'
 import { buildMotorway, overpassDecks } from './modules/motorway'
-import { ZONE_FILL_TYPES, ZONE_MAX_SLOPE, ZONE_PRIORITY, clipPlots, cutRing, fillFieldZone, flatToPoly, pointObstacle, roadObstacles, slopeShare, type ZoneFillType } from './modules/zonefill'
+import { ZONE_FILL_TYPES, ZONE_MAX_SLOPE, ZONE_PRIORITY, clipPlots, cutRing, fillFieldZone, plotHedges, flatToPoly, pointObstacle, roadObstacles, slopeShare, type ZoneFillType } from './modules/zonefill'
 import { cutAtRoads } from './modules/roadGaps'
 import { dropCoveredPosts, extraGuardrails } from './modules/guardrails'
 import { noiseBerms } from './modules/noiseBerms'
@@ -182,7 +182,7 @@ import { suggestAirfield, parseAirfieldSub, generateAirfield, flattenAirfield, a
 import { airFootprint, airfieldConflicts, airfieldCost, clearAirfield, inFoot, snapAirfield, type ClearReport, type ClearWorld } from './modules/airClear'
 import { heightAt as gridHeight } from './modules/gen-common'
 import { suggestSurfaces, satelliteSurfaces, packRgbaMask, previewRgba, type Quantised } from './modules/satmask'
-import { detectSatFields } from './modules/satfields'
+import { detectSatFields, dropTwinSegments, joinSegments } from './modules/satfields'
 import { IMAGE_FOREST_SHARE, IMG_ROLES, clearOfRoads, guessRoles as guessImgRoles, inImageWater, roadClass, squareHeights, type ClusterRole, type ImageMapResult, type ImgRole } from './modules/imageMap'
 import { withSlopeTilt } from './modules/slopeAlign'
 import { LAYERS as GEN_LAYERS, withWbLayers, markBuilt, setGlobalSeed, setLayerSeed, staleLayers, type LayerId, type LayerMap } from './modules/layers'
@@ -6073,12 +6073,15 @@ $<HTMLButtonElement>('satFields').addEventListener('click', () => {
   result.fields = r.fields
   result.hedges = []
   result.crops = undefined
-  for (const h of r.hedges) {
+  // hedges = the borders of the read parcels (shared borders once, as the Fields zone tool lays them), joined into long splines
+  const segs = plotHedges(r.fields, { rnd: () => 0, keep: 1, minLen: 4, ok: (x, z) => !tr || (isLand(tr, x, z) && farmable(tr, x, z)) })
+  const px = (g.cols - 1) * g.step / img.width
+  for (const h of joinSegments(dropTwinSegments(segs, px * 4), num('minHedge') || 25)) {
     result.hedges.push(h)
-    result.shapes.push({ id: `${prefix}Hedge_${result.shapes.length}`, kind: 'polyline', closed: false, points: h.flatMap((q) => [q[0], q[1]]), generator: GENERATORS.hedgeCorylus })
+    result.shapes.push({ id: `${prefix}Hedge_${result.shapes.length}`, kind: 'spline', closed: false, points: h.flatMap((q) => [Math.round(q[0] * 100) / 100, Math.round(q[1] * 100) / 100]), generator: GENERATORS.hedgeCorylus })
   }
   autosave()
-  logEl.textContent = t('log.satFields', { fields: r.fields.length, hedges: r.hedges.length, ms: Math.round(performance.now() - t0), pct: Math.round(r.hedgeShare * 100) })
+  logEl.textContent = t('log.satFields', { fields: r.fields.length, hedges: result.hedges.length, ms: Math.round(performance.now() - t0), pct: Math.round(r.hedgeShare * 100) })
   recompose(true); setInfo(); zoneInfo(); refreshSteps(); draw()
 })
 $<HTMLButtonElement>('satPng').addEventListener('click', () => {

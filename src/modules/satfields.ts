@@ -190,3 +190,64 @@ export function detectSatFields(img: Rgba, o: SatFieldOptions): SatFieldResult {
   for (let i = 0; i < n; i++) if (sk[i] && !seen[i]) walk(i)
   return { fields, hedges, hedgeShare: share / n }
 }
+
+/** joins 2-point segments sharing ends into polylines; a chain stops at a junction or a sharp turn (>60°); chains shorter than `minLen` dropped */
+export function joinSegments(segs: number[][][], minLen: number): number[][][] {
+  const key = (q: number[]) => `${Math.round(q[0])},${Math.round(q[1])}`
+  const at = new Map<string, number[]>()
+  segs.forEach((s, i) => { for (const q of s) { const k = key(q); const l = at.get(k); if (l) l.push(i); else at.set(k, [i]) } })
+  const used = new Uint8Array(segs.length), out: number[][][] = []
+  const turnOk = (a: number[], b: number[], c: number[]) => {
+    const ux = b[0] - a[0], uz = b[1] - a[1], vx = c[0] - b[0], vz = c[1] - b[1]
+    return (ux * vx + uz * vz) / (Math.hypot(ux, uz) * Math.hypot(vx, vz) || 1) > 0.5
+  }
+  const grow = (chain: number[][]) => {
+    for (;;) {
+      const end = chain[chain.length - 1], l = at.get(key(end))
+      if (!l || l.length !== 2) return
+      const j = l.find((i) => !used[i])
+      if (j === undefined) return
+      const s = segs[j], nxt = key(s[0]) === key(end) ? s[1] : s[0]
+      if (chain.length >= 2 && !turnOk(chain[chain.length - 2], end, nxt)) return
+      used[j] = 1; chain.push(nxt)
+    }
+  }
+  segs.forEach((s, i) => {
+    if (used[i]) return
+    used[i] = 1
+    const chain = [s[0], s[1]]
+    grow(chain); chain.reverse(); grow(chain)
+    let len = 0
+    for (let k = 1; k < chain.length; k++) len += Math.hypot(chain[k][0] - chain[k - 1][0], chain[k][1] - chain[k - 1][1])
+    if (len >= minLen) out.push(chain)
+  })
+  return out
+}
+
+/** two parcels facing across one hedge each trace their own border: keep one of two parallel segments closer than `d` */
+export function dropTwinSegments(segs: number[][][], d: number): number[][][] {
+  const cell = Math.max(d, 1), grid = new Map<string, number[][][]>(), out: number[][][] = []
+  const near = (p: number[], s: number[][]) => {
+    const [a, b] = s, vx = b[0] - a[0], vz = b[1] - a[1], L = vx * vx + vz * vz || 1
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vz) / L))
+    return Math.hypot(a[0] + t * vx - p[0], a[1] + t * vz - p[1]) < d
+  }
+  for (const s of segs) {
+    const len = Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]), n = Math.max(2, Math.ceil(len / cell))
+    let hit = 0
+    for (let k = 0; k <= n; k++) {
+      const p = [s[0][0] + (s[1][0] - s[0][0]) * k / n, s[0][1] + (s[1][1] - s[0][1]) * k / n]
+      const cx = Math.floor(p[0] / cell), cz = Math.floor(p[1] / cell)
+      let f = false
+      for (let i = -1; i <= 1 && !f; i++) for (let j = -1; j <= 1 && !f; j++) f = (grid.get(`${cx + i},${cz + j}`) ?? []).some((o) => near(p, o))
+      if (f) hit++
+    }
+    if (hit > (n + 1) / 2) continue
+    out.push(s)
+    for (let k = 0; k <= n; k++) {
+      const key = `${Math.floor((s[0][0] + (s[1][0] - s[0][0]) * k / n) / cell)},${Math.floor((s[0][1] + (s[1][1] - s[0][1]) * k / n) / cell)}`
+      const l = grid.get(key); if (l) { if (!l.includes(s)) l.push(s) } else grid.set(key, [s])
+    }
+  }
+  return out
+}
