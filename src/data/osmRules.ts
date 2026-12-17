@@ -10,7 +10,7 @@ import type { SiteKind } from '../modules/network'
 export type OsmElement = 'node' | 'way' | 'relation'
 /** checkbox of the import dialog (OsmOptions key) that switches the rule on */
 export type OsmGroup = 'mainRoads' | 'minorRoads' | 'tracks' | 'paths' | 'water' | 'forests' | 'fields' | 'places' | 'buildings'
-export type OsmLayer = 'road' | 'river' | 'lake' | 'wetland' | 'hedge' | 'forest' | 'field' | 'building' | 'site'
+export type OsmLayer = 'road' | 'river' | 'lake' | 'wetland' | 'hedge' | 'beach' | 'forest' | 'field' | 'building' | 'site'
 /** tag value: one value, any of a list, or `true` = tag present with any value */
 export type TagMatch = string | string[] | true
 
@@ -60,11 +60,25 @@ export const OSM_RULES: OsmRule[] = [
   // marshes: the Merderet / Douve valleys and the meadows behind Utah Beach, flooded by the Germans in 1944
   { name: 'Wetlands', layer: 'wetland', group: 'water', elements: ['way', 'relation'], tags: { natural: 'wetland' }, params: { minArea: 2000, tolerance: 5 } },
   // bocage: mapped hedgerows, merged with the ones read from the satellite image
+  // beaches and dunes: sand (Dirt_02) and dune grass (BeachGrass_01) on the cover grid, never under water
+  { name: 'Beaches', layer: 'beach', group: 'water', elements: ['way', 'relation'], tags: { natural: ['beach', 'sand'] }, params: { minArea: 500, tolerance: 4 } },
+  { name: 'Dunes', layer: 'beach', group: 'water', elements: ['way', 'relation'], tags: { natural: 'dune' }, params: { minArea: 500, tolerance: 4 } },
   { name: 'Hedges', layer: 'hedge', group: 'fields', elements: ['way'], tags: { barrier: 'hedge' } },
 
   { name: 'Buildings', layer: 'building', group: 'buildings', elements: ['way'], tags: { building: true } },
   { name: 'Fields', layer: 'field', group: 'fields', elements: ['way'], tags: { landuse: ['farmland', 'meadow', 'orchard', 'vineyard', 'grass'] }, params: { minArea: 5000, tolerance: 5 } },
 ]
+
+/** post-war features left out of a 1944 map (OSM tags them like any other): the D421 coast road (built on the
+ *  dune line in the 1950s), parking aisles / driveways, memorials and monuments. Only applied when asked (era1944). */
+export const POST_WAR: Record<string, TagMatch>[] = [
+  { ref: ['D421', 'D 421'] },
+  { service: ['parking_aisle', 'drive-through'] },
+  { amenity: 'parking' },
+  { historic: ['memorial', 'monument'] },
+  { power: ['line', 'minor_line', 'tower'] },
+]
+export const isPostWar = (t: Record<string, string>) => POST_WAR.some((m) => matches(t, m))
 
 const matches = (t: Record<string, string>, m: Record<string, TagMatch>) =>
   Object.entries(m).every(([k, v]) => t[k] !== undefined && (v === true || (Array.isArray(v) ? v.includes(t[k]) : t[k] === v)))

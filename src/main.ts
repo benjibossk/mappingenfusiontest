@@ -68,7 +68,7 @@ let existing: Existing = { objects: [], shapes: [] }
 interface Removed { f: 'ROAD_' | 'WATER_' | 'ANY'; x: number; z: number }
 let removed: Removed[] = []
 /** forests and field areas brought from OpenStreetMap (realWorld.ts): forests are sent as forest generators */
-interface MapArea { id: string; kind: 'forest' | 'field'; leaf?: 'broad' | 'needle' | 'mixed'; tall?: 'low' | 'mid' | 'high'; pts: number[]; holes?: number[][]; stage?: 'mature' | 'juvenile' | 'thinned' | 'clearcut'; logs?: ProdLog[] } // stage/logs: production forest (prodforest.ts)
+interface MapArea { id: string; kind: 'forest' | 'field' | 'beach' | 'dune'; leaf?: 'broad' | 'needle' | 'mixed'; tall?: 'low' | 'mid' | 'high'; pts: number[]; holes?: number[][]; stage?: 'mature' | 'juvenile' | 'thinned' | 'clearcut'; logs?: ProdLog[] } // stage/logs: production forest (prodforest.ts)
 let areas: MapArea[] = []
 /** land cover per terrain vertex from ESA WorldCover (realWorld.ts), painted under the areas */
 let landCover: { cols: number; data: Uint8Array } | null = null
@@ -4559,6 +4559,7 @@ function applyRealPlace(r: RealPlace) {
     for (const s of o.sites) if (dry(s.x, s.z)) sites.push({ id: nextSiteId(s.kind), x: s.x, z: s.z, kind: s.kind, ...(s.name ? { name: s.name } : {}) })
     o.forests.forEach((f, k) => areas.push({ id: `FOREST_OSM_${k + 1}`, kind: 'forest', leaf: f.leaf, ...(f.tall ? { tall: f.tall } : {}), pts: f.pts }))
     o.fields.forEach((f, k) => areas.push({ id: `FIELD_OSM_${k + 1}`, kind: 'field', pts: f }))
+    o.beaches.forEach((b, k) => areas.push({ id: `BEACH_OSM_${k + 1}`, kind: b.dune ? 'dune' : 'beach', pts: b.pts }))
     // mapped bocage hedgerows, laid like the Fields tool's hedges (the image ones join them later)
     if (o.hedges.length) {
       result ??= { fields: [], hedges: [], shapes: [] }

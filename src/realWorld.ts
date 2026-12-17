@@ -99,6 +99,7 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
           </div>
           <div class="pc-row">
             <label>${L('rw.minForest')} <input id="rwMinForest" type="number" value="1" min="0" step="0.5"></label>
+            <label class="check"><input id="rwEra1944" type="checkbox"> ${L('rw.era1944')}</label>
             <label class="pc-file">${L('rw.osmFile')}<input id="rwOsmFile" type="file" accept=".json,.osm,.geojson" hidden></label>
             <label class="pc-file" title="${L('hint.chm')}">${L('rw.chm')}<input id="rwChm" type="file" accept=".tif,.tiff,.asc" hidden></label>
           </div>
@@ -482,7 +483,7 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
         }
       }
       if (wcForests.length && !ck('rwOsm')) {
-        osm = { roads: [], rivers: [], lakes: [], wetlands: [], hedges: [], forests: [], fields: [], sites: [], buildings: [] }
+        osm = { roads: [], rivers: [], lakes: [], wetlands: [], beaches: [], hedges: [], forests: [], fields: [], sites: [], buildings: [] }
         osm.forests.push(...wcForests.map((pts) => ({ pts, leaf: 'mixed' as const })))
         adapted = adaptForGame(osm, { ...ADAPT_DEFAULTS, minForest: Math.max(0, num('rwMinForest')) * 10000 })
       }
@@ -491,7 +492,7 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
         const o: OsmOptions = {
           mainRoads: ck('rwMain'), minorRoads: ck('rwMinor'), tracks: ck('rwTracks'), paths: ck('rwPaths'),
           water: ck('rwWater'), forests: ck('rwForests'), fields: ck('rwFields'), places: ck('rwPlaces'), buildings: ck('rwBuildings'),
-          minForest: Math.max(0, num('rwMinForest')) * 10000,
+          minForest: Math.max(0, num('rwMinForest')) * 10000, era1944: ck('rwEra1944'),
         }
         let data = osmFile
         if (!data) {

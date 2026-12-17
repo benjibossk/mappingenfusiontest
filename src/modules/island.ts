@@ -69,8 +69,9 @@ const COVER: Record<string, [number, number, number]> = {
   Concrete_01: [150, 150, 146],
   Dirt_01: [140, 116, 86],
 }
-/** cover codes of cover.ts, in order: 1 broadleaved, 2 needleleaved, 3 mixed, 4 field, 5 shrubs, 6 built-up, 7 bare, 8 ploughed */
-const COVER_OF = ['', 'ForestDeciduous_01_Base', 'ForestConiferous_01_Base', 'ForestDeciduous_01_Base', 'Crop_Field_01', 'Heather_01', 'Concrete_01', 'Dirt_01', 'Crop_Field_02']
+/** cover codes of cover.ts, in order: 1 broadleaved, 2 needleleaved, 3 mixed, 4 field, 5 shrubs, 6 built-up, 7 bare, 8 ploughed,
+ *  9 sand beach, 10 dunes (OSM natural=beach/sand/dune: painted with the coast surfaces, not a COVER entry) */
+const COVER_OF = ['', 'ForestDeciduous_01_Base', 'ForestConiferous_01_Base', 'ForestDeciduous_01_Base', 'Crop_Field_01', 'Heather_01', 'Concrete_01', 'Dirt_01', 'Crop_Field_02', 'Dirt_02', 'BeachGrass_01']
 export const SURFACE_COLOURS: Record<string, [number, number, number]> = { ...COLOURS, ...COVER }
 
 function rng(seed: number) {
@@ -365,6 +366,8 @@ export function computeSurfaces(grid: Grid, heights: number[], maxHeight: number
     const open = rest * (1 - used)
     const heath = cover ? open * 0.2 * band(h, maxHeight * 0.5, maxHeight * 0.75) : 0
     if (cover) for (const k of Object.keys(COVER)) weights[k].push(rest * (share?.get(k) ?? 0) + (k === 'Heather_01' ? heath : 0))
+    // beach / dune cover reuses coast surfaces already pushed for this vertex: add to their last weight
+    if (share) for (const [k, v] of share) if (!(k in COVER)) { const a = weights[k]; a[a.length - 1] += rest * v }
     weights.MountainGrass_01.push((open - heath) * mountain)
     // open land is not one grass: Arland mixes Grass_03 30 % + Grass_02 8 % + scree-grass + heather in 50-300 m patches
     // (FIELDS_SURFACES_VANILLA §1/§4). Picture 120: the biome grass alone was 75 % of the land, one beige sheet.

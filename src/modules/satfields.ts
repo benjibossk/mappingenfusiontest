@@ -15,6 +15,8 @@ export interface SatFieldOptions {
   minArea?: number; maxArea?: number
   /** shortest hedge kept, metres (default 25) */
   minHedge?: number
+  /** widest gap between two hedge pieces bridged into one line, metres (default 30) */
+  gap?: number
   /** keep a parcel / hedge point only when this holds (land, farmable, inside the zone...) */
   ok?: (x: number, z: number) => boolean
 }
@@ -112,16 +114,96 @@ function traceOuter(lab: Int32Array, w: number, h: number, id: number, start: nu
   return out
 }
 
+/** removes 8-connected pieces smaller than `min` pixels */
+function dropSpecks(m: Uint8Array, w: number, h: number, min: number): Uint8Array {
+  const seen = new Uint8Array(m.length), st: number[] = [], piece: number[] = []
+  for (let s = 0; s < m.length; s++) {
+    if (!m[s] || seen[s]) continue
+    piece.length = 0; st.push(s); seen[s] = 1
+    while (st.length) {
+      const i = st.pop()!, x = i % w, y = (i / w) | 0
+      piece.push(i)
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy
+        if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue
+        const j = yy * w + xx
+        if (m[j] && !seen[j]) { seen[j] = 1; st.push(j) }
+      }
+    }
+    if (piece.length < min) for (const i of piece) m[i] = 0
+  }
+  return m
+}
+/** joins skeleton ends to the nearest hedge pixel ahead (within `gap` px, within 45 deg of the line's heading), drawn into `m` */
+function bridgeGaps(m: Uint8Array, w: number, h: number, gap: number) {
+  const sk = m.slice()
+  thin(sk, w, h)
+  const at = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && sk[y * w + x] === 1
+  const nbs = (x: number, y: number) => {
+    const r: number[][] = []
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && at(x + dx, y + dy)) r.push([x + dx, y + dy])
+    return r
+  }
+  const lines: number[][][] = []
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!sk[y * w + x] || nbs(x, y).length !== 1) continue
+    // walk back along the line to get its heading and the pixels that belong to it
+    const own = new Set<number>([y * w + x])
+    let cx = x, cy = y
+    for (let k = 0; k < gap + 4; k++) {
+      const nx = nbs(cx, cy).find(([a, b]) => !own.has(b * w + a))
+      if (!nx) break
+      ;[cx, cy] = nx; own.add(cy * w + cx)
+    }
+    let hx = x - cx, hy = y - cy
+    const hl = Math.hypot(hx, hy)
+    if (hl < 3) continue
+    hx /= hl; hy /= hl
+    let best = Infinity, bx = 0, by = 0
+    for (let dy = -gap; dy <= gap; dy++) for (let dx = -gap; dx <= gap; dx++) {
+      const xx = x + dx, yy = y + dy
+      if (!at(xx, yy) || own.has(yy * w + xx)) continue
+      const dl = Math.hypot(dx, dy)
+      if (dl > gap || dl < 1.5 || (dx * hx + dy * hy) / dl < 0.7) continue
+      if (dl < best) { best = dl; bx = xx; by = yy }
+    }
+    if (best < Infinity) lines.push([[x, y], [bx, by]])
+  }
+  for (const [[x0, y0], [x1, y1]] of lines) {
+    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))
+    for (let k = 0; k <= steps; k++) m[Math.round(y0 + (y1 - y0) * k / steps) * w + Math.round(x0 + (x1 - x0) * k / steps)] = 1
+  }
+}
+
 export function detectSatFields(img: Rgba, o: SatFieldOptions): SatFieldResult {
   const w = img.width, h = img.height, n = w * h
   const mx = (o.maxX - o.minX) / w, mz = (o.maxZ - o.minZ) / h, pxArea = mx * mz
   const wx = (px: number) => o.minX + (px + 0.5) * mx, wz = (py: number) => o.maxZ - (py + 0.5) * mz
   const ok = o.ok ?? (() => true)
-  const L = luma(img), M = localMean(L, w, h, o.radius ?? 6), c = o.contrast ?? 14, d = img.data
-  // hedge = darker than the surroundings and green-ish (not a shadowed roof or a dark road)
+  const L = luma(img), r0 = o.radius ?? 6, c = o.contrast ?? 14, d = img.data
+  // hedge = darker than the surroundings at one of several scales (a thin row of trees against a 30 m window,
+  // a wide wooded bank against a 100 m one), contrast scaled by the local spread so dull 1944 prints and
+  // bright modern orthophotos read alike; green-ish only (not a shadowed roof or a dark road)
+  const scales = [r0, r0 * 2].map((r) => {
+    const M = localMean(L, w, h, r), L2 = new Float32Array(n)
+    for (let i = 0; i < n; i++) L2[i] = L[i] * L[i]
+    const M2 = localMean(L2, w, h, r), S = new Float32Array(n)
+    for (let i = 0; i < n; i++) S[i] = Math.sqrt(Math.max(0, M2[i] - M[i] * M[i]))
+    return { M, S }
+  })
   let hedge: Uint8Array = new Uint8Array(n)
-  for (let i = 0; i < n; i++) if (L[i] < M[i] - c && d[i * 4 + 1] + 6 >= d[i * 4 + 2]) hedge[i] = 1
+  for (let i = 0; i < n; i++) {
+    if (d[i * 4 + 1] + 6 < d[i * 4 + 2]) continue
+    for (const { M, S } of scales) {
+      const need = Math.min(c, Math.max(c * 0.5, S[i] * 0.6))
+      if (L[i] < M[i] - need) { hedge[i] = 1; break }
+    }
+  }
   hedge = morph(morph(hedge, w, h, true), w, h, false) // close small gaps in the lines
+  // drop specks (single trees, cattle): a hedge piece must be at least ~3 px long
+  hedge = dropSpecks(hedge, w, h, 6)
+  // bridge the gaps between trees: a line end is extended to the nearest other line ahead of it
+  bridgeGaps(hedge, w, h, Math.max(2, Math.round((o.gap ?? 30) / Math.max(mx, mz))))
   const sealed = morph(hedge, w, h, true) // parcels must not leak through a missing tree
   let share = 0
   for (let i = 0; i < n; i++) share += hedge[i]

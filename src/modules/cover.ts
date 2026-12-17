@@ -2,11 +2,11 @@
 // code per grid vertex, used by computeSurfaces to paint forest floor and crop field instead of grass.
 //   0 nothing, 1 broadleaved forest, 2 needleleaved forest, 3 mixed forest, 4 field,
 //   5 shrubs / heath, 6 built-up, 7 bare ground (5-7 come from ESA WorldCover only), 8 ploughed field
-//   (generated plots, fieldlayout.ts)
+//   (generated plots, fieldlayout.ts), 9 sand beach, 10 dunes (OSM)
 
 import type { Grid } from './island'
 
-export interface CoverArea { kind: 'forest' | 'field'; leaf?: 'broad' | 'needle' | 'mixed'; pts: number[]; code?: number }
+export interface CoverArea { kind: 'forest' | 'field' | 'beach' | 'dune'; leaf?: 'broad' | 'needle' | 'mixed'; pts: number[]; code?: number }
 
 const CODE = { broad: 1, needle: 2, mixed: 3 } as const
 
@@ -16,11 +16,11 @@ export function rasterCover(grid: Grid, areas: CoverArea[], base?: Uint8Array): 
   // the land-cover grid (WorldCover) first, the drawn areas over it
   const out = base && base.length === cols * rows ? base.slice() : new Uint8Array(cols * rows)
   // fields first: a forest drawn over a meadow wins
-  const order = [...areas.filter((a) => a.kind === 'field'), ...areas.filter((a) => a.kind === 'forest')]
+  const order = [...areas.filter((a) => a.kind === 'field'), ...areas.filter((a) => a.kind === 'beach' || a.kind === 'dune'), ...areas.filter((a) => a.kind === 'forest')]
   for (const a of order) {
     const p = a.pts
     if (p.length < 6) continue
-    const code = a.code ?? (a.kind === 'field' ? 4 : CODE[a.leaf ?? 'mixed'])
+    const code = a.code ?? (a.kind === 'field' ? 4 : a.kind === 'beach' ? 9 : a.kind === 'dune' ? 10 : CODE[a.leaf ?? 'mixed'])
     let z0 = Infinity, z1 = -Infinity
     for (let k = 1; k < p.length; k += 2) { z0 = Math.min(z0, p[k]); z1 = Math.max(z1, p[k]) }
     const r0 = Math.max(0, Math.ceil((z0 - minZ) / step)), r1 = Math.min(rows - 1, Math.floor((z1 - minZ) / step))

@@ -25,7 +25,7 @@ export function validate(o: {
   heights: ArrayLike<number>
   grid: Grid
   /** forests and fields drawn on the map (flat X/Z outlines) */
-  areas?: { id: string; kind: 'forest' | 'field'; pts: number[] }[]
+  areas?: { id: string; kind: 'forest' | 'field' | 'beach' | 'dune'; pts: number[] }[]
   /** zones (industrial, military, airfield) with their footprints */
   zones?: { id: string; x: number; z: number; boxes: { corners: number[] }[] }[]
   surfaces?: SurfaceGrid[]

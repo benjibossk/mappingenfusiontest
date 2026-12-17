@@ -8,7 +8,7 @@ import type { Feature, LineString, MultiLineString, MultiPolygon, Polygon } from
 import type { RoadType } from './roads'
 import type { SiteKind } from './network'
 import { isBridge, isTunnel, osmRoadType, osmWidth } from './osmWidth'
-import { classify, overpassStatements } from '../data/osmRules'
+import { classify, isPostWar, overpassStatements } from '../data/osmRules'
 
 export const OVERPASS = 'https://overpass-api.de/api/interpreter'
 // public mirrors, tried in turn when one is busy (502 / 504 / 429 / network error)
@@ -26,6 +26,7 @@ export interface OsmOptions {
   places: boolean
   buildings: boolean
   minForest: number // m², smaller woods are dropped
+  era1944?: boolean // leave out post-war features (osmRules POST_WAR)
 }
 
 export interface OsmResult {
@@ -33,6 +34,7 @@ export interface OsmResult {
   rivers: { pts: number[]; width: number }[]
   lakes: number[][]
   wetlands: number[][] // marsh outlines (flooded in 1944)
+  beaches: { pts: number[]; dune: boolean }[] // natural=beach/sand/dune
   hedges: number[][] // hedgerow polylines, local metres
   forests: { pts: number[]; leaf: 'broad' | 'needle' | 'mixed'; tall?: 'low' | 'mid' | 'high' }[]
   fields: number[][]
@@ -168,7 +170,7 @@ export function osmToMap(data: unknown, toLocal: (lon: number, lat: number) => P
   const h = size / 2
   const bbox: [number, number, number, number] = [0, 0, size, size]
   const loc = (g: { lat: number; lon: number }[]): Pt[] => g.map(({ lat, lon }) => { const [x, z] = toLocal(lon, lat); return [x + h, z + h] })
-  const out: OsmResult = { roads: [], rivers: [], lakes: [], wetlands: [], hedges: [], forests: [], fields: [], sites: [], buildings: [] }
+  const out: OsmResult = { roads: [], rivers: [], lakes: [], wetlands: [], beaches: [], hedges: [], forests: [], fields: [], sites: [], buildings: [] }
 
   const lines = (pts: Pt[]): Pt[][] => {
     if (pts.length < 2) return []
@@ -198,6 +200,7 @@ export function osmToMap(data: unknown, toLocal: (lon: number, lat: number) => P
     const t = el.tags ?? {}
     // classify every element the data holds, like before the rule table (a saved Overpass file may hold
     // more than the ticked boxes); the boxes only shape the query
+    if (o.era1944 && isPostWar(t)) continue
     const rule = classify(el.type, t, () => true)
     if (!rule) continue
     const p = rule.params ?? {}
@@ -224,6 +227,8 @@ export function osmToMap(data: unknown, toLocal: (lon: number, lat: number) => P
       for (const r of polys(wayRings())) if (area(r) > p.minArea!) out.lakes.push(ringPts(r, p.tolerance!))
     } else if (rule.layer === 'wetland') {
       for (const r of polys(wayRings())) if (area(r) > p.minArea!) out.wetlands.push(ringPts(r, p.tolerance!))
+    } else if (rule.layer === 'beach') {
+      for (const r of polys(wayRings())) if (area(r) > p.minArea!) out.beaches.push({ pts: ringPts(r, p.tolerance!), dune: t.natural === 'dune' })
     } else if (rule.layer === 'hedge') {
       if (!el.geometry) continue
       for (const l of lines(loc(el.geometry))) { const s = simplify(l, 1.5); if (s.length >= 2) out.hedges.push(flat(s)) }
