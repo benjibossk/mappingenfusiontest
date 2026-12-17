@@ -16,6 +16,7 @@ export const CREDITS = {
   terrarium: 'Terrain Tiles (Mapzen / Tilezen, AWS Open Data): SRTM, GMTED, ETOPO1, NED and others',
   worldcover: 'ESA WorldCover 10 m 2021 v200, © ESA WorldCover project / Contains modified Copernicus Sentinel data (2021), CC BY 4.0',
   ignHist: 'IGN Géoplateforme, orthophotographies historiques 1950-1965',
+  ignBocage: 'IGN Géoplateforme — BD Haie, Registre Parcellaire Graphique (RPG), Licence Ouverte Etalab 2.0',
   esri: 'Esri World Imagery — Esri, Maxar, Earthstar Geographics, and the GIS User Community',
 }
 

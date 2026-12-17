@@ -70,8 +70,9 @@ const COVER: Record<string, [number, number, number]> = {
   Dirt_01: [140, 116, 86],
 }
 /** cover codes of cover.ts, in order: 1 broadleaved, 2 needleleaved, 3 mixed, 4 field, 5 shrubs, 6 built-up, 7 bare, 8 ploughed,
- *  9 sand beach, 10 dunes (OSM natural=beach/sand/dune: painted with the coast surfaces, not a COVER entry) */
-const COVER_OF = ['', 'ForestDeciduous_01_Base', 'ForestConiferous_01_Base', 'ForestDeciduous_01_Base', 'Crop_Field_01', 'Heather_01', 'Concrete_01', 'Dirt_01', 'Crop_Field_02', 'Dirt_02', 'BeachGrass_01']
+ *  9 sand beach, 10 dunes (OSM natural=beach/sand/dune: painted with the coast surfaces, not a COVER entry),
+ *  11 pasture (Grass_02 meadow), 12 orchard (Grass_02 too: only surfaces pushed before the cover loop can take a share) - bocage.ts */
+const COVER_OF = ['', 'ForestDeciduous_01_Base', 'ForestConiferous_01_Base', 'ForestDeciduous_01_Base', 'Crop_Field_01', 'Heather_01', 'Concrete_01', 'Dirt_01', 'Crop_Field_02', 'Dirt_02', 'BeachGrass_01', 'Grass_02', 'Grass_02']
 export const SURFACE_COLOURS: Record<string, [number, number, number]> = { ...COLOURS, ...COVER }
 
 function rng(seed: number) {

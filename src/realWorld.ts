@@ -13,6 +13,7 @@ import { CREDITS, coverage, fetchIgn, inFrance, fetchImagery, fetchIgnHistoric, 
 import { WORLDCOVER } from './modules/cover'
 import * as turf from '@turf/turf'
 import { ADAPT_DEFAULTS, adaptForGame } from './modules/adapt'
+import { CODE_CROP, IGN_HEDGES, IGN_RPG, fetchWfs, fuseHedges, ignToLocal, orchardsNearFarms } from './modules/bocage'
 import { OSM_ATTRIBUTION, type OsmOptions, type OsmResult, fetchOverpass, osmToMap, overpassQuery } from './modules/osm'
 import { DEFAULT_SCHEMA, importOsm, parseOsmFile, parseSchema, schemaText, type ImportExtras, type OsmEl } from './modules/osmImport'
 
@@ -511,6 +512,23 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
           if (chm.crs && d.crs && chm.crs !== d.crs) throw new Error(t('rw.chmCrs', { a: chm.crs, b: d.crs }))
           const ar = area
           canopyClasses(osm.forests, chm, (x, z) => toSource(d, ar, x - ar.size / 2, z - ar.size / 2))
+        }
+        // France: real bocage from IGN (BD Haie hedgerows + RPG farm parcels), fused with the OSM hedges (bocage.ts)
+        const [bs, bw, bn, be] = areaLonLat(d, area)
+        if (o.fields && inFrance((bs + bn) / 2, (bw + be) / 2)) {
+          try {
+            await step('rw.osmProcessing')
+            const [hf, rf] = await Promise.all([fetchWfs(IGN_HEDGES, bs, bw, bn, be), fetchWfs(IGN_RPG, bs, bw, bn, be)])
+            const ll = lonLatToLocal(d, area), hs = area.size / 2
+            const ign = ignToLocal(hf, rf, (lon, lat) => { const [x, z] = ll(lon, lat); return [x + hs, z + hs] }, area.size)
+            const osmH = osm.hedges.map((h) => { const l: [number, number][] = []; for (let i = 0; i < h.length; i += 2) l.push([h[i], h[i + 1]]); return l })
+            osm.hedges = fuseHedges([ign.hedges, osmH]).hedges.map((l) => l.flatMap(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]))
+            orchardsNearFarms(ign.fields, osm.buildings)
+            // RPG parcels drawn after the OSM fields: they win on the cover grid where both exist
+            osm.fieldCodes ??= osm.fields.map(() => CODE_CROP)
+            for (const f of ign.fields) { osm.fields.push(f.pts.flatMap(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10])); osm.fieldCodes.push(f.code) }
+            credits.push(CREDITS.ignBocage)
+          } catch (err) { warn = `${warn ? warn + ' ' : ''}IGN bocage: ${(err as Error).message}` }
         }
         if (adapt) adapted = adaptForGame(osm, { ...ADAPT_DEFAULTS, minForest: o.minForest })
         else if (wcForests.length) adapted = adaptForGame(osm, { ...ADAPT_DEFAULTS, minForest: o.minForest, minRoad: 0, perCell: 1e9, maxBuildings: 1e9 })

@@ -2,7 +2,8 @@
 // code per grid vertex, used by computeSurfaces to paint forest floor and crop field instead of grass.
 //   0 nothing, 1 broadleaved forest, 2 needleleaved forest, 3 mixed forest, 4 field,
 //   5 shrubs / heath, 6 built-up, 7 bare ground (5-7 come from ESA WorldCover only), 8 ploughed field
-//   (generated plots, fieldlayout.ts), 9 sand beach, 10 dunes (OSM)
+//   (generated plots, fieldlayout.ts), 9 sand beach, 10 dunes (OSM), 11 pasture,
+//   12 orchard (bocage.ts: RPG parcels / OSM meadow, orchard)
 
 import type { Grid } from './island'
 
