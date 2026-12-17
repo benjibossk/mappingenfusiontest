@@ -157,15 +157,17 @@ export function relief1944(world: WorldExport, osm: OsmResult, exag = 1, o: Reli
     const d = dist[k]
     if (d <= 0 || d > o.foreshoreMax) continue
     const p = d * o.foreshoreSlope * exag
-    if (anySand ? sand[k] >= 0 : Math.abs(src[k] - p) < 2 * exag && d < 200) { h[k] = p; fore[k] = 1; stats.foreshoreCells++ }
+    // trim only: bumps above the 1:100 line come down by at most 0.5 m, nothing is dug (LiDAR sand already sits
+    // near the line; a full reshape cut a 2 m trench in front of the dunes on the real Utah data)
+    if (anySand ? sand[k] >= 0 : Math.abs(src[k] - p) < 2 * exag && d < 200) { h[k] = Math.min(src[k], Math.max(p, src[k] - 0.5 * exag)); fore[k] = 1; stats.foreshoreCells++ }
   }
-  // sea cells right off the shore: same slope down to 1.5 m below the waterline
+  // sea cells off the shore: same 1:100 slope out 400 m (about 4 m deep), only ever raised
   {
     const sea = new Uint8Array(n)
     for (let k = 0; k < n; k++) sea[k] = src[k] <= 0 ? 1 : 0
     // distance from sea cells to the foreshore
     const off = landToSea(world, Array.from(sea, (s, k) => (s ? 1 : fore[k] ? 0 : 1)))
-    for (let k = 0; k < n; k++) if (sea[k] && off[k] < 150) h[k] = Math.max(h[k], -(0.05 + off[k] * o.foreshoreSlope) * exag)
+    for (let k = 0; k < n; k++) if (sea[k] && off[k] < 400) h[k] = Math.max(h[k], -(0.05 + off[k] * o.foreshoreSlope) * exag) // to -4 m: low tide approach
   }
 
   // 4. seawall along the landward edge of the foreshore (dune foot), only where the sea lies east / north-east
@@ -182,7 +184,7 @@ export function relief1944(world: WorldExport, osm: OsmResult, exag = 1, o: Reli
       const c2 = Math.min(cols - 1, c + 3), c1 = Math.max(0, c - 3), r2 = Math.min(rows - 1, r + 3), r1 = Math.max(0, r - 3)
       const gx = dist[r * cols + c1] - dist[r * cols + c2], gz = dist[r1 * cols + c] - dist[r2 * cols + c] // seaward vector
       if (!(gx > 0 && gx >= -gz * 0.4 && Math.atan2(gx, gz) > Math.PI / 6 && Math.atan2(gx, gz) < Math.PI * 0.75)) continue
-      h[k] = Math.max(h[k], h[k] + o.seawall * exag)
+      h[k] = Math.max(h[k], src[k] + o.seawall * exag)
       stats.seawallCells++
     }
   }
