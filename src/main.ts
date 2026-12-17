@@ -175,6 +175,7 @@ import { settleVillages, type VillageParcel, type VillageVariant } from './modul
 import { addParcels, allParcels, parcelCorners, parcelsByCategory, pickParcel, savedToComposition, suggestParcelSpots, yawToRoad, type ParcelCategory, type SavedParcel } from './library/parcelLib'
 import { applyZones, makeAirfield, makeIndustrial, makeLibraryParcel, makeMilitary, nextZoneId, zoneBlocked, zoneDisc, type ZoneItem, type ZoneKind } from './modules/zones'
 import { rpPlacesOf } from './modules/rpPlaces'
+import { makeWw2Coast } from './modules/ww2Coast'
 import { suggestIndustrialSites, INDUSTRIAL_TYPES, pointInPoly, type IndustrialType } from './modules/industrial'
 import { suggestMilitary, type MilitaryKind } from './modules/military'
 import { suggestAirfield, parseAirfieldSub, generateAirfield, flattenAirfield, airfieldGroundMasks, type AirfieldKind, type AirfieldSize } from './modules/airfield'
@@ -4549,6 +4550,13 @@ function applyRealPlace(r: RealPlace) {
     o.forests.forEach((f, k) => areas.push({ id: `FOREST_OSM_${k + 1}`, kind: 'forest', leaf: f.leaf, ...(f.tall ? { tall: f.tall } : {}), pts: f.pts }))
     o.fields.forEach((f, k) => areas.push({ id: `FIELD_OSM_${k + 1}`, kind: 'field', pts: f }))
     if (o.buildings.length) { const b = osmBuildings(o.buildings); settled = b.placed.filter((p) => p.corners.every((_, i) => i % 2 === 1 || dry(p.corners[i], p.corners[i + 1]))); bSkipped = b.skipped + b.placed.length - settled.length; setInfo() }
+    // WW2 Atlantic Wall belt on the north beach (vanilla hedgehogs, wire, trenches, MG nests, bunkers)
+    if (island) {
+      const g = island.grid, max = g.minX + (g.cols - 1) * g.step
+      const ents = makeWw2Coast(groundAt, { min: g.minX, max, seed: 1944 })
+      zones = zones.filter((zn) => zn.id !== 'WW2C')
+      if (ents.length) zones.push({ id: 'WW2C', kind: 'military', sub: 'ww2coast', x: 0, z: 0, yaw: 0, seed: 1944, boxes: [], shapes: [], entities: ents, flat: [], plat: [], roads: [], warnings: [] })
+    }
   }
   const ex = r.extras // local .osm / .geojson import (osmImport.ts)
   if (ex) {
