@@ -545,6 +545,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       </div>
       <div class="row">
         <button id="tReal" type="button" class="secondary" title="${t('hint.tReal')}">${t('btn.tReal')}</button>
+        <button id="tWw2" type="button" class="secondary" title="${t('hint.tWw2')}">${t('btn.tWw2')}</button>
         <button id="tImport" type="button" class="secondary" title="${t('hint.tImport')}">${t('btn.tImport')}</button>
         <button id="tGaea" type="button" class="secondary" title="${t('hint.tGaea')}">${t('btn.tGaea')}</button>
         <button id="tImg" type="button" class="secondary" title="${t('img.tip')}">${t('img.btn')}</button>
@@ -4551,12 +4552,7 @@ function applyRealPlace(r: RealPlace) {
     o.fields.forEach((f, k) => areas.push({ id: `FIELD_OSM_${k + 1}`, kind: 'field', pts: f }))
     if (o.buildings.length) { const b = osmBuildings(o.buildings); settled = b.placed.filter((p) => p.corners.every((_, i) => i % 2 === 1 || dry(p.corners[i], p.corners[i + 1]))); bSkipped = b.skipped + b.placed.length - settled.length; setInfo() }
     // WW2 Atlantic Wall belt on the north beach (vanilla hedgehogs, wire, trenches, MG nests, bunkers)
-    if (island) {
-      const g = island.grid, max = g.minX + (g.cols - 1) * g.step
-      const ents = makeWw2Coast(groundAt, { min: g.minX, max, seed: 1944 })
-      zones = zones.filter((zn) => zn.id !== 'WW2C')
-      if (ents.length) zones.push({ id: 'WW2C', kind: 'military', sub: 'ww2coast', x: 0, z: 0, yaw: 0, seed: 1944, boxes: [], shapes: [], entities: ents, flat: [], plat: [], roads: [], warnings: [] })
-    }
+    placeWw2Coast()
   }
   const ex = r.extras // local .osm / .geojson import (osmImport.ts)
   if (ex) {
@@ -5945,6 +5941,20 @@ $<HTMLButtonElement>('milSuggest').addEventListener('click', () => {
     const kind = what as MilitaryKind
     startPick('military', kind, suggestMilitary(island.heights, island.grid, { kind, seaLevel: 0, keepOut, roads: [...roads, ...existingRoads()].map((r) => r.pts), count: 5 }).map((q) => ({ x: q.x, z: q.z, yaw: q.yaw })))
   }
+})
+/** WW2 Atlantic Wall belt on the north beach of the loaded relief (no re-import). Returns the entity count. */
+function placeWw2Coast(): number {
+  if (!island) return 0
+  const g = island.grid, max = g.minX + (g.cols - 1) * g.step
+  const ents = makeWw2Coast(groundAt, { min: g.minX, max, seed: 1944 })
+  zones = zones.filter((zn) => zn.id !== 'WW2C')
+  if (ents.length) zones.push({ id: 'WW2C', kind: 'military', sub: 'ww2coast', x: 0, z: 0, yaw: 0, seed: 1944, boxes: [], shapes: [], entities: ents, flat: [], plat: [], roads: [], warnings: [] })
+  return ents.length
+}
+$<HTMLButtonElement>('tWw2').addEventListener('click', () => {
+  const n = placeWw2Coast()
+  recompose(true); setInfo(); zoneInfo(); refreshSteps()
+  toast(t('log.ww2Coast').replace('{n}', String(n)))
 })
 function clearZones(kinds: ZoneKind[]) {
   if (!zones.some((z) => kinds.includes(z.kind))) return
