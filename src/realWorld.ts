@@ -9,6 +9,7 @@ import {
   isGeographic, localToLonLat, sourceToLonLat, lonLatToLocal, readDem, readTiff, toSource,
 } from './modules/dem'
 import { canopyClasses } from './modules/canopy'
+import { relief1944 } from './modules/relief1944'
 import { CREDITS, coverage, fetchIgn, inFrance, fetchImagery, fetchIgnHistoric, fetchTerrarium, fetchWorldCover } from './modules/sources'
 import { WORLDCOVER } from './modules/cover'
 import * as turf from '@turf/turf'
@@ -524,6 +525,8 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
         trace = areaPicture(await (hist ? fetchIgnHistoric : fetchImagery)(s, w, n, e, hist ? 4096 : 2048), [s, w, n, e], toLL, ar.size)
         credits.push(hist ? CREDITS.ignHist : CREDITS.esri)
       }
+      // 1944: causeways above the flooded marshes, modern fills cut down, foreshore 1:100, seawall (relief1944.ts)
+      if (ck('rwEra1944') && osm) relief1944(world, osm, Math.max(0.1, num('rwExag') || 1))
       await step('rw.applying')
       onApply({ world, osm, name: d.name, credits, adapted, shape: ck('rwShape'), cover, trace, warn, extras })
       root!.hidden = true
