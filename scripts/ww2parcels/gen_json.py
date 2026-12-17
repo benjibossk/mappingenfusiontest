@@ -38,6 +38,20 @@ P = {
     'hornbeam': '{F89B942712FD22D6}Prefabs/Vegetation/Tree/t_carpinus_betulus/t_carpinus_betulus_2s.et',
     'hazel': '{C98A6C1C2372354E}Prefabs/Vegetation/Bush/b_corylus_avellana_1.et',
     'elder': '{D6EC31A48403A52A}Prefabs/Vegetation/Bush/b_sambucus_nigra_1.et',
+    # German field positions and beach obstacles (vanilla military props, burlap only)
+    'sb_long': '{21D83950DF36F250}Prefabs/Props/Military/Sandbags/Sandbag_01_long_burlap.et',
+    'sb_long_hi': '{BE16EE8FAA315FE2}Prefabs/Props/Military/Sandbags/Sandbag_01_long_high_burlap.et',
+    'sb_short': '{CFFEB23FBEA00322}Prefabs/Props/Military/Sandbags/Sandbag_01_short_burlap.et',
+    'sb_round': '{B31A14BC1A0E7776}Prefabs/Props/Military/Sandbags/Sandbag_01_round_burlap.et',
+    'sb_round_hi': '{7AF4B627D5C90235}Prefabs/Props/Military/Sandbags/Sandbag_01_round_high_burlap.et',
+    'sb_end': '{CC5453CCC311603B}Prefabs/Props/Military/Sandbags/Sandbag_01_end_burlap.et',
+    'sb_wall': '{CD67070EFAFC28C7}Prefabs/Props/Military/Sandbags/Sandbag_01_wall_burlap.et',
+    'bunker': '{44B2776836744D69}Prefabs/Structures/Military/Bunkers/Bunker_01/Bunker_01_1fp.et',
+    'bunker_camo': '{A2726797F70F52D8}Prefabs/Structures/Military/Bunkers/Bunker_01/Bunker_01_1fp_Camo.et',
+    'hedgehog': '{AE28D47CF26E91EA}Prefabs/Props/Military/Fortification/CzechHedgehog_01_rusty.et',
+    'wire_coil': '{BE7B5BAFE1A16A50}Prefabs/Props/Military/Fortification/BarbedTape_Coil.et',
+    'knife_rest': '{DDF59362051B28BC}Prefabs/Props/Military/Fortification/BarbedTape_KnifeRest.et',
+    'tooth': '{9E46573024812588}Prefabs/Props/Military/AntiVehicleObstacle_USSR_01/VehicleObstacle_USSR_01.et',
 }
 
 
@@ -77,6 +91,14 @@ class B:
                 self.put(k, x0 + ux * t, z0 + uz * t, yaw)
             t += step
 
+    def wall_sb(self, x0, z0, x1, z1):
+        """straight sandbag parapet in 3.5 m long pieces"""
+        L = math.hypot(x1 - x0, z1 - z0); ux, uz = (x1 - x0) / L, (z1 - z0) / L
+        yaw = math.degrees(math.atan2(-uz, ux)); n = max(1, round(L / 3.4))
+        for i in range(n):
+            t = (i + 0.5) * L / n
+            self.put('sb_long', x0 + ux * t, z0 + uz * t, yaw)
+
     def orchard(self, x0, z0, x1, z1, gap=9.0, miss=0.15):
         z = z0
         row = 0
@@ -94,6 +116,14 @@ class B:
             t = i / n
             k = self.r.choice(['hazel', 'hazel', 'elder']) if self.r.random() > 0.12 else 'hornbeam'
             self.put(k, x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, self.r.uniform(0, 360), jitter=0.6)
+
+    def ring(self, key, r, a0, a1, n):
+        """n pieces on an arc of radius r from a0 to a1 degrees (0 = +Z, the enemy side), facing outward"""
+        for i in range(n):
+            a = math.radians(a0 + (a1 - a0) * (i + 0.5) / n)
+            x, z = r * math.sin(a), r * math.cos(a)
+            tx, tz = math.cos(a), -math.sin(a)  # tangent
+            self.put(key, x, z, math.degrees(math.atan2(-tz, tx)))
 
     def done(self, tags):
         xs = [i['x'] for i in self.items]; zs = [i['z'] for i in self.items]
@@ -182,6 +212,71 @@ def church_square(v):
     return b.done(['ww2', 'normandy', 'civic', 'church'])
 
 
+# military parcels: origin = centre of the position, enemy / sea on +Z
+
+def mg_nest(v):
+    """MG nest: horseshoe of sandbags open to the rear, wire coils 15 m out"""
+    b = B(f'WW2 German MG nest {v + 1}', 'military', 5000 + v)
+    b.ring('sb_round_hi' if v else 'sb_round', 2.2, -110, 110, 4)
+    b.put('sb_end', -2.6, -1.6, 90); b.put('sb_end', 2.6, -1.6, 90)
+    for i in range(3 + v):
+        b.put('wire_coil', -6 + i * 4, 15, b.r.uniform(-8, 8), jitter=0.5)
+    return b.done(['ww2', 'german', 'military', 'mg'])
+
+
+def at_pit(v):
+    """AT gun pit (Pak 40 sized): wide ring of high sandbags, 6 m across, ammo niche at the back"""
+    b = B(f'WW2 German AT gun pit {v + 1}', 'military', 5100 + v)
+    b.ring('sb_round_hi', 3.6, -100, 100, 6)
+    b.put('sb_short', -3.4, -3.2, 60); b.put('sb_short', 3.4, -3.2, -60)
+    b.put('sb_wall', 0, -6.5, 0)
+    if v: b.hedge(-10, 6, 10, 6, step=3)  # cut brush as camouflage in front
+    return b.done(['ww2', 'german', 'military', 'at'])
+
+
+def mortar_pit(v):
+    """8 cm mortar pit: closed sandbag ring 2.5 m radius, short communication trench to the rear"""
+    b = B(f'WW2 German mortar pit {v + 1}', 'military', 5200 + v)
+    b.ring('sb_round', 2.5, -160, 160, 6)
+    b.wall_sb(-0.9, -3.5, -0.9, -12); b.wall_sb(0.9, -3.5, 0.9, -12)
+    return b.done(['ww2', 'german', 'military', 'mortar'])
+
+
+def trench(v):
+    """zig-zag fire trench, 40 m, sandbag parapet on the enemy side, wire belt in front;
+    v2 adds a small concrete Tobruk-like bunker at the centre"""
+    b = B(f'WW2 German trench {v + 1}', 'military', 5300 + v)
+    if v:
+        b.put('bunker_camo', 0, 0)
+    else:
+        b.put('sb_wall', 0, 1.5)
+    pts = [(-20, 0), (-12, 3), (-4, 0), (4, 3), (12, 0), (20, 3)]
+    for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
+        if v and abs(x0 + x1) < 9: continue
+        b.wall_sb(x0, z0 + 1.2, x1, z1 + 1.2)
+    for i in range(10):
+        b.put('knife_rest' if i % 3 == 0 else 'wire_coil', -22 + i * 4.8, 22, b.r.uniform(-6, 6), jitter=0.4)
+    return b.done(['ww2', 'german', 'military', 'trench'])
+
+
+def beach_obstacles(v):
+    """Utah beach obstacle belt, 60 x 30 m: Czech hedgehogs in staggered rows on the tide flat (+Z = sea),
+    concrete teeth and wire at the back on the dune foot"""
+    b = B(f'WW2 Utah beach obstacles {v + 1}', 'beach', 5400 + v)
+    b.put('hedgehog', 0, 0, b.r.uniform(0, 90))
+    for row, z in enumerate((6, 14, 22)):
+        x = -28 + (5 if row % 2 else 0)
+        while x <= 28:
+            if (x, z) != (0, 0) and b.r.random() > 0.12 * (1 + v):
+                b.put('hedgehog', x, z, b.r.uniform(0, 90), jitter=1.0)
+            x += 10 - v * 2
+    for i in range(13):
+        b.put('tooth', -27 + i * 4.5, -6, b.r.uniform(0, 90), jitter=0.3)
+    for i in range(16):
+        b.put('wire_coil', -30 + i * 4, -10, b.r.uniform(-5, 5), jitter=0.3)
+    return b.done(['ww2', 'beach', 'utah', 'obstacles'])
+
+
 def main():
     check_paths()
     out = []
@@ -191,6 +286,8 @@ def main():
     out += [town_house(v, k, 'houseM', 11.3) for v, k in enumerate(['vill2', 'vill2'])]
     out += [town_house(v, k, 'houseL', d) for v, (k, d) in enumerate([('town1', 8.7), ('town2', 6.7), ('town3', 6.2)])]
     out += [church_square(v) for v in range(2)]
+    for f in (mg_nest, at_pit, mortar_pit, trench, beach_obstacles):
+        out += [f(v) for v in range(2)]
     here = os.path.dirname(os.path.abspath(__file__))
     dst = os.path.join(here, '..', '..', 'public', 'parcels')
     json.dump(out, open(os.path.join(dst, 'ww2-normandy.json'), 'w', encoding='utf-8'), indent=1)
