@@ -1,0 +1,192 @@
+// Field parcels and hedgerows read from the satellite / aerial image (bocage).
+// Hedges show as thin dark lines between lighter fields: a pixel is "hedge" when it is clearly darker
+// than its neighbourhood. The light regions they enclose are the parcels; the mask's skeleton gives the
+// hedge polylines. Pure module: no DOM, works on an Rgba buffer.
+import type { Rgba } from './satmask'
+
+export interface SatFieldOptions {
+  /** world extent covered by the image (image row 0 = north = maxZ) */
+  minX: number; minZ: number; maxX: number; maxZ: number
+  /** darkness needed against the local mean, 0-255 luma (default 14) */
+  contrast?: number
+  /** local mean window radius in pixels (default 6) */
+  radius?: number
+  /** parcel area bounds in m² (default 2 000 - 250 000) */
+  minArea?: number; maxArea?: number
+  /** shortest hedge kept, metres (default 25) */
+  minHedge?: number
+  /** keep a parcel / hedge point only when this holds (land, farmable, inside the zone...) */
+  ok?: (x: number, z: number) => boolean
+}
+export interface SatFieldResult { fields: number[][][]; hedges: number[][][]; hedgeShare: number }
+
+function luma(img: Rgba): Float32Array {
+  const n = img.width * img.height, L = new Float32Array(n), d = img.data
+  for (let i = 0; i < n; i++) L[i] = 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2]
+  return L
+}
+/** box mean via an integral image */
+function localMean(L: Float32Array, w: number, h: number, r: number): Float32Array {
+  const I = new Float64Array((w + 1) * (h + 1))
+  for (let y = 0; y < h; y++) {
+    let row = 0
+    for (let x = 0; x < w; x++) { row += L[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + row }
+  }
+  const M = new Float32Array(w * h)
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1)
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1)
+      const s = I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]
+      M[y * w + x] = s / ((x1 - x0) * (y1 - y0))
+    }
+  }
+  return M
+}
+function morph(m: Uint8Array, w: number, h: number, dilate: boolean): Uint8Array {
+  const o = new Uint8Array(m.length), v = dilate ? 1 : 0
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x
+    let r = m[i]
+    if (r !== v) for (let dy = -1; dy <= 1 && r !== v; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const xx = x + dx, yy = y + dy
+      if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue
+      if (m[yy * w + xx] === v) { r = v; break }
+    }
+    o[i] = r
+  }
+  return o
+}
+/** Zhang-Suen thinning, in place */
+function thin(m: Uint8Array, w: number, h: number) {
+  const P = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : m[y * w + x])
+  for (let changed = true; changed;) {
+    changed = false
+    for (const pass of [0, 1]) {
+      const del: number[] = []
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        if (!m[y * w + x]) continue
+        const p = [P(x, y - 1), P(x + 1, y - 1), P(x + 1, y), P(x + 1, y + 1), P(x, y + 1), P(x - 1, y + 1), P(x - 1, y), P(x - 1, y - 1)]
+        const B = p.reduce((a, b) => a + b, 0)
+        if (B < 2 || B > 6) continue
+        let A = 0
+        for (let k = 0; k < 8; k++) if (!p[k] && p[(k + 1) % 8]) A++
+        if (A !== 1) continue
+        if (pass === 0 ? p[0] * p[2] * p[4] || p[2] * p[4] * p[6] : p[0] * p[2] * p[6] || p[0] * p[4] * p[6]) continue
+        del.push(y * w + x)
+      }
+      for (const i of del) m[i] = 0
+      if (del.length) changed = true
+    }
+  }
+}
+function dp(pts: number[][], eps: number): number[][] {
+  if (pts.length < 3) return pts
+  const [a, b] = [pts[0], pts[pts.length - 1]]
+  const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz) || 1e-9
+  let best = -1, bi = 0
+  for (let i = 1; i < pts.length - 1; i++) {
+    const d = Math.abs(dz * (pts[i][0] - a[0]) - dx * (pts[i][1] - a[1])) / len
+    if (d > best) { best = d; bi = i }
+  }
+  if (best <= eps) return [a, b]
+  return [...dp(pts.slice(0, bi + 1), eps).slice(0, -1), ...dp(pts.slice(bi), eps)]
+}
+/** outer boundary of a labelled region (Moore neighbour tracing), pixel corners */
+function traceOuter(lab: Int32Array, w: number, h: number, id: number, start: number): number[][] {
+  const at = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && lab[y * w + x] === id
+  const dirs = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]]
+  const sx = start % w, sy = (start / w) | 0
+  const out: number[][] = [[sx, sy]]
+  let x = sx, y = sy, d = 6 // came from the left / above: start searching up
+  for (let guard = 0; guard < 4 * w * h; guard++) {
+    let found = false
+    for (let k = 0; k < 8; k++) {
+      const nd = (d + 6 + k) % 8 // turn left first
+      const nx = x + dirs[nd][0], ny = y + dirs[nd][1]
+      if (at(nx, ny)) { x = nx; y = ny; d = nd; found = true; break }
+    }
+    if (!found || (x === sx && y === sy)) break
+    out.push([x, y])
+  }
+  return out
+}
+
+export function detectSatFields(img: Rgba, o: SatFieldOptions): SatFieldResult {
+  const w = img.width, h = img.height, n = w * h
+  const mx = (o.maxX - o.minX) / w, mz = (o.maxZ - o.minZ) / h, pxArea = mx * mz
+  const wx = (px: number) => o.minX + (px + 0.5) * mx, wz = (py: number) => o.maxZ - (py + 0.5) * mz
+  const ok = o.ok ?? (() => true)
+  const L = luma(img), M = localMean(L, w, h, o.radius ?? 6), c = o.contrast ?? 14, d = img.data
+  // hedge = darker than the surroundings and green-ish (not a shadowed roof or a dark road)
+  let hedge: Uint8Array = new Uint8Array(n)
+  for (let i = 0; i < n; i++) if (L[i] < M[i] - c && d[i * 4 + 1] + 6 >= d[i * 4 + 2]) hedge[i] = 1
+  hedge = morph(morph(hedge, w, h, true), w, h, false) // close small gaps in the lines
+  const sealed = morph(hedge, w, h, true) // parcels must not leak through a missing tree
+  let share = 0
+  for (let i = 0; i < n; i++) share += hedge[i]
+  // parcels = 4-connected regions of non-hedge
+  const lab = new Int32Array(n).fill(-1), stack: number[] = []
+  const fields: number[][][] = [], keepLab = new Set<number>()
+  const minA = o.minArea ?? 2000, maxA = o.maxArea ?? 250000
+  let id = 0
+  for (let s = 0; s < n; s++) {
+    if (sealed[s] || lab[s] >= 0) continue
+    lab[s] = id; stack.push(s)
+    let cnt = 0, cx = 0, cy = 0
+    while (stack.length) {
+      const i = stack.pop()!, x = i % w, y = (i / w) | 0
+      cnt++; cx += x; cy += y
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1])
+        if (j >= 0 && !sealed[j] && lab[j] < 0) { lab[j] = id; stack.push(j) }
+    }
+    const area = cnt * pxArea
+    if (area >= minA && area <= maxA && ok(wx(cx / cnt), wz(cy / cnt))) {
+      const ring = dp(traceOuter(lab, w, h, id, s), 1.2).map(([x, y]) => [Math.round(wx(x) * 10) / 10, Math.round(wz(y) * 10) / 10])
+      if (ring.length >= 4) { ring.push([...ring[0]]); fields.push(ring); keepLab.add(id) }
+    }
+    id++
+  }
+  // hedges = skeleton of the hedge pixels that border a kept parcel
+  const near = new Uint8Array(n)
+  for (let i = 0; i < n; i++) if (keepLab.has(lab[i])) near[i] = 1
+  let zone: Uint8Array = near
+  for (let k = 0; k < 3; k++) zone = morph(zone, w, h, true)
+  const sk = new Uint8Array(n)
+  for (let i = 0; i < n; i++) sk[i] = hedge[i] && zone[i] ? 1 : 0
+  thin(sk, w, h)
+  const nb = (i: number) => {
+    const x = i % w, y = (i / w) | 0, r: number[] = []
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue
+      const xx = x + dx, yy = y + dy
+      if (xx >= 0 && yy >= 0 && xx < w && yy < h && sk[yy * w + xx]) r.push(yy * w + xx)
+    }
+    return r
+  }
+  const seen = new Uint8Array(n), hedges: number[][][] = []
+  const minLen = o.minHedge ?? 25
+  const walk = (s: number) => {
+    seen[s] = 1
+    for (const first of nb(s)) {
+      if (seen[first]) continue
+      const chain = [s, first]; seen[first] = 1
+      for (let cur = first; nb(cur).length <= 2;) {
+        const nx = nb(cur).filter((j) => !seen[j])
+        if (!nx.length) break
+        cur = nx[0]; seen[cur] = 1; chain.push(cur)
+      }
+      emit(chain)
+    }
+  }
+  const emit = (chain: number[]) => {
+    const pts = dp(chain.map((i) => [wx(i % w), wz((i / w) | 0)]), Math.max(mx, mz) * 1.0)
+    let len = 0
+    for (let k = 1; k < pts.length; k++) len += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1])
+    if (len >= minLen) hedges.push(pts.map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]))
+  }
+  // ends and junctions first, then leftover loops
+  for (let i = 0; i < n; i++) if (sk[i] && !seen[i] && nb(i).length !== 2) walk(i)
+  for (let i = 0; i < n; i++) if (sk[i] && !seen[i]) walk(i)
+  return { fields, hedges, hedgeShare: share / n }
+}

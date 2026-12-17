@@ -182,6 +182,7 @@ import { suggestAirfield, parseAirfieldSub, generateAirfield, flattenAirfield, a
 import { airFootprint, airfieldConflicts, airfieldCost, clearAirfield, inFoot, snapAirfield, type ClearReport, type ClearWorld } from './modules/airClear'
 import { heightAt as gridHeight } from './modules/gen-common'
 import { suggestSurfaces, satelliteSurfaces, packRgbaMask, previewRgba, type Quantised } from './modules/satmask'
+import { detectSatFields } from './modules/satfields'
 import { IMAGE_FOREST_SHARE, IMG_ROLES, clearOfRoads, guessRoles as guessImgRoles, inImageWater, roadClass, squareHeights, type ClusterRole, type ImageMapResult, type ImgRole } from './modules/imageMap'
 import { withSlopeTilt } from './modules/slopeAlign'
 import { LAYERS as GEN_LAYERS, withWbLayers, markBuilt, setGlobalSeed, setLayerSeed, staleLayers, type LayerId, type LayerMap } from './modules/layers'
@@ -854,7 +855,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <p id="satNone" class="hint">${t('sat.none')}</p>
         <div id="satBody">
           <label>${t('lbl.satSmooth')} ${info('info.satSmooth')} <input id="satSmooth" type="range" min="0" max="4" step="1" value="1"></label>
-          <div class="row"><button id="satAnalyse" type="button">${t('btn.satAnalyse')}</button></div>
+          <div class="row"><button id="satAnalyse" type="button">${t('btn.satAnalyse')}</button> <button id="satFields" type="button" class="secondary">${t('btn.satFields')}</button></div>
           <ul id="satSwatches" class="swatches"></ul>
           <label class="check"><input id="satPreview" type="checkbox" checked> ${t('lbl.satPreview')}</label>
           <div class="row">
@@ -5987,7 +5988,7 @@ const SAT_SURFACES = [...new Set([...Object.keys(SURFACE_COLOURS), 'ForestDecidu
 function satAvail() {
   const ok = !!traceImg && !!island
   $('satNone').hidden = ok
-  for (const id of ['satAnalyse', 'satSend', 'satPng']) $<HTMLButtonElement>(id).disabled = !ok || (id !== 'satAnalyse' && !satQ)
+  for (const id of ['satAnalyse', 'satFields', 'satSend', 'satPng']) $<HTMLButtonElement>(id).disabled = !ok || (id !== 'satAnalyse' && id !== 'satFields' && !satQ)
 }
 function drawSatPreview() {
   satAvail()
@@ -6051,6 +6052,35 @@ function satApply(q: Quantised, t0: number) {
   draw()
 }
 $<HTMLInputElement>('satPreview').addEventListener('change', () => draw())
+// real parcels: the hedgerows seen on the image become fields + hedges (satfields.ts), replacing the drawn ones
+$<HTMLButtonElement>('satFields').addEventListener('click', () => {
+  if (!traceImg || !island) return
+  const t0 = performance.now(), g = island.grid, tr = terrain
+  const src = traceImg, k = Math.min(1, 3072 / Math.max(src.width, src.height))
+  const cv = document.createElement('canvas')
+  cv.width = Math.max(1, Math.round(src.width * k)); cv.height = Math.max(1, Math.round(src.height * k))
+  const c2 = cv.getContext('2d')!
+  c2.drawImage(src, 0, 0, cv.width, cv.height)
+  const img = c2.getImageData(0, 0, cv.width, cv.height)
+  const prefix = `${$<HTMLInputElement>('prefix').value || 'CAMP'}_SAT_`
+  const r = detectSatFields({ width: img.width, height: img.height, data: img.data }, {
+    minX: g.minX, minZ: g.minZ, maxX: g.minX + (g.cols - 1) * g.step, maxZ: g.minZ + (g.rows - 1) * g.step,
+    minHedge: num('minHedge') || 25,
+    ok: (x, z) => !tr || (isLand(tr, x, z) && farmable(tr, x, z)),
+  })
+  result ??= { fields: [], hedges: [], shapes: [] }
+  result.shapes = result.shapes.filter((s) => !s.id.includes('_Hedge_') && !s.id.includes('_SAT_'))
+  result.fields = r.fields
+  result.hedges = []
+  result.crops = undefined
+  for (const h of r.hedges) {
+    result.hedges.push(h)
+    result.shapes.push({ id: `${prefix}Hedge_${result.shapes.length}`, kind: 'polyline', closed: false, points: h.flatMap((q) => [q[0], q[1]]), generator: GENERATORS.hedgeCorylus })
+  }
+  autosave()
+  logEl.textContent = t('log.satFields', { fields: r.fields.length, hedges: r.hedges.length, ms: Math.round(performance.now() - t0), pct: Math.round(r.hedgeShare * 100) })
+  recompose(true); setInfo(); zoneInfo(); refreshSteps(); draw()
+})
 $<HTMLButtonElement>('satPng').addEventListener('click', () => {
   const s = satSurfaces()
   if (!s) return
