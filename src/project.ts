@@ -111,5 +111,9 @@ export interface Project {
 export const GENERATORS = {
   forestPine: '{37C347EECE844530}Prefabs/WEGenerators/Forest/FG_Forest_Pine1.et',
   hedgeCorylus: '{B5B681ECEC350BC3}Prefabs/WEGenerators/PG_Vegetation_CorylusBushline.et',
+  // bocage variety (vanilla Bushline generators, bocage.ts hedgeGeneratorPick)
+  hedgeCorylus01: '{59B839313DD31D8C}Prefabs/WEGenerators/Bushline/PG_Bushline_Corylus_01.et',
+  hedgeCorylusSmall: '{15D2094994C7F8B6}Prefabs/WEGenerators/Bushline/PG_Bushline_Corylus_Small.et',
+  hedgeSorbus: '{419EFF81EB9BC088}Prefabs/WEGenerators/Bushline/PG_Bushline_Sorbus_01.et',
   lake: '{1F2254A7C9C8AA57}Prefabs/WEGenerators/Water/Lake/LG_Lake_01.et',
 } as const

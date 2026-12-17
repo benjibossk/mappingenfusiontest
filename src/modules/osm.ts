@@ -38,6 +38,7 @@ export interface OsmResult {
   hedges: number[][] // hedgerow polylines, local metres
   forests: { pts: number[]; leaf: 'broad' | 'needle' | 'mixed'; tall?: 'low' | 'mid' | 'high' }[]
   fields: number[][]
+  fieldCodes?: number[] // cover code per field (bocage.ts: 4 crop, 8 ploughed, 11 pasture, 12 orchard)
   sites: { x: number; z: number; kind: SiteKind; name: string }[]
   buildings: number[][] // footprints, open rings, local metres
 }
@@ -239,7 +240,7 @@ export function osmToMap(data: unknown, toLocal: (lon: number, lat: number) => P
       const r = loc(el.geometry)
       if (r.length >= 4 && r.every(([x, z]) => x >= 0 && z >= 0 && x <= size && z <= size)) out.buildings.push(flat(r.slice(0, -1)))
     } else if (rule.layer === 'field') {
-      for (const r of polys(wayRings())) if (area(r) > p.minArea!) out.fields.push(ringPts(r, p.tolerance!))
+      for (const r of polys(wayRings())) if (area(r) > p.minArea!) { out.fields.push(ringPts(r, p.tolerance!)); (out.fieldCodes ??= []).push(t.landuse === 'orchard' ? 12 : t.landuse === 'meadow' || t.landuse === 'grass' ? 11 : 4) }
     }
   }
   for (const [k, ls] of roadParts) {

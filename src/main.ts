@@ -19,6 +19,7 @@ import { loadTrace, saveTrace, traceDataUrl } from './traceStore'
 import { cemeteryPathMasks, parcelGroundMasks, yardSurfaceMasks } from './modules/parcelground'
 import { POWER_DEFAULTS, mergePowerLines, powerCorridorMasks, powerCorridorTest, tieJunctions, placePoles, poleDirtMasks, powerLineShape, type PowerKind, type PowerLine, type PowerStyle } from './modules/power'
 import { powerKindOf } from './modules/osmImport'
+import { fuseHedges, hedgeGeneratorPick } from './modules/bocage'
 import { powerWorld } from './modules/worldpower'
 import { pruneDanglingLines, accessShapes, gridTopology, planGrid, stationEntities, type PowerDistrib, type GridSite, type Station } from './modules/powergrid'
 import { FOREST_AVOID, GENERATORS, forestAvoidMissing, withAvoid, type Project, type ProjectEntity, type ProjectShape } from './project'
@@ -69,7 +70,7 @@ let existing: Existing = { objects: [], shapes: [] }
 interface Removed { f: 'ROAD_' | 'WATER_' | 'ANY'; x: number; z: number }
 let removed: Removed[] = []
 /** forests and field areas brought from OpenStreetMap (realWorld.ts): forests are sent as forest generators */
-interface MapArea { id: string; kind: 'forest' | 'field' | 'beach' | 'dune'; leaf?: 'broad' | 'needle' | 'mixed'; tall?: 'low' | 'mid' | 'high'; pts: number[]; holes?: number[][]; stage?: 'mature' | 'juvenile' | 'thinned' | 'clearcut'; logs?: ProdLog[] } // stage/logs: production forest (prodforest.ts)
+interface MapArea { id: string; kind: 'forest' | 'field' | 'beach' | 'dune'; leaf?: 'broad' | 'needle' | 'mixed'; tall?: 'low' | 'mid' | 'high'; pts: number[]; code?: number; holes?: number[][]; stage?: 'mature' | 'juvenile' | 'thinned' | 'clearcut'; logs?: ProdLog[] } // stage/logs: production forest (prodforest.ts)
 let areas: MapArea[] = []
 /** land cover per terrain vertex from ESA WorldCover (realWorld.ts), painted under the areas */
 let landCover: { cols: number; data: Uint8Array } | null = null
@@ -4560,7 +4561,7 @@ function applyRealPlace(r: RealPlace) {
     for (const x of o.wetlands) waters.push({ id: nextWaterId('lake'), type: 'lake', pts: x, width: 0, depth: 1 })
     for (const s of o.sites) if (dry(s.x, s.z)) sites.push({ id: nextSiteId(s.kind), x: s.x, z: s.z, kind: s.kind, ...(s.name ? { name: s.name } : {}) })
     o.forests.forEach((f, k) => areas.push({ id: `FOREST_OSM_${k + 1}`, kind: 'forest', leaf: f.leaf, ...(f.tall ? { tall: f.tall } : {}), pts: f.pts }))
-    o.fields.forEach((f, k) => areas.push({ id: `FIELD_OSM_${k + 1}`, kind: 'field', pts: f }))
+    o.fields.forEach((f, k) => areas.push({ id: `FIELD_OSM_${k + 1}`, kind: 'field', pts: f, code: o.fieldCodes?.[k] }))
     o.beaches.forEach((b, k) => areas.push({ id: `BEACH_OSM_${k + 1}`, kind: b.dune ? 'dune' : 'beach', pts: b.pts }))
     // mapped bocage hedgerows, laid like the Fields tool's hedges (the image ones join them later)
     if (o.hedges.length) {
@@ -4570,7 +4571,7 @@ function applyRealPlace(r: RealPlace) {
         for (let i = 0; i < h.length; i += 2) if (dry(h[i], h[i + 1])) pts.push([h[i], h[i + 1]])
         if (pts.length < 2) continue
         result.hedges.push(pts)
-        result.shapes.push({ id: `OSM_Hedge_${result.shapes.length}`, kind: 'polyline', closed: false, points: pts.flat().map((v) => Math.round(v * 100) / 100), generator: GENERATORS.hedgeCorylus })
+        result.shapes.push({ id: `OSM_Hedge_${result.shapes.length}`, kind: 'polyline', closed: false, points: pts.flat().map((v) => Math.round(v * 100) / 100), generator: hedgeGen(pts) })
       }
     }
     if (o.buildings.length) { const b = osmBuildings(o.buildings, undefined, roads); settled = b.placed.filter((p) => p.corners.every((_, i) => i % 2 === 1 || dry(p.corners[i], p.corners[i + 1]))); bSkipped = b.skipped + b.placed.length - settled.length; setInfo() 
@@ -6090,14 +6091,21 @@ $<HTMLButtonElement>('satFields').addEventListener('click', () => {
   result ??= { fields: [], hedges: [], shapes: [] }
   result.shapes = result.shapes.filter((s) => !s.id.includes('_Hedge_') && !s.id.includes('_SAT_'))
   result.fields = r.fields
-  result.hedges = []
+  // real hedges (OSM / IGN BD Haie) stay; the image only fills the gaps between them
+  const real = result.shapes.filter((s) => s.id.startsWith('OSM_Hedge_'))
+  const realLines = real.map((s) => { const l: [number, number][] = []; for (let i = 0; i < s.points.length; i += 2) l.push([s.points[i], s.points[i + 1]]); return l })
+  result.shapes = result.shapes.filter((s) => !s.id.includes('_Hedge_') && !s.id.includes('_SAT_')).concat(real)
+  result.hedges = [...realLines]
   result.crops = undefined
   // hedges = the borders of the read parcels (shared borders once, as the Fields zone tool lays them), joined into long splines
   const segs = plotHedges(r.fields, { rnd: () => 0, keep: 1, minLen: 4, ok: (x, z) => !tr || (isLand(tr, x, z) && farmable(tr, x, z)) })
   const px = (g.cols - 1) * g.step / img.width
-  for (const h of joinSegments(dropTwinSegments(segs, px * 4), num('minHedge') || 25)) {
+  const satLines = joinSegments(dropTwinSegments(segs, px * 4), num('minHedge') || 25) as [number, number][][]
+  const fz = fuseHedges([realLines, satLines], { minLen: num('minHedge') || 25 })
+  const gaps = realLines.length ? fz.hedges.slice(fz.perSource[0]) : satLines
+  for (const h of gaps) {
     result.hedges.push(h)
-    result.shapes.push({ id: `${prefix}Hedge_${result.shapes.length}`, kind: 'spline', closed: false, points: h.flatMap((q) => [Math.round(q[0] * 100) / 100, Math.round(q[1] * 100) / 100]), generator: GENERATORS.hedgeCorylus })
+    result.shapes.push({ id: `${prefix}Hedge_${result.shapes.length}`, kind: 'spline', closed: false, points: h.flatMap((q) => [Math.round(q[0] * 100) / 100, Math.round(q[1] * 100) / 100]), generator: hedgeGen(h) })
   }
   autosave()
   logEl.textContent = t('log.satFields', { fields: r.fields.length, hedges: result.hedges.length, ms: Math.round(performance.now() - t0), pct: Math.round(r.hedgeShare * 100) })
@@ -6553,4 +6561,9 @@ function fnv1a(str: string): string {
   let h = 0x811c9dc5
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) }
   return (h >>> 0).toString(16)
+}
+
+/** hedge generator: mostly the classic Corylus line, with Corylus 01 / Sorbus variety and small bushes on short runs (bocage.ts) */
+function hedgeGen(h: [number, number][]): string {
+  return hedgeGeneratorPick(h, { main: GENERATORS.hedgeCorylus, corylus: GENERATORS.hedgeCorylus01, sorbus: GENERATORS.hedgeSorbus, small: GENERATORS.hedgeCorylusSmall })
 }
