@@ -25,7 +25,7 @@ import { FOREST_AVOID, GENERATORS, forestAvoidMissing, withAvoid, type Project, 
 import { openRealWorld, type RealPlace } from './realWorld'
 import { rasterCover, rle, unrle } from './modules/cover'
 import { osmBuildings } from './modules/realBuildings'
-import { churchSquares, townSidewalks } from './modules/townStreets'
+import { churchSquares, gardenWalls, townSidewalks } from './modules/townStreets'
 import { WATER_TYPES, riverWetHalf, PICTURE_RIVER_DEPTH, PICTURE_SWELL_LAKE_DEPTH, carveWater, riverBanks, riverCourse, waterMasks, placeLakes, roadsOutOfWater, splitAtWater, bridges, riverBridges, bridgeRampPatches, patchedAt, nearBridge, traceRivers, waterShapes, inlandWaterMask, type Water, type WaterType } from './modules/water'
 import { refReadOnly, setRefReadOnly, BRIDGE_URL, applyHeightmap, getStatus, getExisting, getTemplates, getCamera, setCamera, pushComments, type WbComment, type WbCamera, getWorld, type Existing, type ExistingObject, type ExistingShape, type WorldExport, prepareSurfaces, sendToWorkbench, writeIngameMap, writeMasks as writeMasksRaw, auditWorld } from './bridge'
 import { computeSurfaces, settlementMask, SURFACE_COLOURS, generateIsland, overfullBlocks, type Island } from './modules/island'
@@ -4503,7 +4503,7 @@ $<HTMLButtonElement>('setSend').addEventListener('click', () =>
   run(t('run.l.set'), async () => {
     if (!settled.length) throw new Error(t('err.setNone'))
     runChecks()
-    return toWb({ version: 0, shapes: [...settlementShapes({ lanes: setLanes, paths: setPaths }), ...townSidewalks(roads, settled), ...churchSquares(settled), ...parcelShapes()], entities: [...settlementEntities(settled, settled.some((q) => q.tpl) ? parcelItems(await loadParcels(), groundAt) : undefined), ...parcelEntities()] })
+    return toWb({ version: 0, shapes: [...settlementShapes({ lanes: setLanes, paths: setPaths }), ...townSidewalks(roads, settled), ...churchSquares(settled), ...gardenWalls(roads, settled), ...parcelShapes()], entities: [...settlementEntities(settled, settled.some((q) => q.tpl) ? parcelItems(await loadParcels(), groundAt) : undefined), ...parcelEntities()] })
   }),
 )
 

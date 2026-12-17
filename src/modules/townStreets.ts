@@ -156,3 +156,31 @@ export function churchSquares(placed: Placed[], margin = 7): ProjectShape[] {
   }
   return out
 }
+
+const STONE_WALL = '{4B79744D3A369B0D}PrefabLibrary/DefaultLibrary/Generators/Walls/Stone/WG_StoneWall_01.et'
+
+/** a walled back garden (low vanilla stone wall, U shape) behind each house that fronts a street;
+ *  left out where it would cross another building or a road */
+export function gardenWalls(roads: Road[], placed: Placed[], depth = 12): ProjectShape[] {
+  const ri = roadIndex(roads)
+  const out: ProjectShape[] = []
+  const r2 = (v: number) => Math.round(v * 100) / 100
+  for (const p of placed) {
+    if (!/^house/.test(p.cat) || p.corners.length !== 8) continue
+    const n = ri.nearest(p.x, p.z, 20)
+    if (!n) continue
+    const a = (p.yaw * Math.PI) / 180, bx = -Math.sin(a) * depth, bz = -Math.cos(a) * depth
+    const [x0, z0, x1, z1] = p.corners // local -Z side: the back of the house
+    const pts = [x0, z0, x0 + bx, z0 + bz, x1 + bx, z1 + bz, x1, z1]
+    let ok = true
+    for (let k = 1; k <= 2 && ok; k++) {
+      const x = pts[k * 2], z = pts[k * 2 + 1]
+      if (ri.onRoad(x, z, 1) || placed.some((o) => o !== p && Math.abs(o.x - x) < 30 && Math.abs(o.z - z) < 30 && inPoly(x, z, o.corners))) ok = false
+      // the middle of each new side too
+      const mx = (pts[k * 2 - 2] + x) / 2, mz = (pts[k * 2 - 1] + z) / 2
+      if (ri.onRoad(mx, mz, 1) || placed.some((o) => o !== p && Math.abs(o.x - mx) < 30 && Math.abs(o.z - mz) < 30 && inPoly(mx, mz, o.corners))) ok = false
+    }
+    if (ok) out.push({ id: `TOWN_GardenWall_${out.length + 1}`, kind: 'polyline', closed: false, points: pts.map(r2), generator: STONE_WALL })
+  }
+  return out
+}
