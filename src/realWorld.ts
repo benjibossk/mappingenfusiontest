@@ -482,7 +482,7 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
         }
       }
       if (wcForests.length && !ck('rwOsm')) {
-        osm = { roads: [], rivers: [], lakes: [], forests: [], fields: [], sites: [], buildings: [] }
+        osm = { roads: [], rivers: [], lakes: [], wetlands: [], hedges: [], forests: [], fields: [], sites: [], buildings: [] }
         osm.forests.push(...wcForests.map((pts) => ({ pts, leaf: 'mixed' as const })))
         adapted = adaptForGame(osm, { ...ADAPT_DEFAULTS, minForest: Math.max(0, num('rwMinForest')) * 10000 })
       }

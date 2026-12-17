@@ -29,9 +29,11 @@ export interface OsmOptions {
 }
 
 export interface OsmResult {
-  roads: { type: RoadType; pts: number[]; width?: number; bridge?: boolean }[] // bridge: OSM bridge, never flattened (tunnels are left out)
+  roads: { type: RoadType; pts: number[]; width?: number; bridge?: boolean; rail?: boolean }[] // bridge: OSM bridge, never flattened (tunnels are left out)
   rivers: { pts: number[]; width: number }[]
   lakes: number[][]
+  wetlands: number[][] // marsh outlines (flooded in 1944)
+  hedges: number[][] // hedgerow polylines, local metres
   forests: { pts: number[]; leaf: 'broad' | 'needle' | 'mixed'; tall?: 'low' | 'mid' | 'high' }[]
   fields: number[][]
   sites: { x: number; z: number; kind: SiteKind; name: string }[]
@@ -166,7 +168,7 @@ export function osmToMap(data: unknown, toLocal: (lon: number, lat: number) => P
   const h = size / 2
   const bbox: [number, number, number, number] = [0, 0, size, size]
   const loc = (g: { lat: number; lon: number }[]): Pt[] => g.map(({ lat, lon }) => { const [x, z] = toLocal(lon, lat); return [x + h, z + h] })
-  const out: OsmResult = { roads: [], rivers: [], lakes: [], forests: [], fields: [], sites: [], buildings: [] }
+  const out: OsmResult = { roads: [], rivers: [], lakes: [], wetlands: [], hedges: [], forests: [], fields: [], sites: [], buildings: [] }
 
   const lines = (pts: Pt[]): Pt[][] => {
     if (pts.length < 2) return []
@@ -213,13 +215,18 @@ export function osmToMap(data: unknown, toLocal: (lon: number, lat: number) => P
     if (rule.layer === 'road') {
       if (!el.geometry || isTunnel(t)) continue // #16: no tunnel in a heightmap terrain
       const w = Math.round(osmWidth(t) * 10) / 10 // width tag, lanes, or class table (ARTE, MIT)
-      group(roadParts, `${osmRoadType(t, p.roadType!)}|${w >= 2 && w < 30 ? w : ''}|${isBridge(t) ? 1 : ''}`, loc(el.geometry))
+      group(roadParts, `${osmRoadType(t, p.roadType!)}|${w >= 2 && w < 30 ? w : ''}|${isBridge(t) ? 1 : ''}|${t.railway ? 1 : ''}`, loc(el.geometry))
     } else if (rule.layer === 'river') {
       if (!el.geometry) continue
       const w = Number.parseFloat(t.width ?? '')
       group(riverParts, String(w > 1 && w < 200 ? w : p.width!), loc(el.geometry))
     } else if (rule.layer === 'lake') {
       for (const r of polys(wayRings())) if (area(r) > p.minArea!) out.lakes.push(ringPts(r, p.tolerance!))
+    } else if (rule.layer === 'wetland') {
+      for (const r of polys(wayRings())) if (area(r) > p.minArea!) out.wetlands.push(ringPts(r, p.tolerance!))
+    } else if (rule.layer === 'hedge') {
+      if (!el.geometry) continue
+      for (const l of lines(loc(el.geometry))) { const s = simplify(l, 1.5); if (s.length >= 2) out.hedges.push(flat(s)) }
     } else if (rule.layer === 'forest') {
       for (const r of polys(wayRings())) if (area(r) >= o.minForest) out.forests.push({ pts: ringPts(r, p.tolerance!), leaf: t.leaf_type === 'broadleaved' ? 'broad' : t.leaf_type === 'needleleaved' ? 'needle' : 'mixed' })
     } else if (rule.layer === 'building') {
@@ -231,10 +238,10 @@ export function osmToMap(data: unknown, toLocal: (lon: number, lat: number) => P
     }
   }
   for (const [k, ls] of roadParts) {
-    const [type, w, br] = k.split('|')
+    const [type, w, br, rl] = k.split('|')
     for (const l of merge(ls)) for (const p of lines(l)) {
       const s = simplify(p, 1.5)
-      if (s.length >= 2) out.roads.push({ type: type as RoadType, pts: flat(s), ...(w ? { width: Number(w) } : {}), ...(br ? { bridge: true } : {}) })
+      if (s.length >= 2) out.roads.push({ type: type as RoadType, pts: flat(s), ...(w ? { width: Number(w) } : {}), ...(br ? { bridge: true } : {}), ...(rl ? { rail: true } : {}) })
     }
   }
   for (const [w, ls] of riverParts) {

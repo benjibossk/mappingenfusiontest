@@ -4554,9 +4554,22 @@ function applyRealPlace(r: RealPlace) {
     }
     for (const x of o.rivers) waters.push({ id: nextWaterId('river'), type: 'river', pts: x.pts, width: x.width, depth: 1.5 })
     for (const x of o.lakes) waters.push({ id: nextWaterId('lake'), type: 'lake', pts: x, width: 0, depth: 2 })
+    // marshes: shallow flooded water, as the Germans left them in June 1944
+    for (const x of o.wetlands) waters.push({ id: nextWaterId('lake'), type: 'lake', pts: x, width: 0, depth: 1 })
     for (const s of o.sites) if (dry(s.x, s.z)) sites.push({ id: nextSiteId(s.kind), x: s.x, z: s.z, kind: s.kind, ...(s.name ? { name: s.name } : {}) })
     o.forests.forEach((f, k) => areas.push({ id: `FOREST_OSM_${k + 1}`, kind: 'forest', leaf: f.leaf, ...(f.tall ? { tall: f.tall } : {}), pts: f.pts }))
     o.fields.forEach((f, k) => areas.push({ id: `FIELD_OSM_${k + 1}`, kind: 'field', pts: f }))
+    // mapped bocage hedgerows, laid like the Fields tool's hedges (the image ones join them later)
+    if (o.hedges.length) {
+      result ??= { fields: [], hedges: [], shapes: [] }
+      for (const h of o.hedges) {
+        const pts: [number, number][] = []
+        for (let i = 0; i < h.length; i += 2) if (dry(h[i], h[i + 1])) pts.push([h[i], h[i + 1]])
+        if (pts.length < 2) continue
+        result.hedges.push(pts)
+        result.shapes.push({ id: `OSM_Hedge_${result.shapes.length}`, kind: 'polyline', closed: false, points: pts.flat().map((v) => Math.round(v * 100) / 100), generator: GENERATORS.hedgeCorylus })
+      }
+    }
     if (o.buildings.length) { const b = osmBuildings(o.buildings); settled = b.placed.filter((p) => p.corners.every((_, i) => i % 2 === 1 || dry(p.corners[i], p.corners[i + 1]))); bSkipped = b.skipped + b.placed.length - settled.length; setInfo() }
     // WW2 Atlantic Wall belt on the north beach (vanilla hedgehogs, wire, trenches, MG nests, bunkers)
     placeWw2Coast()

@@ -10,7 +10,7 @@ import type { SiteKind } from '../modules/network'
 export type OsmElement = 'node' | 'way' | 'relation'
 /** checkbox of the import dialog (OsmOptions key) that switches the rule on */
 export type OsmGroup = 'mainRoads' | 'minorRoads' | 'tracks' | 'paths' | 'water' | 'forests' | 'fields' | 'places' | 'buildings'
-export type OsmLayer = 'road' | 'river' | 'lake' | 'forest' | 'field' | 'building' | 'site'
+export type OsmLayer = 'road' | 'river' | 'lake' | 'wetland' | 'hedge' | 'forest' | 'field' | 'building' | 'site'
 /** tag value: one value, any of a list, or `true` = tag present with any value */
 export type TagMatch = string | string[] | true
 
@@ -42,15 +42,25 @@ export const OSM_RULES: OsmRule[] = [
   road('Tracks', 'tracks', 'dirt', ['track']),
   road('Paths', 'paths', 'trailDirt', ['path', 'footway', 'bridleway']),
   road('Cycleways', 'paths', 'trailGravel', ['cycleway']),
+  // railways: imported as a ballast bed through the road pipeline (1:2 embankment across hollows, level
+  // crossings where roads meet it); the track pieces themselves are placed later on this bed
+  { name: 'Railways', layer: 'road', group: 'mainRoads', elements: ['way'], tags: { railway: ['rail', 'disused', 'abandoned'] }, params: { roadType: 'trailGravel' } },
 
   { name: 'Rivers', layer: 'river', group: 'water', elements: ['way'], tags: { waterway: 'river' }, params: { width: 14 } },
   { name: 'Canals', layer: 'river', group: 'water', elements: ['way'], tags: { waterway: 'canal' }, params: { width: 8 } },
   { name: 'Streams', layer: 'river', group: 'water', elements: ['way'], tags: { waterway: 'stream' }, params: { width: 3 } },
+  // marsh drainage (Merderet / Douve valleys): ditches and drains cut the fields into water-bound parcels
+  { name: 'Ditches', layer: 'river', group: 'water', elements: ['way'], tags: { waterway: ['ditch', 'drain'] }, params: { width: 1.5 } },
   { name: 'Lakes', layer: 'lake', group: 'water', elements: ['way', 'relation'], tags: { natural: 'water' }, not: { water: 'river' }, params: { minArea: 400, tolerance: 3 } },
 
   // minArea of forests comes from the import dialog (OsmOptions.minForest)
   { name: 'Forest (landuse)', layer: 'forest', group: 'forests', elements: ['way', 'relation'], tags: { landuse: 'forest' }, params: { tolerance: 6 } },
   { name: 'Wood (natural)', layer: 'forest', group: 'forests', elements: ['way', 'relation'], tags: { natural: 'wood' }, params: { tolerance: 6 } },
+
+  // marshes: the Merderet / Douve valleys and the meadows behind Utah Beach, flooded by the Germans in 1944
+  { name: 'Wetlands', layer: 'wetland', group: 'water', elements: ['way', 'relation'], tags: { natural: 'wetland' }, params: { minArea: 2000, tolerance: 5 } },
+  // bocage: mapped hedgerows, merged with the ones read from the satellite image
+  { name: 'Hedges', layer: 'hedge', group: 'fields', elements: ['way'], tags: { barrier: 'hedge' } },
 
   { name: 'Buildings', layer: 'building', group: 'buildings', elements: ['way'], tags: { building: true } },
   { name: 'Fields', layer: 'field', group: 'fields', elements: ['way'], tags: { landuse: ['farmland', 'meadow', 'orchard', 'vineyard', 'grass'] }, params: { minArea: 5000, tolerance: 5 } },
