@@ -1831,6 +1831,12 @@ function recompose(final: boolean) {
   }
   // lanes are not carved: last, their ground is graded (pads.ts gradeLanes) over pads, berms and runoff beds
   gradeLanes(island.heights, g, setLanes.map((l) => l.pts), pads, beds?.weight)
+  // causeway: a road bed over low marsh (left open by the wet mask) stays dry at 0.8 m, like the 1944
+  // causeways across the flooded Merderet / Douve; real rivers and lakes keep their bridge gap
+  if (beds) {
+    const inland = inlandWaterMask(g, waters), H = island.heights
+    for (let k = 0; k < H.length; k++) if (beds.weight[k] >= 0.5 && H[k] < 0.8 && H[k] > -1.5 && !inland[k]) H[k] += (0.8 - H[k]) * Math.min(1, beds.weight[k])
+  }
   if (final) {
     island.surfaces = computeSurfaces(g, island.heights, num('tMax'), rivers, rasterCover(g, [...areas.filter((a) => a.kind !== 'forest'), ...forestFloorAreas(sentForests(areas.filter((a) => a.kind === 'forest')))], landCover && landCover.cols === g.cols ? landCover.data : undefined), settled.length ? settlementMask(g, settled.map((q) => q.corners)) : undefined, island.masks, inlandWaterMask(g, waters))
     island.colours = { ...SURFACE_COLOURS, ...island.colours }
@@ -5440,7 +5446,8 @@ function worldCheckInput() {
   }
   const lakes = waters.filter((w) => WATER_TYPES[w.type].closed && w.pts.length >= 6)
   const rivers = waters.filter((w) => !WATER_TYPES[w.type].closed && w.pts.length >= 4).map((w) => ({ l: w.pts, half: w.width / 2 }))
-  const isLake = (x: number, z: number) => sea(x, z) || lakes.some((w) => pointInPoly(w.pts, x, z))
+  // a river bed carved below 0.5 m is not open water: the crossing is a bridge, checked by bridgeStep
+  const isLake = (x: number, z: number) => (sea(x, z) && !nearRiver(x, z)) || lakes.some((w) => pointInPoly(w.pts, x, z))
   const nearRiver = (x: number, z: number) => rivers.some((r) => {
     for (let i = 0; i + 3 < r.l.length; i += 2) {
       const ax = r.l[i], az = r.l[i + 1], dx = r.l[i + 2] - ax, dz = r.l[i + 3] - az, L = dx * dx + dz * dz
@@ -6487,7 +6494,7 @@ btn3d.addEventListener('click', () => void (async () => {
 })())
 // dev-only probe for the Playwright checks: read the world state, move the 2D view
 wireOutside(() => terrain, (m) => { logEl.textContent = m })
-if (import.meta.env.DEV) (window as unknown as { __app: unknown }).__app = { view, draw, toScreen, get zoneCands() { return zoneCands }, get terrain() { return terrain }, get roads() { return roads }, get sites() { return sites }, get areas() { return areas }, get waters() { return waters }, get riparian() { return riparian }, get countryside() { return countryside }, get powerLines() { return powerLines }, get powerStations() { return powerStations }, get worldBridges() { return worldBridges }, get pipeline() { return pipeline }, get result() { return result }, get zones() { return zones }, get settled() { return settled }, get parcels() { return setParcels }, get island() { return island }, get setLanes() { return setLanes }, get preWater() { return preWater }, isLand: (x: number, z: number) => !!terrain && isLand(terrain, x, z), height: (x: number, z: number) => (terrain ? heightAt(terrain, x, z) : 0) }
+if (import.meta.env.DEV) (window as unknown as { __app: unknown }).__app = { view, draw, toScreen, get zoneCands() { return zoneCands }, get terrain() { return terrain }, get roads() { return roads }, get sites() { return sites }, get areas() { return areas }, get waters() { return waters }, get riparian() { return riparian }, get countryside() { return countryside }, get powerLines() { return powerLines }, get powerStations() { return powerStations }, get worldBridges() { return worldBridges }, get pipeline() { return pipeline }, get result() { return result }, get zones() { return zones }, get settled() { return settled }, get parcels() { return setParcels }, get island() { return island }, get setLanes() { return setLanes }, get preWater() { return preWater }, get traceImg() { return traceImg }, setTrace: (img: HTMLCanvasElement) => { traceImg = img; void saveTrace(img); draw() }, isLand: (x: number, z: number) => !!terrain && isLand(terrain, x, z), height: (x: number, z: number) => (terrain ? heightAt(terrain, x, z) : 0) }
 
 /** FNV-1a 32-bit hash, used by the send index */
 function fnv1a(str: string): string {

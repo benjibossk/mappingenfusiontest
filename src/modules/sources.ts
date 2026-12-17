@@ -15,6 +15,7 @@ export const CREDITS = {
   ign: 'IGN Géoplateforme — RGE ALTI® / LiDAR HD, Licence Ouverte Etalab 2.0',
   terrarium: 'Terrain Tiles (Mapzen / Tilezen, AWS Open Data): SRTM, GMTED, ETOPO1, NED and others',
   worldcover: 'ESA WorldCover 10 m 2021 v200, © ESA WorldCover project / Contains modified Copernicus Sentinel data (2021), CC BY 4.0',
+  ignHist: 'IGN Géoplateforme, orthophotographies historiques 1950-1965',
   esri: 'Esri World Imagery — Esri, Maxar, Earthstar Geographics, and the GIS User Community',
 }
 
@@ -184,3 +185,27 @@ const inside = (p: [number, number][], x: number, y: number) => {
   return c
 }
 export const inFrance = (lat: number, lon: number) => inside(FRANCE, lon, lat) || inside(CORSICA, lon, lat)
+
+/** IGN historical orthophotos 1950-1965 (France only, greyscale, pre-remembrement bocage, closest to 1944),
+ * same output as fetchImagery: north up, equal lon / lat steps, about `px` wide */
+export async function fetchIgnHistoric(s: number, w: number, n: number, e: number, px: number): Promise<HTMLCanvasElement> {
+  const lat = (s + n) / 2
+  const W = Math.min(4096, px)
+  const H = Math.max(1, Math.round((W * (n - s)) / ((e - w) * Math.cos((lat * Math.PI) / 180))))
+  const out = document.createElement('canvas')
+  out.width = W; out.height = H
+  const o = out.getContext('2d')!
+  // WMS caps a request at 4096 px a side: fetch in horizontal bands
+  const band = 2048
+  const jobs: Promise<void>[] = []
+  for (let r0 = 0; r0 < H; r0 += band) {
+    const h = Math.min(band, H - r0)
+    const top = n - (r0 / H) * (n - s), bot = n - ((r0 + h) / H) * (n - s)
+    const url = 'https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ORTHOIMAGERY.ORTHOPHOTOS.1950-1965&STYLES=&CRS=EPSG:4326'
+      + `&BBOX=${bot},${w},${top},${e}&WIDTH=${W}&HEIGHT=${h}&FORMAT=image/png`
+    jobs.push(fetch(url).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`IGN 1950-65 ${r.status}`))))
+      .then(createImageBitmap).then((b) => o.drawImage(b, 0, r0)))
+  }
+  await Promise.all(jobs)
+  return out
+}

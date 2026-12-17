@@ -9,7 +9,7 @@ import {
   isGeographic, localToLonLat, sourceToLonLat, lonLatToLocal, readDem, readTiff, toSource,
 } from './modules/dem'
 import { canopyClasses } from './modules/canopy'
-import { CREDITS, coverage, fetchIgn, inFrance, fetchImagery, fetchTerrarium, fetchWorldCover } from './modules/sources'
+import { CREDITS, coverage, fetchIgn, inFrance, fetchImagery, fetchIgnHistoric, fetchTerrarium, fetchWorldCover } from './modules/sources'
 import { WORLDCOVER } from './modules/cover'
 import * as turf from '@turf/turf'
 import { ADAPT_DEFAULTS, adaptForGame } from './modules/adapt'
@@ -95,6 +95,7 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
             ${chk('rwPaths', 'rw.paths', false)}<span title="${L('hint.shape')}">${chk('rwShape', 'rw.shape', false)}</span><span title="${L('hint.adapt')}">${chk('rwAdapt', 'rw.adapt')}</span>
             <span title="${L('hint.wc')}">${chk('rwWc', 'rw.wc')}${chk('rwWcForest', 'rw.wcForest', false)}</span>
             <span title="${L('hint.sat')}">${chk('rwSat', 'rw.sat', false)}</span>
+            <span title="${L('hint.satHist')}">${chk('rwSatHist', 'rw.satHist', false)}</span>
           </div>
           <div class="pc-row">
             <label>${L('rw.minForest')} <input id="rwMinForest" type="number" value="1" min="0" step="0.5"></label>
@@ -518,8 +519,9 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
       if (ck('rwSat') && toLL) {
         await step('rw.satFetching')
         const [s, w, n, e] = areaLonLat(d, ar)
-        trace = areaPicture(await fetchImagery(s, w, n, e, 2048), [s, w, n, e], toLL, ar.size)
-        credits.push(CREDITS.esri)
+        const hist = ck('rwSatHist') && inFrance((s + n) / 2, (w + e) / 2)
+        trace = areaPicture(await (hist ? fetchIgnHistoric : fetchImagery)(s, w, n, e, hist ? 4096 : 2048), [s, w, n, e], toLL, ar.size)
+        credits.push(hist ? CREDITS.ignHist : CREDITS.esri)
       }
       await step('rw.applying')
       onApply({ world, osm, name: d.name, credits, adapted, shape: ck('rwShape'), cover, trace, warn, extras })

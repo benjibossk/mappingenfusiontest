@@ -42,8 +42,8 @@ function Find($root, $name, $type) {
 function Pat($el, $pat) { $el.GetCurrentPattern($pat::Pattern) }
 function MenuInvoke($menu, $item) {
   $mi = Find (WE) $menu 'MenuItem'; if (-not $mi) { throw "menu $menu not found" }; $ec = Pat $mi ([System.Windows.Automation.ExpandCollapsePattern])
-  $ec.Expand(); Start-Sleep -Milliseconds 400
-  $t = Find $mi $item 'MenuItem'
+  $ec.Expand(); $t = $null; for ($i = 0; $i -lt 10 -and -not $t; $i++) { Start-Sleep -Milliseconds 300; $t = Find $mi $item 'MenuItem' }
+  if (-not $t) { $t = Find $mi $item 'MenuItem' }
   # Qt can open the menu as a separate popup window: look there too
   if (-not $t) { foreach ($w in @(Tops)) { $t = Find $w $item 'MenuItem'; if ($t) { break } } }
   if (-not $t) { $ec.Collapse(); throw "menu item $menu > $item not found" }
@@ -92,6 +92,11 @@ if ((Norm $vp.Current.Value) -ne (Norm $Folder)) {
   $btn = $null; foreach ($n in 'Select Folder', 'Choose', 'Sélectionner un dossier', 'OK') { $btn = Find $dlg $n 'Button'; if ($btn) { break } }
   if (-not $btn) { throw 'folder picker: no confirm button (left open)' }
   (Pat $btn ([System.Windows.Automation.InvokePattern])).Invoke(); Start-Sleep -Seconds 1
+  # QFileDialog: the first confirm may only navigate into the folder; confirm again while it stays open
+  for ($i = 0; $i -lt 3 -and (Norm $vp.Current.Value) -ne (Norm $Folder); $i++) {
+    try { if ($dlg.Current.IsOffscreen -eq $null) {} ; (Pat $btn ([System.Windows.Automation.InvokePattern])).Invoke() } catch { break }
+    Start-Sleep -Seconds 1
+  }
   "path field = '$($vp.Current.Value)'"
   if ((Norm $vp.Current.Value) -ne (Norm $Folder)) { throw 'path field did not take the folder' }
 }
