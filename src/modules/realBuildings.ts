@@ -5,6 +5,8 @@
 import { BUILDINGS, type Building } from '../data/buildings'
 import { footprint, type Placed } from './settlements'
 import { polyOverlap } from './validate'
+import type { Road } from './roads'
+import { facePenalty, footprintOnRoad, roadIndex } from './townStreets'
 
 const MAX_COST = 0.9 // sum of |log(size ratio)| on both sides; 0.9 ~ each side within x1.6
 const MAX = 4000
@@ -34,7 +36,14 @@ export function minRect(p: number[]) {
   return best
 }
 
-export function osmBuildings(rings: number[][], pool: Building[] = BUILDINGS.filter((b) => b.cat !== 'block')) {
+// 1944 Normandy: stone / rendered European houses only. Wooden and Soviet variants, modern shops, metal sheds,
+// industry and props read wrong in a Norman village; footprints with no old-style match are skipped.
+const NOT_1944 = /USSR|Wooden|_Wood\.|Modern|Office|Factory|Fuel|Cabin|Silo|Coal|Crane|LightTower|NetFence|Pile|Concrete|Smokestack|Boiler|ShedMetal|Garage|Kiosk|Mountain/
+export const NORMAN_POOL = BUILDINGS.filter((b) => b.cat !== 'block' && !NOT_1944.test(b.prefab))
+
+/** roads: when given, a house turns its front (local +Z) to the nearest street and never stands on one */
+export function osmBuildings(rings: number[][], pool: Building[] = NORMAN_POOL, roads: Road[] = []) {
+  const ri = roads.length ? roadIndex(roads) : null
   const placed: Placed[] = []
   let skipped = 0
   const grid = new Map<string, Placed[]>()
@@ -42,21 +51,22 @@ export function osmBuildings(rings: number[][], pool: Building[] = BUILDINGS.fil
     if (placed.length >= MAX) { skipped++; continue }
     const r = minRect(ring)
     if (r.area < 12 || !Number.isFinite(r.area)) { skipped++; continue }
-    let cands: { b: Building; turn: number; cost: number }[] = []
+    let cands: { b: Building; turn: number; cost: number; fit: number }[] = []
     for (const b of pool) {
       const bw = b.maxX - b.minX, bd = b.maxZ - b.minZ
-      for (const turn of [0, 90]) {
-        const [w, d] = turn ? [r.d, r.w] : [r.w, r.d]
-        cands.push({ b, turn, cost: Math.abs(Math.log(bw / w)) + Math.abs(Math.log(bd / d)) })
+      for (const turn of [0, 90, 180, 270]) {
+        const [w, d] = turn % 180 ? [r.d, r.w] : [r.w, r.d]
+        const fit = Math.abs(Math.log(bw / w)) + Math.abs(Math.log(bd / d))
+        cands.push({ b, turn, fit, cost: fit + (ri ? facePenalty(ri, r.cx, r.cz, r.yaw + turn) : 0) })
       }
     }
     cands.sort((a, b) => a.cost - b.cost)
-    if (!cands.length || cands[0].cost > MAX_COST) { skipped++; continue }
+    if (!cands.length || !cands.some((c) => c.fit <= MAX_COST)) { skipped++; continue }
     // a little variety between equally good prefabs, stable for the same footprint; then the first
     // that does not overlap a building already placed (a prefab is often a little larger than its OSM footprint)
-    const best = cands.filter((c) => c.cost <= cands[0].cost + 0.1)
+    const best = cands.filter((c) => c.cost <= cands[0].cost + 0.1 && c.fit <= MAX_COST)
     const start = Math.abs(Math.round(r.cx * 7 + r.cz * 13)) % best.length
-    const order = [...best.slice(start), ...best.slice(0, start), ...cands.filter((c) => c.cost > cands[0].cost + 0.1 && c.cost <= MAX_COST)]
+    const order = [...best.slice(start), ...best.slice(0, start), ...cands.filter((c) => c.cost > cands[0].cost + 0.1 && c.fit <= MAX_COST)]
     const gx = Math.floor(r.cx / CELL), gz = Math.floor(r.cz / CELL)
     const near: Placed[] = []
     for (let i = gx - 1; i <= gx + 1; i++) for (let j = gz - 1; j <= gz + 1; j++) near.push(...(grid.get(i + ',' + j) ?? []))
@@ -68,6 +78,7 @@ export function osmBuildings(rings: number[][], pool: Building[] = BUILDINGS.fil
       const x = r.cx - (bx * c + bz * s), z = r.cz - (-bx * s + bz * c)
       const corners = footprint(pick.b, x, z, yaw)
       if (near.some((o) => polyOverlap(o.corners, corners))) continue
+      if (ri && footprintOnRoad(ri, corners)) continue
       done = { id: `OSM_BLD_${placed.length + 1}`, site: 'OSM', prefab: pick.b.prefab, cat: pick.b.cat, x, z, yaw: ((yaw % 360) + 360) % 360, corners }
       break
     }
