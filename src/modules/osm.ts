@@ -7,7 +7,7 @@ import * as turf from '@turf/turf'
 import type { Feature, LineString, MultiLineString, MultiPolygon, Polygon } from 'geojson'
 import type { RoadType } from './roads'
 import type { SiteKind } from './network'
-import { isBridge, isTunnel, osmRoadType, osmWidth } from './osmWidth'
+import { isBridge, isTunnel, osmRoadType, osmRoadType1944, osmWidth } from './osmWidth'
 import { classify, isPostWar, overpassStatements } from '../data/osmRules'
 
 export const OVERPASS = 'https://overpass-api.de/api/interpreter'
@@ -219,7 +219,7 @@ export function osmToMap(data: unknown, toLocal: (lon: number, lat: number) => P
     if (rule.layer === 'road') {
       if (!el.geometry || isTunnel(t)) continue // #16: no tunnel in a heightmap terrain
       const w = Math.round(osmWidth(t) * 10) / 10 // width tag, lanes, or class table (ARTE, MIT)
-      group(roadParts, `${osmRoadType(t, p.roadType!)}|${w >= 2 && w < 30 ? w : ''}|${isBridge(t) ? 1 : ''}|${t.railway ? 1 : ''}`, loc(el.geometry))
+      group(roadParts, `${o.era1944 ? osmRoadType1944(t, p.roadType!) : osmRoadType(t, p.roadType!)}|${w >= 2 && w < 30 ? w : ''}|${isBridge(t) ? 1 : ''}|${t.railway ? 1 : ''}`, loc(el.geometry))
     } else if (rule.layer === 'river') {
       if (!el.geometry) continue
       const w = Number.parseFloat(t.width ?? '')

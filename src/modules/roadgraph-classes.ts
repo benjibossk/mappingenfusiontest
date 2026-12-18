@@ -28,7 +28,7 @@ export const ROAD_CLASSES: Record<RoadClass, RoadClassSpec> = {
 const BY_TYPE: Record<RoadType, RoadClass> = {
   asphaltLine: 'main', asphalt: 'secondary', asphalt2: 'secondary', asphalt3: 'secondary', concrete: 'main',
   asphaltNarrow: 'local', concretePanel: 'local', cobble: 'street', cobbleRough: 'street',
-  dirt: 'track', dirt2: 'track', forest: 'track', trailDirt: 'trail', trailGravel: 'trail', trailForest: 'trail',
+  dirt: 'track', dirt2: 'track', forest: 'track', trailDirt: 'trail', trailGravel: 'trail', gravel: 'local', trailForest: 'trail',
   motorway: 'main', concreteLine: 'main', concreteNarrow: 'local', concretePath: 'trail', coal: 'track', trailCoal: 'trail',
 }
 

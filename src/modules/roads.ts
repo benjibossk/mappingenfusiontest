@@ -10,7 +10,7 @@ import type { ProjectEntity, ProjectShape } from '../project'
 import { arcLength, hairpinSpots, profileLine } from './roadgeom'
 import { ROAD_CLASSES, classOf } from './roadgraph-classes'
 
-export type RoadType = 'asphalt' | 'asphaltLine' | 'asphaltNarrow' | 'asphalt2' | 'asphalt3' | 'cobble' | 'cobbleRough' | 'concrete' | 'concretePanel' | 'dirt' | 'dirt2' | 'forest' | 'trailDirt' | 'trailGravel' | 'trailForest' | 'motorway' | 'concreteLine' | 'concreteNarrow' | 'concretePath' | 'coal' | 'trailCoal'
+export type RoadType = 'asphalt' | 'asphaltLine' | 'asphaltNarrow' | 'asphalt2' | 'asphalt3' | 'cobble' | 'cobbleRough' | 'concrete' | 'concretePanel' | 'dirt' | 'dirt2' | 'forest' | 'trailDirt' | 'trailGravel' | 'gravel' | 'trailForest' | 'motorway' | 'concreteLine' | 'concreteNarrow' | 'concretePath' | 'coal' | 'trailCoal'
 
 //! generator: bare paths are resolved to GUIDs by the plugin (docs/GENERATORS.md)
 export const ROAD_TYPES: Record<RoadType, {
@@ -39,6 +39,8 @@ export const ROAD_TYPES: Record<RoadType, {
   forest: { label: t('road.type.forest'), generator: '{0032466D94C588E6}Prefabs/WEGenerators/Roads/Dirt/RG_Road_Forest_01.et', half: 2.25, edge: 4, core: 'Dirt_03', colour: '#6f5a3c' },
   trailDirt: { label: t('road.type.trailDirt'), generator: '{E4FE524AD8080397}Prefabs/WEGenerators/Roads/Dirt/RG_TrailDirt_01.et', half: 0.875, edge: 2.2, core: 'Dirt_01', colour: '#9a7d55' },
   trailGravel: { label: t('road.type.trailGravel'), generator: '{F49A6A9439B063BB}Prefabs/WEGenerators/Roads/Dirt/RG_TrailGravel_01.et', half: 0.875, edge: 2.2, core: 'Dirt_02', colour: '#a39880' },
+  // 1944 gravel road (departementales, vicinaux, Utah causeways): the vanilla gravel trail at road width
+  gravel: { label: t('road.type.gravel'), generator: '{F49A6A9439B063BB}Prefabs/WEGenerators/Roads/Dirt/RG_TrailGravel_01.et', half: 3, edge: 3, core: 'Dirt_02', colour: '#a39880' },
   trailForest: { label: t('road.type.trailForest'), generator: '{BA46C6FF0A547B99}Prefabs/WEGenerators/Roads/Dirt/RG_TrailForest_01.et', half: 0.875, edge: 2.2, core: 'Dirt_03', colour: '#6a5638' },
   // added from the vanilla catalogue (Prefabs/WEGenerators/Roads, docs/ROAD_NETWORK_V2.md §3.1): bare paths, GUID resolved by the plugin
   motorway: { label: t('road.type.motorway'), generator: '{723C2AAE6E9AD131}Prefabs/WEGenerators/Roads/Asphalt/RG_Road_Asphalt_E_01.et', half: 6, edge: 2, shoulder: 5, core: 'Asphalt_01', side: 'Dirt_01', colour: '#2e2e34' },

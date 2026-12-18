@@ -253,7 +253,7 @@ export function airfieldCost(b: Box, w: ClearWorld): number {
 
 // --- clearing --------------------------------------------------------------------------------------------
 
-const THROUGH: Partial<Record<RoadType, true>> = { asphalt: true, asphaltLine: true, asphaltNarrow: true, asphalt2: true, asphalt3: true, cobble: true, cobbleRough: true, concrete: true, concreteLine: true, concreteNarrow: true, dirt: true, dirt2: true, motorway: true }
+const THROUGH: Partial<Record<RoadType, true>> = { asphalt: true, asphaltLine: true, asphaltNarrow: true, asphalt2: true, asphalt3: true, cobble: true, cobbleRough: true, concrete: true, concreteLine: true, concreteNarrow: true, dirt: true, dirt2: true, gravel: true, motorway: true }
 const stripArc = (r: Road): Road => { const { spans: _s, lift: _l, median: _m, ...rest } = r as Road & { lift?: unknown; median?: unknown }; void _s; void _l; void _m; return rest as Road }
 
 /** a polyline cut / rerouted around the box: through runs detoured when `reroute`, other inside runs dropped */

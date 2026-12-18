@@ -73,3 +73,17 @@ export function osmRoadType<T extends string>(t: OsmTags, base: T): T | 'dirt' |
   if (paved && base === 'dirt') return 'asphaltNarrow'
   return base
 }
+
+//! 1944 Normandy surfaces (option era1944), vanilla only: N13 and town streets worn pale asphalt
+//! (RG_Road_Asphalt_E_03, no centre line), departementales / vicinaux / service lanes and the Utah causeways
+//! gravel, bocage tracks and paths bare earth. A cobbled `surface` tag is kept.
+export function osmRoadType1944(t: OsmTags, base: string): string {
+  if (t.railway) return base
+  const h = (t.highway ?? '').replace(/_link$/, '')
+  if (/^(sett|cobblestone|unhewn_cobblestone|paving_stones)/.test((t.surface ?? '').toLowerCase()) && !/^(track|path|footway|bridleway|cycleway)$/.test(h)) return 'cobble'
+  if (/^(motorway|trunk|primary|residential|living_street)$/.test(h)) return 'asphalt3'
+  if (/^(secondary|tertiary|unclassified|service)$/.test(h)) return 'gravel'
+  if (h === 'track') return 'dirt'
+  if (/^(path|footway|bridleway|cycleway)$/.test(h)) return 'trailDirt'
+  return base
+}
