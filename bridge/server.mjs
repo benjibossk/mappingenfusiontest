@@ -43,7 +43,7 @@ const PROFILE_DIR =
 const PROJECT_FILE = join(PROFILE_DIR, "MapGen", "mapgen.json");
 const ADDONS_DIR = process.env.MAPGEN_WB_ADDONS ?? join(PROFILE_DIR, "..", "addons");
 const VANILLA_SURFACES = join(dirname(fileURLToPath(import.meta.url)), "surfaces-vanilla.txt");
-const MAX_BODY = 64 * 1024 * 1024;
+const MAX_BODY = 256 * 1024 * 1024;
 
 // --- Workbench NET API wire format: int32 version, then length-prefixed strings ---
 

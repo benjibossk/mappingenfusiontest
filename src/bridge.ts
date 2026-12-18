@@ -2,7 +2,7 @@ import type { Project } from './project'
 import { t } from './i18n'
 
 // bridge/server.mjs, local only
-export const BRIDGE_URL = 'http://127.0.0.1:5780'
+export const BRIDGE_URL: string = import.meta.env.VITE_MAPGEN_BRIDGE_URL ?? 'http://127.0.0.1:5780'
 
 export interface BridgeStatus {
   bridge: boolean
