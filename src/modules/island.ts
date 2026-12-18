@@ -314,6 +314,9 @@ export function computeSurfaces(grid: Grid, heights: number[], maxHeight: number
     // edge slope (picture 120, x 2350-2400, round 9). A real shore there is gentle; the ramp is steep: plain grass
     // no beach on a steep shore anywhere (cliff coast): rock / grass there, sand where it is gentle
     const fakeCoast = h > 0 ? band(slope, 0.3, 0.5) : 0
+    // 1944 foreshore (relief1944.ts, -1.7..+2.5 m over up to 500 m): the whole tidal flat and upper beach are sand
+    const fore = !wetInl && !covered0(i, h) && h > -2.2 && h < 3 ? band(h, -2.2, -1.6) * (1 - band(h, 2.4, 3)) * (1 - band(toOpen[i], 450, 650)) * (1 - fakeCoast) : 0
+    const foreSand = take(fore)
     const shore0 = take(band(h, -4, -2) * (1 - band(h, 0.5, 1.5)) * (h > -0.5 ? 1 - band(toWater[i], 4, 10) : 1) * (1 - fakeCoast))
     // that strip is mostly sand, a few pebbles (beach sand above the water, sandy bed under it): all shingle, the
     // shallow shelf (-2.5..-0.5 m, 90-100 % Pebbles_02) showed as a line of dark rocks along the whole gentle south
@@ -351,7 +354,7 @@ export function computeSurfaces(grid: Grid, heights: number[], maxHeight: number
     // the dry strip on the water's edge is a sand beach (Dirt_02), BeachGrass_01 (dark olive on the satmap) only behind
     // it: picture 120 round 20 showed a dark green rim and no beach
     const beachSand = beach * (1 - band(h, 1.5, 2.5)) // the low strip of the beach is bare sand
-    weights.Dirt_02.push(edgeSand + bare + villageDirt + wetSand + dryShore + beachSand) // sandy look
+    weights.Dirt_02.push(edgeSand + bare + villageDirt + wetSand + dryShore + beachSand + foreSand) // sandy look
     weights.BeachGrass_01.push(beach - beachSand + sand)
     weights.Grass_03_coastal.push(coastal)
     weights.Rock_01.push(rock)
