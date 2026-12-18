@@ -71,6 +71,38 @@ export async function memInfo(port) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
+ * During a step: sample the Workbench every MG_MEM_SAMPLE_MS (default 2000 ms). Above MG_MEM_KILL_GB (default 16)
+ * private bytes, or under MG_MIN_FREE_KILL_GB (default 4) free commit, the step is aborted: the Workbench is
+ * restarted by MG_WB_RESTART_CMD (the world holds the previous step's save), else killed if it is a Mapgenerator
+ * Workbench. The step then fails and a resend resumes it. stop() returns the peak seen.
+ */
+export function watchStep(port, log = console.log) {
+  const killGB = Number(process.env.MG_MEM_KILL_GB ?? 16), minFree = Number(process.env.MG_MIN_FREE_KILL_GB ?? 4);
+  const every = Number(process.env.MG_MEM_SAMPLE_MS ?? 2000);
+  const st = { peakGB: 0, minFreeGB: Infinity, aborted: "" };
+  let on = true;
+  (async () => {
+    while (on) {
+      const m = await memInfo(port);
+      if (!on) break;
+      if (m.pid) { st.peakGB = Math.max(st.peakGB, m.wbGB); if (m.freeGB) st.minFreeGB = Math.min(st.minFreeGB, m.freeGB); }
+      if (m.pid && (m.wbGB > killGB || (m.freeGB && m.freeGB < minFree))) {
+        st.aborted = `Workbench ${m.wbGB.toFixed(1)} GB, free commit ${m.freeGB.toFixed(1)} GB`;
+        log(`[steps] memory cap during step: ${st.aborted}: abort`);
+        on = false;
+        const cmd = process.env.MG_WB_RESTART_CMD
+          ? ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", process.env.MG_WB_RESTART_CMD, String(m.pid)]
+          : ["-NoProfile", "-Command", `$p=Get-CimInstance Win32_Process -Filter "ProcessId=${m.pid}"; if($p -and $p.Name -like 'ArmaReforgerWorkbench*' -and $p.CommandLine -match 'Mapgenerator'){Stop-Process -Id ${m.pid} -Force; 'killed'} else {'not my Workbench'}`];
+        execFile("powershell.exe", cmd, { windowsHide: true, timeout: 900_000 }, (e, out) => log(`[steps] abort: ${e ? e.message : String(out).trim().slice(-200)}`));
+        break;
+      }
+      await sleep(every);
+    }
+  })();
+  return { stop() { on = false; return st; } };
+}
+
+/**
  * Before a step: wait for the Workbench to answer and for memory room. Above MG_MEM_RESTART_GB (default 9) the
  * Workbench is restarted by MG_WB_RESTART_CMD when set (the world was saved by the previous step), else the gate
  * waits (MG_MEM_WAIT_S, default 3600 s) for someone to restart it. Free commit under MG_MIN_FREE_GB (default 6)

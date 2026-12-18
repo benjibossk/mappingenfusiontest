@@ -122,8 +122,11 @@ const finalRoad = (sh: Project['shapes'][number]) => {
   if (kept !== sent || issues.length) console.info(`[road] ${sh.id}: ${sent} pts in, ${kept} out` + (issues.length ? `, ${issues.length} issue(s) left: ${issues.map((i) => i.kind).join(',')}` : ''))
   return out
 }
-const toWb = async (p: Project) => {
-  // gate: 2D world check before the send; fixable issues are fixed (and counted in the log), the rest listed
+// gate: 2D world check before the send; fixable issues are fixed (and counted in the log), the rest listed.
+// Must run BEFORE the payload is built: fixing after the build made each send differ from the previous one
+// (the first send carried the unfixed state, the next the fixed one: 25818 vs 25821 objects), so the
+// bridge's skip-on-resend never matched
+function preSendFix() {
   if (island) {
     const before = worldChecks(worldCheckInput())
     const fx = before.flatMap((it) => (it.fix ? [it.fix] : []))
@@ -132,6 +135,9 @@ const toWb = async (p: Project) => {
     console.info(`[worldCheck] before send: ${formatCounts(countByKind(before))}; fixed ${fx.length}, left ${formatCounts(countByKind(left))}`)
     if (before.length) runChecks()
   }
+}
+const toWb = async (p: Project, fixed = false) => {
+  if (!fixed) preSendFix()
   const before = p.shapes.reduce((n, sh) => n + sh.points.length, 0), count = p.shapes.length
   p = { ...p, shapes: p.shapes.map(withAvoid).map((sh) => (sh.kind === 'spline' && !sh.lift?.length && !isRoadGenerator(sh.generator) ? { ...sh, points: cleanSpline(sh.points) } : sh)).map((sh) => (sh.kind === 'polyline' && sh.closed && !sh.lift?.length ? { ...sh, points: splitLongLegs(sh.points, 200, true) } : sh)).map(finalRoad).flatMap((sh) => (island ? splitRoadAtCliffs(sh, islandHeightAt) : [sh])).filter((sh) => sh.points.length >= 4 && (!isRoadGenerator(sh.generator) || !roadGeometryIssues(sh).length || (console.warn(`[road] ${sh.id} not sent: geometry issues left`), false))) }
   const lostPts = (before - p.shapes.reduce((n, sh) => n + sh.points.length, 0)) / 2 - (count - p.shapes.length), crumbs = count - p.shapes.length
@@ -4891,6 +4897,7 @@ $<HTMLDivElement>('modsBox').append(modsChecklist())
 $<HTMLButtonElement>('sendAll').addEventListener('click', () =>
   run(t('run.l.all'), async () => {
     if (imgForestGen) await imgForestGen
+    preSendFix()
     const wr: Project = waters.length && island ? waterAndRoads() : { version: 0, shapes: allRoadShapes(), entities: $<HTMLInputElement>('roadFurn').checked ? mySigns() : [] }
     // forests apart (button "Send forests", in batches): the objects go first, the forests later
     const forests = $<HTMLInputElement>('forestLater').checked ? [] : forestShapesOut(areas.filter((a) => a.kind === 'forest'))
@@ -4920,7 +4927,7 @@ $<HTMLButtonElement>('sendAll').addEventListener('click', () =>
     }
     // opt-in: the bridge then adds the base world entities the world lacks (MG_SetupWorld, only when absent)
     const base = $<HTMLInputElement>('wbBase').checked ? { setupWorld: { managers: true, bounds: false, save: false } } : {}
-    const msg = relief + masks + await toWb({ version: 0, shapes, entities, ...base, replaceAll: true, keep: $<HTMLInputElement>('forestLater').checked ? ['FOREST_'] : [] }) + (deps ? '\n' + deps : '')
+    const msg = relief + masks + await toWb({ version: 0, shapes, entities, ...base, replaceAll: true, keep: $<HTMLInputElement>('forestLater').checked ? ['FOREST_'] : [] }, true) + (deps ? '\n' + deps : '')
     sentSigs = stepSigs().slice(0, 6); sentSig = sentSigs.join('|')
     addOp({ kind: 'history', action: 'send', detail: '', step: 'wb', x: view.x, z: view.z })
     refreshSteps()

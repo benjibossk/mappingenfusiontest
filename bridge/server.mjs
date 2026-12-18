@@ -570,7 +570,10 @@ const server = createServer(async (req, res) => {
           Object.assign(steps.current, { k: row, id: `relief:${row}` });
           const mem = await steps.gate(WB_PORT, () => callWorkbenchOnce("MG_Status", {}, 5_000));
           const tp = Date.now();
+          const w = steps.watchStep(WB_PORT);
           result = await callWorkbench("MG_ApplyHeightmap", { file: "$profile:MapGen/heightmap.txt", rowFrom: row, rowCount: rowsPer, save: saveRows }, 900_000).catch((e) => ({ status: "error", message: e.message }));
+          const peak = w.stop();
+          if (peak.aborted) result = { status: "error", message: `aborted by the memory cap (${peak.aborted})` };
           const m = /rows (\d+)-(\d+) of (\d+)/.exec(String(result.message));
           const after = await steps.memInfo(WB_PORT);
           console.log(`[heightmap] ${((Date.now() - t0) / 1000).toFixed(0)} s, WB ${after.wbGB.toFixed(1)} GB: ${String(result.message).slice(0, 140)}`);
@@ -753,8 +756,12 @@ async function applySteps(project, stem, projectFile, partSize, locked, goneFami
       const tp = Date.now();
       idx.steps[st.id] = { hash: st.hash, status: "running", at: new Date().toISOString() };
       steps.saveIndex(dir, stem, idx);
-      const r = await callWorkbench("MG_ApplyProject", { file: `$profile:MapGen/${stem}.json`, part: st.part, save, hide }, 900_000).catch((e) => ({ status: "error", message: e.message }));
+      const w = steps.watchStep(WB_PORT);
+      const r0 = await callWorkbench("MG_ApplyProject", { file: `$profile:MapGen/${stem}.json`, part: st.part, save, hide }, 900_000).catch((e) => ({ status: "error", message: e.message }));
+      const peak = w.stop();
+      const r = peak.aborted ? { status: "error", message: `aborted by the memory cap (${peak.aborted})` } : r0;
       const after = await steps.memInfo(WB_PORT);
+      after.wbGB = Math.max(after.wbGB, peak.peakGB);
       const ms = Date.now() - tp;
       const ok = r.status !== "error" && !/^error/.test(String(r.message));
       idx.steps[st.id] = { hash: st.hash, status: ok ? "done" : "error", count: st.items?.length ?? 0, ms, memGB: +Math.max(mem.wbGB, after.wbGB).toFixed(2), at: new Date().toISOString() };
