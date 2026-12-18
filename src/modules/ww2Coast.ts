@@ -19,6 +19,29 @@ export const WW2_COAST_PREFABS = {
   sandbagWire: '{5519B339E041781E}Prefabs/Compositions/Misc/SubCompositions/Fortifications/Sandbag_Wall_BarbedWire_US_01.et',
   seawall: '{CB2D3046A8023287}Prefabs/WEGenerators/Walls/Concrete/WG_ConcreteWall_USSR_03.et',
   bunker: '{6214C73708EA0E2D}Prefabs/Structures/Military/Fortifications/Bunker_SPS/Bunker_SPS.et',
+  // war-zone dressing (vanilla): tilted logs = Rommel stakes / log ramps, wire, shell marks, wrecks, exit blocks
+  stakes: [
+    '{270E41754E399C97}PrefabLibrary/DefaultLibrary/Props/Forest/WoodLog_01_A.et',
+    '{4B5A7595F2FD13B9}PrefabLibrary/DefaultLibrary/Props/Forest/WoodLog_01_B.et',
+    '{AEC6396CFE1884D2}PrefabLibrary/DefaultLibrary/Props/Forest/WoodLog_01_C.et',
+    '{93F21C548B740DE5}PrefabLibrary/DefaultLibrary/Props/Forest/WoodLog_01_D.et',
+  ],
+  wireStake: '{B969F8CD82FE7C1F}Prefabs/Structures/Walls/BarbedWire/BarbedTape_01/BarbedTape_01_Stake.et',
+  wireTriple: '{EC478E1FDB403908}Prefabs/Structures/Walls/BarbedWire/BarbedTape_01/BarbedTape_01_Triple_noStake.et',
+  craters: [
+    '{86571585DB88CB6A}Prefabs/Decals/Logistics/Explosion/Decal_Logistics_Explosion_01_large.et',
+    '{703C9A0E83C56979}Prefabs/Decals/Logistics/Explosion/Decal_Logistics_Explosion_01_medium.et',
+    '{DB80F6B92D6411B6}Prefabs/Decals/Logistics/Explosion/Decal_Logistics_Explosion_01_small.et',
+  ],
+  wrecks: [
+    '{4923E218F59644B9}Prefabs/Props/Wrecks/BoatWreck_01/BoatWreck_01.et',
+    '{724FECB00EA5B033}PrefabLibrary/CainLibrary/Props/Naval/ShipWreckWooden_01_sunk.et',
+  ],
+  barricades: [
+    '{3BAF6AA8C20D924E}Prefabs/Compositions/Misc/SubCompositions/Fortifications/Barricade_Logs_01.et',
+    '{57FB5E487EC91D64}Prefabs/Compositions/Misc/SubCompositions/Fortifications/Barricade_Logs_02.et',
+    '{B26712B1722C8A09}Prefabs/Compositions/Misc/SubCompositions/Fortifications/Barricade_Logs_03.et',
+  ],
 } as const
 
 export interface CoastOptions {
@@ -56,10 +79,11 @@ export function makeWw2Coast(ground: (x: number, z: number) => number, o: CoastO
   const P = WW2_COAST_PREFABS
   const out: ProjectEntity[] = []
   let n = 0
-  const put = (prefab: string, x: number, z: number, yaw: number) => {
+  const put = (prefab: string, x: number, z: number, yaw: number, extra?: Partial<ProjectEntity>) => {
     if (x < o.min + 20 || x > o.max - 20 || z < o.min + 20 || z > o.max - 20) return
-    out.push({ id: `WW2C_${++n}`, prefab, x: r2(x), z: r2(z), yaw: r2(yaw) })
+    out.push({ id: `WW2C_${++n}`, prefab, x: r2(x), z: r2(z), yaw: r2(yaw), ...extra })
   }
+  const pick = <T,>(a: readonly T[]) => a[Math.floor(rand() * a.length) % a.length]
   const x0 = Math.max(o.fromX ?? o.min, o.min + 40), x1 = Math.min(o.toX ?? o.max, o.max - 40)
 
   // shoreline sampled every 6 m (one trench segment), lightly smoothed
@@ -73,14 +97,44 @@ export function makeWw2Coast(ground: (x: number, z: number) => number, o: CoastO
   })
 
   // 1. hedgehogs: 3 staggered rows on the foreshore, 40-110 m seaward of the high-water line, 9-14 m apart
-  for (let i = 0; i < xs.length; i += 2) {
+  for (let i = 0; i < xs.length; i++) {
     const z = sm[i]
     if (z == null) continue
-    for (const off of [45, 75, 105]) {
-      if (rand() < 0.25) continue // gaps, as on the photos
+    for (const off of [35, 55, 75, 95, 115]) {
+      if (rand() < 0.35) continue // gaps, as on the photos
       const hx = xs[i] + (rand() - 0.5) * 6, hz = z + off + (rand() - 0.5) * 6
       if (ground(hx, hz) > 0.5 || ground(hx, hz) < -3) continue // only on the drying foreshore
       put(rand() < 0.8 ? P.hedgehog : P.hedgehog2, hx, hz, rand() * 360)
+    }
+  }
+
+  // 1b. Rommel stakes: tilted logs leaning seaward (some with a mine on top in 1944), 2 rows between hedgehogs,
+  //     plus log ramps (two logs propped at 30 deg) — sampled on the drying foreshore only
+  for (let i = 0; i < xs.length; i++) {
+    const z = sm[i]
+    if (z == null) continue
+    for (const off of [25, 65, 105]) {
+      if (rand() < 0.45) continue
+      const sx = xs[i] + (rand() - 0.5) * 5, sz = z + off + (rand() - 0.5) * 5
+      if (ground(sx, sz) > 0.5 || ground(sx, sz) < -3) continue
+      const ramp = rand() < 0.2
+      put(pick(P.stakes), sx, sz, (rand() - 0.5) * 30, { pitch: ramp ? -30 : -(50 + rand() * 25), roll: (rand() - 0.5) * 10 })
+    }
+  }
+
+  // 1c. shell marks on the beach and the dunes, and a few wrecked boats stranded on the foreshore
+  for (let i = 0; i < xs.length; i++) {
+    const z = sm[i]
+    if (z == null) continue
+    const k = 1 + Math.floor(rand() * 3)
+    for (let c = 0; c < k; c++) {
+      const cx = xs[i] + (rand() - 0.5) * 6, cz = z + 30 - rand() * 160
+      if (ground(cx, cz) < -0.5) continue
+      put(pick(P.craters), cx, cz, rand() * 360)
+    }
+    if (rand() < 0.012) {
+      const wz = z + 20 + rand() * 60
+      if (ground(xs[i], wz) < 0.5 && ground(xs[i], wz) > -3) put(pick(P.wrecks), xs[i], wz, rand() * 360, { roll: (rand() - 0.5) * 20 })
     }
   }
 
@@ -91,6 +145,11 @@ export function makeWw2Coast(ground: (x: number, z: number) => number, o: CoastO
     const yaw = yawOf(6, b - a) // along the shore
     put(i % 3 === 0 ? P.coil2 : P.coil, xs[i] + 3, (a + b) / 2 - 4, yaw)
     if (i % 25 === 0) put(P.knifeRest, xs[i], a - 8, yaw)
+    // second belt: triple concertina at the dune foot, every other segment, plus stakes
+    if (i % 2 === 0) put(P.wireTriple, xs[i] + 3, (a + b) / 2 - 18, yaw)
+    if (i % 4 === 0) put(P.wireStake, xs[i], a - 18, yaw)
+    // beach exits: log barricades blocking the gaps between strongpoints
+    if (i % 60 === 30) put(pick(P.barricades), xs[i], a - 30, yaw)
   }
 
   // 2b. concrete seawall at the top of the beach (Utah 1944: a low wall along the +2.5 m line), runs split at gaps
