@@ -1846,6 +1846,29 @@ function recompose(final: boolean) {
   if (beds) {
     const inland = inlandWaterMask(g, waters), H = island.heights
     for (let k = 0; k < H.length; k++) if (beds.weight[k] >= 0.5 && H[k] < 0.8 && H[k] > -1.5 && !inland[k]) H[k] += (0.8 - H[k]) * Math.min(1, beds.weight[k])
+    // inland marshes (OSM wetland, often 3-5 m above the sea): the road stays 0.9 m over the LOCAL marsh floor
+    const wet = areas.filter((a) => a.id.startsWith('MARSH_OSM_'))
+    const mm = wet.length ? rasterCover(g, wet.map((a) => ({ kind: 'field' as const, code: 13, pts: a.pts }))) : undefined
+    if (mm) {
+      const R = Math.max(2, Math.round(24 / g.step)), lift = new Float32Array(H.length)
+      for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) {
+        const k = r * g.cols + c
+        if (beds.weight[k] < 0.3 || inland[k]) continue
+        let floor = Infinity, near = false
+        for (let dr = -R; dr <= R; dr++) for (let dc = -R; dc <= R; dc++) {
+          const rr = r + dr, cc = c + dc
+          if (rr < 0 || cc < 0 || rr >= g.rows || cc >= g.cols) continue
+          const j = rr * g.cols + cc
+          if (mm[j] !== 13 || beds.weight[j] > 0) continue
+          near = true
+          if (H[j] < floor) floor = H[j]
+        }
+        if (!near) continue
+        const top = floor + 0.9
+        if (H[k] < top) lift[k] = (top - H[k]) * Math.min(1, beds.weight[k] * 1.5)
+      }
+      for (let k = 0; k < H.length; k++) H[k] += lift[k]
+    }
   }
   if (final) {
     island.surfaces = computeSurfaces(g, island.heights, num('tMax'), rivers, rasterCover(g, [...areas.filter((a) => a.kind !== 'forest'), ...forestFloorAreas(sentForests(areas.filter((a) => a.kind === 'forest')))], landCover && landCover.cols === g.cols ? landCover.data : undefined), settled.length ? settlementMask(g, settled.map((q) => q.corners)) : undefined, island.masks, inlandWaterMask(g, waters))
