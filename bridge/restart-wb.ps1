@@ -8,7 +8,12 @@ $exe = $p.ExecutablePath; $cmd = $p.CommandLine
 $argsLine = if ($cmd.StartsWith('"')) { $cmd.Substring($cmd.IndexOf('"', 1) + 1) } else { $cmd.Substring($cmd.IndexOf(' ') + 1) }
 Stop-Process -Id $WbPid -Force
 while (Get-Process -Id $WbPid -ErrorAction SilentlyContinue) { Start-Sleep 2 }
-$n = Start-Process -FilePath $exe -ArgumentList $argsLine -WorkingDirectory (Split-Path $exe) -PassThru
+# The Workbench resolves './addons' (base game data, addon 58D0FB3206B6F859) against its working directory:
+# it must start in the game folder, not its own, or it stops on a "Missing Addon" popup.
+$cwd = $env:MG_WB_CWD
+if (-not $cwd) { $cwd = Join-Path (Split-Path (Split-Path (Split-Path $exe))) "Arma Reforger" }
+if (-not (Test-Path (Join-Path $cwd "addons"))) { Write-Output "no addons folder in $cwd (set MG_WB_CWD to the game folder)"; exit 3 }
+$n = Start-Process -FilePath $exe -ArgumentList $argsLine -WorkingDirectory $cwd -PassThru
 Write-Output "relaunched $($n.Id)"
 $t = (Get-Date).AddMinutes(15)
 while ((Get-Date) -lt $t) { if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) { Start-Sleep 20; exit 0 }; Start-Sleep 5 }
