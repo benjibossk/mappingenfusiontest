@@ -1,4 +1,4 @@
-# Import terrain surface masks into the open World Editor world via UI Automation (no mouse, no keys
+﻿# Import terrain surface masks into the open World Editor world via UI Automation (no mouse, no keys
 # except Ctrl+S fallback). Steps: Tools > Terrain Tool, Window > Current Tool, Paint tab, set the
 # "Import/export masks from/to" path field (ValuePattern), Invoke Import, dismiss info dialogs, save.
 #
@@ -22,9 +22,24 @@ param(
   [int]$QuietSec = 120,
   [int]$QuietMaxSec = 900,
   [int]$SaveDelaySec = 180,
-  [switch]$Probe
+  [switch]$Probe,
+  # world (.ent stem) the masks go into; its terrain folder = the masks folder name (MG_Utah4k uses MG_Test's)
+  [string]$World = 'MG_Utah4k',
+  [string]$Addon = 'Mapgenerator',
+  # only write the remembered masks folder into the Workbench settings (registry) and exit: run it while
+  # Workbench is CLOSED (it rewrites its settings on exit), then launch, then run this script normally
+  [switch]$SeedOnly
 )
 $ErrorActionPreference = 'Stop'
+# The Paint page's "Import/export masks from/to" field is a per-world, per-terrain QSettings value:
+# HKCU\Software\Bohemia Interactive\Arma Reforger Workbench\World Editor\Worlds\$<addon>:Worlds/<world>.ent\Terrains\<terrain>\SurfaceMasksDir
+# Writing it avoids the Qt folder picker (its path box ignores UIA SetValue; seen 2026-12-18). reg.exe because
+# the key name holds a '/', which PowerShell's registry provider reads as a path separator.
+$terrainName = Split-Path $Folder -Leaf
+$regKey = "HKCU\Software\Bohemia Interactive\Arma Reforger Workbench\World Editor\Worlds\`$${Addon}:Worlds/$World.ent\Terrains\$terrainName"
+& reg.exe add $regKey /v SurfaceMasksDir /t REG_SZ /d ($Folder.Replace([char]92, [char]47)) /f | Out-Null
+"settings: SurfaceMasksDir of $World/$terrainName = $Folder"
+if ($SeedOnly) { exit 0 }
 # the save below goes through wb-save.mjs: aim it at the Mapgenerator Workbench port (5777), never the 5775 default of other projects
 if (-not $env:MAPGEN_WB_PORT) { $env:MAPGEN_WB_PORT = '5777' }
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
@@ -79,7 +94,8 @@ $vp = Pat $edit ([System.Windows.Automation.ValuePattern])
 function Norm($x) { ($x.Replace([char]92, [char]47)).TrimEnd([char]47).ToLowerInvariant() }
 "path field = '$($vp.Current.Value)'"
 if ((Norm $vp.Current.Value) -ne (Norm $Folder)) {
-  # The field is read-only for UIA: go through the '...' folder picker.
+  # The field is read-only for UIA and the settings value is read when the world opens: the folder picker is
+  # the fallback (fragile). Preferred: -SeedOnly with Workbench closed, then launch and rerun.
   $pre = @(Dialogs | ForEach-Object { $_.Current.NativeWindowHandle })
   (Pat (Find $frame '...' 'Button') ([System.Windows.Automation.InvokePattern])).Invoke()
   $dlg = $null; for ($i = 0; $i -lt 20 -and -not $dlg; $i++) { Start-Sleep -Milliseconds 500; $dlg = Dialogs | Where-Object { $pre -notcontains $_.Current.NativeWindowHandle } | Select-Object -First 1 }

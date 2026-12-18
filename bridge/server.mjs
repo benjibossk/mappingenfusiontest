@@ -36,6 +36,19 @@ import { handleAtelier } from "./atelier.mjs";
 import { handleOutside } from "./outside.mjs";
 import * as steps from "./steps.mjs";
 
+// <addon>/<world dir>/<T>/<T>.terr where T = name of the GenericTerrainEntity in <world>_Layers/default.layer
+// (the folder follows the terrain entity, so a world can reuse another world's terrain); world name if none.
+function terrainFile(addon, world) {
+  const base = join(ADDONS_DIR, addon, world);
+  let name = basename(world);
+  try {
+    const m = /GenericTerrainEntity\s+"?([\w.-]+)"?/.exec(readFileSync(base + "_Layers/default.layer", "utf-8"));
+    if (m) name = m[1];
+  } catch {}
+  return join(dirname(base), name, name + ".terr");
+}
+
+
 const PORT = Number(process.env.MAPGEN_BRIDGE_PORT ?? 5780);
 const WB_HOST = process.env.MAPGEN_WB_HOST ?? "127.0.0.1";
 const WB_PORT = Number(process.env.MAPGEN_WB_PORT ?? 5775);
@@ -267,7 +280,7 @@ const server = createServer(async (req, res) => {
       const wb = await callWorkbench("MG_ListMaterials", {});
       const q = new URL(req.url, "http://x").searchParams;
       let terr = null;
-      if (q.get("addon") && q.get("world")) terr = join(ADDONS_DIR, q.get("addon"), q.get("world"), basename(q.get("world")) + ".terr");
+      if (q.get("addon") && q.get("world")) terr = terrainFile(q.get("addon"), q.get("world"));
       else if (wb?.world) terr = worldFile(wb.world, ".terr");
       if (!terr || terr.includes("..") || !existsSync(terr)) return send(res, 404, { error: "terrain .terr not found", workbench: wb });
       return send(res, 200, { terr, declared: listTerrainMaterials(terr), coverage: null, coverageNote: wb?.note ?? "painted coverage not exposed by the script API", workbench: wb });
@@ -514,7 +527,7 @@ const server = createServer(async (req, res) => {
       // names only, no "..": the bridge must not write outside the addons folder
       if (!/^[\w .-]+$/.test(addon ?? "") || !/^[\w/ .-]+$/.test(world ?? "") || world.includes(".."))
         return send(res, 400, { error: "addon / world invalid" });
-      const terr = join(ADDONS_DIR, addon, world, basename(world) + ".terr");
+      const terr = terrainFile(addon, world);
       const surfaces = readFileSync(VANILLA_SURFACES, "utf-8").split(String.fromCharCode(10)).map((l) => l.trim()).filter(Boolean);
       return send(res, 200, { terr, ...prepareTerrain(terr, surfaces) });
     }
@@ -524,8 +537,10 @@ const server = createServer(async (req, res) => {
       if (!/^[\w .-]+$/.test(addon ?? "") || !/^[\w/ .-]+$/.test(world ?? "") || world.includes(".."))
         return send(res, 400, { error: "addon / world invalid" });
       if (!(terrainSize > 0) || !Array.isArray(surfaces)) return send(res, 400, { error: "terrainSize / surfaces missing" });
-      const side = maskSide(join(ADDONS_DIR, addon, world, basename(world) + ".terr"));
-      const dir = join(PROFILE_DIR, "MapGen", "masks", basename(world));
+      // the terrain folder is named after the world's GenericTerrainEntity, not the world (MG_Utah4k uses MG_Test)
+      const terr = terrainFile(addon, world);
+      const side = maskSide(terr);
+      const dir = join(PROFILE_DIR, "MapGen", "masks", basename(terr, ".terr"));
       const result = writeMasks(dir, side, terrainSize, surfaces, roads, colours, { fileNames, readme });
       if (colours) result.satellite = writeSatellite(join(dir, "..", basename(world) + "_satellite.png"), 4096, terrainSize, surfaces, colours, undefined, roads,
         { relief, seed, biome });
