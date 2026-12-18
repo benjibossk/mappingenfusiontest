@@ -184,7 +184,7 @@ import { settleVillages, type VillageParcel, type VillageVariant } from './modul
 import { addParcels, allParcels, parcelCorners, parcelsByCategory, pickParcel, savedToComposition, suggestParcelSpots, yawToRoad, type ParcelCategory, type SavedParcel } from './library/parcelLib'
 import { applyZones, makeAirfield, makeIndustrial, makeLibraryParcel, makeMilitary, nextZoneId, zoneBlocked, zoneDisc, type ZoneItem, type ZoneKind } from './modules/zones'
 import { rpPlacesOf } from './modules/rpPlaces'
-import { makeWw2Coast } from './modules/ww2Coast'
+import { makeWw2CoastAnySide } from './modules/ww2Coast'
 import { suggestIndustrialSites, INDUSTRIAL_TYPES, pointInPoly, type IndustrialType } from './modules/industrial'
 import { suggestMilitary, type MilitaryKind } from './modules/military'
 import { suggestAirfield, parseAirfieldSub, generateAirfield, flattenAirfield, airfieldGroundMasks, type AirfieldKind, type AirfieldSize } from './modules/airfield'
@@ -6023,9 +6023,10 @@ $<HTMLButtonElement>('milSuggest').addEventListener('click', () => {
 function placeWw2Coast(): number {
   if (!island) return 0
   const g = island.grid, max = g.minX + (g.cols - 1) * g.step
-  const ents = makeWw2Coast(groundAt, { min: g.minX, max, seed: 1944 })
+  const shapes: ProjectShape[] = []
+  const ents = makeWw2CoastAnySide(groundAt, { min: g.minX, max, seed: 1944, shapes })
   zones = zones.filter((zn) => zn.id !== 'WW2C')
-  if (ents.length) zones.push({ id: 'WW2C', kind: 'military', sub: 'ww2coast', x: 0, z: 0, yaw: 0, seed: 1944, boxes: [], shapes: [], entities: ents, flat: [], plat: [], roads: [], warnings: [] })
+  if (ents.length || shapes.length) zones.push({ id: 'WW2C', kind: 'military', sub: 'ww2coast', x: 0, z: 0, yaw: 0, seed: 1944, boxes: [], shapes, entities: ents, flat: [], plat: [], roads: [], warnings: [] })
   return ents.length
 }
 $<HTMLButtonElement>('tWw2').addEventListener('click', () => {

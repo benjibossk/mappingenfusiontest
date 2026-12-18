@@ -4,7 +4,7 @@
 // a zig-zag trench line behind the dunes with MG sandbag nests and a bunker every strongpoint (~1 km apart).
 // Input: a ground height function (sea < 0); output: ProjectEntity placements. No terrain change.
 
-import type { ProjectEntity } from '../project'
+import type { ProjectEntity, ProjectShape } from '../project'
 import { rng } from './gen-common'
 
 export const WW2_COAST_PREFABS = {
@@ -17,6 +17,7 @@ export const WW2_COAST_PREFABS = {
   trenchEnd: '{349214338129EA51}Prefabs/Structures/Military/Fortifications/Trenches/TrenchOld_01/TrenchOld_01_6m_wood_end.et',
   mgNest: '{8B547947F5804285}Prefabs/Compositions/Misc/SubCompositions/Fortifications/Sandbag_MG_US_01.et',
   sandbagWire: '{5519B339E041781E}Prefabs/Compositions/Misc/SubCompositions/Fortifications/Sandbag_Wall_BarbedWire_US_01.et',
+  seawall: '{CB2D3046A8023287}Prefabs/WEGenerators/Walls/Concrete/WG_ConcreteWall_USSR_03.et',
   bunker: '{6214C73708EA0E2D}Prefabs/Structures/Military/Fortifications/Bunker_SPS/Bunker_SPS.et',
 } as const
 
@@ -30,6 +31,8 @@ export interface CoastOptions {
   toX?: number
   /** spacing between strongpoints along the coast, m */
   strongpointEvery?: number
+  /** receives the concrete seawall polylines along the top of the beach (local frame of this call) */
+  shapes?: ProjectShape[]
 }
 
 const yawOf = (dx: number, dz: number) => ((Math.atan2(dx, dz) * 180) / Math.PI + 360) % 360
@@ -90,6 +93,21 @@ export function makeWw2Coast(ground: (x: number, z: number) => number, o: CoastO
     if (i % 25 === 0) put(P.knifeRest, xs[i], a - 8, yaw)
   }
 
+  // 2b. concrete seawall at the top of the beach (Utah 1944: a low wall along the +2.5 m line), runs split at gaps
+  if (o.shapes) {
+    let wall: number[] = []
+    const cut = () => { if (wall.length >= 8) o.shapes!.push({ id: `WW2C_Seawall_${o.shapes!.length + 1}`, kind: 'polyline', closed: false, points: wall, generator: P.seawall }); wall = [] }
+    for (let i = 0; i < xs.length; i++) {
+      const z = sm[i]
+      if (z == null) { cut(); continue }
+      const wz = southTo(ground, xs[i], z, 2.2, 220)
+      const lz = wall.length ? wall[wall.length - 1] : wz
+      if (wz <= z - 219 || Math.abs(wz - lz) > 12 || xs[i] < o.min + 30 || xs[i] > o.max - 30) { cut(); continue }
+      wall.push(r2(xs[i]), r2(wz))
+    }
+    cut()
+  }
+
   // 3. trench line behind the dunes: follow the back of the dune belt, 6 m segments chained end to end
   const back = xs.map((x, i) => (sm[i] == null ? null : southTo(ground, x, sm[i]!, 3, 160) - 15))
   let run: { x: number; z: number }[] = []
@@ -130,4 +148,27 @@ export function makeWw2Coast(ground: (x: number, z: number) => number, o: CoastO
     put(P.sandbagWire, x, (z + bz) / 2, 90)
   }
   return out
+}
+
+/** the same belt on whichever map edge faces the sea (Utah faces east): the north-coast builder runs in a frame
+ *  rotated about the map centre, positions and yaws are turned back. `shapes` receives the seawall polylines. */
+export function makeWw2CoastAnySide(ground: (x: number, z: number) => number, o: CoastOptions): ProjectEntity[] {
+  const C = (o.min + o.max) / 2, n = 24
+  // sea fraction along each edge, 10 m inside: north (+z), east (+x), south (-z), west (-x)
+  const edge = (rot: number) => { let w = 0; for (let k = 0; k < n; k++) { const u = o.min + ((k + 0.5) / n) * (o.max - o.min); const [x, z] = turn(u, o.max - 10, rot); if (ground(x, z) < 0) w++ } return w }
+  const turn = (lx: number, lz: number, rot: number): [number, number] => {
+    const a = (rot * Math.PI) / 180, dx = lx - C, dz = lz - C
+    return [C + dx * Math.cos(a) + dz * Math.sin(a), C - dx * Math.sin(a) + dz * Math.cos(a)]
+  }
+  let rot = 0, best = -1
+  for (const r of [0, 90, 180, 270]) { const w = edge(r); if (w > best) { best = w; rot = r } }
+  if (best <= 0) return []
+  const local: ProjectShape[] = []
+  const ents = makeWw2Coast((x, z) => ground(...turn(x, z, rot)), { ...o, shapes: o.shapes ? local : undefined })
+  for (const sh of local) {
+    const pts: number[] = []
+    for (let k = 0; k + 1 < sh.points.length; k += 2) { const [x, z] = turn(sh.points[k], sh.points[k + 1], rot); pts.push(r2(x), r2(z)) }
+    o.shapes!.push({ ...sh, points: pts })
+  }
+  return ents.map((e) => { const [x, z] = turn(e.x, e.z, rot); return { ...e, x: r2(x), z: r2(z), yaw: r2((((e.yaw ?? 0) + rot) % 360 + 360) % 360) } })
 }
