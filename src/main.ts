@@ -2622,6 +2622,7 @@ $<HTMLButtonElement>('tGen').addEventListener('click', () => {
     sink = undefined
     sculpt = new Sculpt(island.grid.cols, island.grid.step, num('tMax'), num('tSeed'), island.heights, 32, p.relief !== 'classic')
     island.grid.edgeSeed = num('tSeed')
+    delete island.grid.noEdge
     rivers = undefined
     view.x = view.z = size / 2
     view.mpp = size / map.width
@@ -2650,9 +2651,11 @@ function useWorld(w: WorldExport, raw = false) {
     sculpt = new Sculpt(cols, step, top, num('tSeed'), island.heights, 32, true)
     sculpt.noEdge = true
     island.grid.edgeSeed = undefined
+    island.grid.noEdge = true
   } else {
     sculpt = new Sculpt(cols, step, top, num('tSeed'), island.heights)
     island.grid.edgeSeed = num('tSeed')
+    delete island.grid.noEdge
   }
   rivers = undefined
   // the imported world replaces the previous project: nothing drawn on the old island is kept

@@ -27,6 +27,8 @@ export interface Grid {
   rows: number
   /** seed of the natural map-edge ramp (edgeBand.ts applyEdgeRamp); unset = picture map / legacy 6 % band */
   edgeSeed?: number
+  /** real place kept as it is (no sea ramp at the edges): no edge sand band either */
+  noEdge?: boolean
 }
 
 export interface SurfaceGrid extends Grid {
@@ -300,7 +302,7 @@ export function computeSurfaces(grid: Grid, heights: number[], maxHeight: number
     // straight grey Rock_01 band ran along the whole edge slope (picture 120, x 2350-2400). Coastal grass there
     // edgeBand.ts made that edge a natural shore: rock where it is steep, like any coast (Arland cliffs)
     // the edge ramp is generated, not a real coast: no cliff there, sand above water (SeaBed below, via deep)
-    const inEdge = edgeShare ? edgeShare[i] : 1 - band(Math.min(c, r, cols - 1 - c, rows - 1 - r) / Math.max(1, 0.06 * (cols - 1)), 0.85, 1.05)
+    const inEdge = grid.noEdge ? 0 : edgeShare ? edgeShare[i] : 1 - band(Math.min(c, r, cols - 1 - c, rows - 1 - r) / Math.max(1, 0.06 * (cols - 1)), 0.85, 1.05)
     const edgeRamp = 1 - inEdge
     const cliff = Math.min(1, rm.rock[i] + rm.scree[i]) * (h > -2 ? 1 : 0) * (1 - bed) * edgeRamp
     let scree = Math.min(cliff, rm.scree[i] * (1 - bed))
