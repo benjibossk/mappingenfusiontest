@@ -272,12 +272,14 @@ class MG_ApplyHeightmapRequest : JsonApiStruct
 	string file;
 	int rowFrom;	//!< first terrain tile row to write
 	int rowCount;	//!< rows to write, 0 = all (one long call)
+	bool save;	//!< save the world after these rows (bridge step index: each step saved)
 
 	void MG_ApplyHeightmapRequest()
 	{
 		RegV("file");
 		RegV("rowFrom");
 		RegV("rowCount");
+		RegV("save");
 	}
 }
 
@@ -319,6 +321,12 @@ class MG_ApplyHeightmap : NetApiHandler
 		resp.status = "ok";
 		if (resp.message.StartsWith("error:"))
 			resp.status = "error";
+		else if (req.save)
+		{
+			WorldEditor we = Workbench.GetModule(WorldEditor);
+			if (we)
+				resp.message += " saved: " + we.Save().ToString();
+		}
 		Print("[MapGen] (bridge) heightmap: " + resp.message, LogLevel.NORMAL);
 		return resp;
 	}

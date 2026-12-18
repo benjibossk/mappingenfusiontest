@@ -34,6 +34,7 @@ import { listTerrainMaterials, prepareTerrain } from "./terrain-file.mjs";
 import { maskSide, png, writeMasks, writeSatellite } from "./terrain-masks.mjs";
 import { handleAtelier } from "./atelier.mjs";
 import { handleOutside } from "./outside.mjs";
+import * as steps from "./steps.mjs";
 
 const PORT = Number(process.env.MAPGEN_BRIDGE_PORT ?? 5780);
 const WB_HOST = process.env.MAPGEN_WB_HOST ?? "127.0.0.1";
@@ -282,8 +283,9 @@ const server = createServer(async (req, res) => {
         const all = [...readFileSync(f, "latin1").slice(-65536).matchAll(/\[MapGen\] progress: (.+?) (\d+)\/(\d+)/g)];
         if (all.length) { m = all[all.length - 1]; break; }
       }
-      if (!m || m[2] === m[3]) return send(res, 200, { active: false });
-      return send(res, 200, { active: true, what: m[1], i: Number(m[2]), n: Number(m[3]), pct: (100 * Number(m[2])) / Number(m[3]) });
+      const step = steps.current.active ? { k: steps.current.k, n: steps.current.n, id: steps.current.id, skipped: steps.current.skipped, wait: steps.current.wait } : undefined;
+      if (!m || m[2] === m[3]) return send(res, 200, step ? { active: true, what: step.id, i: step.k, n: step.n, pct: (100 * step.k) / Math.max(1, step.n), step } : { active: false });
+      return send(res, 200, { active: true, what: m[1], i: Number(m[2]), n: Number(m[3]), pct: (100 * Number(m[2])) / Number(m[3]), step });
     }
     if (req.method === "GET" && req.url === "/status") {
       const state = await callWorkbench("MG_Status", {}, 5_000).catch((e) => ({ error: e.message }));
@@ -360,13 +362,16 @@ const server = createServer(async (req, res) => {
       // generators take +13 GB private memory within 9 s after the part; the same roads with 2083 points (0.5 m
       // Douglas-Peucker) stay flat at 3.6 GB. Tolerance: MG_SIMPLIFY_EPS (m), 0 disables.
       const eps = Number(process.env.MG_SIMPLIFY_EPS ?? 0.5);
+      const epsWall = Math.max(eps, Number(process.env.MG_SIMPLIFY_EPS_WALL ?? 2));
+      const WALLISH = /PG_StoneVergePost|WG_StoneWall/;
       if (eps > 0) {
         let before = 0, after = 0;
         for (const s of project.shapes) {
           if (!Array.isArray(s.points) || s.points.length < 8 || s.perPoint || s.powerSource || s.junctions?.length) continue; // power poles / junctions use point indices
           const P = [];
           for (let i = 0; i + 1 < s.points.length; i += 2) P.push([s.points[i], s.points[i + 1]]);
-          const keep = simplifyLine(P, eps);
+          // stone walls / verge posts follow their line within metres: a larger tolerance (MG_SIMPLIFY_EPS_WALL, 2 m)
+          const keep = simplifyLine(P, WALLISH.test(JSON.stringify(s.generator ?? "") + JSON.stringify(s.paramValues ?? "")) ? epsWall : eps);
           const Q = P.filter((_, i) => keep[i]);
           if (s.closed && Q.length < 3) continue;
           before += P.length; after += Q.length;
@@ -413,27 +418,7 @@ const server = createServer(async (req, res) => {
       if (parts.length <= 2 || project.chunked === false) {
         result = await callWorkbench("MG_ApplyProject", { file: `$profile:MapGen/${stem}.json` }, 600_000); // big worlds take minutes
       } else {
-        // big world: one call (and one edit action) per part, the world saved every few parts, resumable:
-        // apply-progress.json keeps the last part done for this project signature; send again to resume.
-        const progFile = join(PROFILE_DIR, "MapGen", `apply-progress-${stem}.json`);
-        const sig = `${project.version}|${project.shapes.length}|${(project.entities ?? []).length}|${parts.length}|${partSize}`;
-        let done = 0;
-        try { const p = JSON.parse(readFileSync(progFile, "utf-8")); if (p.sig === sig && project.resume !== false) done = p.done | 0; } catch {}
-        const saveEvery = Math.max(1, Number(project.saveEvery) || Number(process.env.MG_SAVE_EVERY) || 10);
-        const hide = project.hideBuilt ?? process.env.MG_HIDE === "1";
-        const t0 = Date.now(); const msgs = [];
-        if (done) console.log(`[apply] resuming after part ${done}/${parts.length}`);
-        result = { status: "ok", message: "" };
-        for (let k = done + 1; k <= parts.length; k++) {
-          const save = !!project.saveWorld && (k % saveEvery === 0 || k === parts.length);
-          const tp = Date.now();
-          const r = await callWorkbench("MG_ApplyProject", { file: `$profile:MapGen/${stem}.json`, part: k, save, hide }, 900_000).catch((e) => ({ status: "error", message: e.message }));
-          console.log(`[apply] part ${k}/${parts.length} ${((Date.now() - tp) / 1000).toFixed(0)} s: ${String(r.message).slice(0, 160)}`);
-          msgs.push(r.message);
-          if (r.status === "error") { result = { status: "error", message: `part ${k}/${parts.length}: ${r.message} (send again to resume)` }; break; }
-          writeFileSync(progFile, JSON.stringify({ sig, done: k, at: new Date().toISOString() }), "utf-8");
-        }
-        if (result.status !== "error") { rmSync(progFile, { force: true }); result.message = `${parts.length} parts in ${((Date.now() - t0) / 1000).toFixed(0)} s\n` + msgs.join("\n"); }
+        result = await applySteps(project, stem, projectFile, partSize, locked, fam.clear);
       }
       if (result.status !== "error" && !zone) { try { writeFileSync(famFile, JSON.stringify(fam.after), "utf-8"); } catch {} }
       if (Array.isArray(project.comments)) await pushComments(project.comments).catch((e) => console.log("[apply] comments: " + e.message));
@@ -443,7 +428,7 @@ const server = createServer(async (req, res) => {
         console.log("[apply] setup world: " + w.message);
         if (typeof result.message === "string") result.message += "\nsetup world: " + w.message;
       }
-      const diff = compareBuilt(project, sent.warnings);
+      const diff = result.skipped ? { lines: [`${result.skipped} step(s) already built (index): no built/sent comparison`], summary: `${result.skipped} step(s) skipped (already built)` } : compareBuilt(project, sent.warnings);
       writeFileSync(join(PROFILE_DIR, "MapGen", "report.txt"), diff.lines.join("\n"), "utf-8");
       console.log("[apply] " + diff.summary);
       if (result && typeof result.message === "string") result.message += "\n" + diff.summary;
@@ -568,15 +553,36 @@ const server = createServer(async (req, res) => {
       // written one terrain tile row per call (16 km: 20 min in one call, the socket dropped); the
       // Workbench keeps the grid loaded between calls (rowFrom 0 loads it, rowCount 0 would write all)
       const rowsPer = Math.max(1, Number(g.rowsPerCall) || Number(process.env.MG_RELIEF_ROWS) || 1);
-      let result, row = 0;
+      // indexed: each tile row is a step of profile/MapGen/mapgen.mgindex.json, saved after it (MG_RELIEF_SAVE=0: no
+      // save); the same grid sent again only writes the rows not done yet
+      const dir = join(PROFILE_DIR, "MapGen");
+      const idx = steps.loadIndex(dir, "mapgen");
+      const gh = steps.hash(lines.join("\n") + "|" + pl.join("\n") + "|" + rowsPer);
+      if (idx.relief?.hash !== gh || g.resume === false) { idx.relief = { hash: gh }; for (const id of Object.keys(idx.steps)) if (id.startsWith("relief:")) delete idx.steps[id]; }
+      const saveRows = process.env.MG_RELIEF_SAVE !== "0" && g.save !== false;
+      let result = { status: "ok", message: "relief already written (index)" }, row = 0;
+      while (idx.steps[`relief:${row}`]?.status === "done") row = idx.steps[`relief:${row}`].next;
+      const total = idx.relief.rows ?? 0;
       const t0 = Date.now();
-      for (;;) {
-        result = await callWorkbench("MG_ApplyHeightmap", { file: "$profile:MapGen/heightmap.txt", rowFrom: row, rowCount: rowsPer }, 900_000).catch((e) => ({ status: "error", message: e.message }));
-        const m = /rows (\d+)-(\d+) of (\d+)/.exec(String(result.message));
-        console.log(`[heightmap] ${((Date.now() - t0) / 1000).toFixed(0)} s ${String(result.message).slice(0, 140)}`);
-        if (result.status === "error" || !m || +m[2] >= +m[3] - 1) break;
-        row = +m[2] + 1;
-      }
+      Object.assign(steps.current, { active: true, k: 0, n: total, id: "relief", skipped: row, wait: "" });
+      try {
+        while (!(total && row >= total)) {
+          Object.assign(steps.current, { k: row, id: `relief:${row}` });
+          const mem = await steps.gate(WB_PORT, () => callWorkbenchOnce("MG_Status", {}, 5_000));
+          const tp = Date.now();
+          result = await callWorkbench("MG_ApplyHeightmap", { file: "$profile:MapGen/heightmap.txt", rowFrom: row, rowCount: rowsPer, save: saveRows }, 900_000).catch((e) => ({ status: "error", message: e.message }));
+          const m = /rows (\d+)-(\d+) of (\d+)/.exec(String(result.message));
+          const after = await steps.memInfo(WB_PORT);
+          console.log(`[heightmap] ${((Date.now() - t0) / 1000).toFixed(0)} s, WB ${after.wbGB.toFixed(1)} GB: ${String(result.message).slice(0, 140)}`);
+          if (result.status === "error" || !m) break;
+          idx.relief.rows = +m[3]; steps.current.n = +m[3];
+          idx.steps[`relief:${row}`] = { hash: gh, status: "done", next: +m[2] + 1, ms: Date.now() - tp, memGB: +Math.max(mem.wbGB, after.wbGB).toFixed(2), at: new Date().toISOString() };
+          steps.saveIndex(dir, "mapgen", idx);
+          row = +m[2] + 1;
+          if (row >= +m[3]) break;
+        }
+      } catch (e) { result = { status: "error", message: `${e.message} (send again to resume)` }; }
+      finally { steps.current.active = false; }
       return send(res, result.status === "error" ? 500 : 200, result);
     }
 
@@ -695,3 +701,70 @@ function compareBuilt(project, warnings) {
   return { lines: [summary, "", ...lines], summary };
 }
 
+
+/** big world: one indexed step per call, each saved; steps already built with the same content are skipped (steps.mjs) */
+async function applySteps(project, stem, projectFile, partSize, locked, goneFamilies) {
+  const dir = join(PROFILE_DIR, "MapGen");
+  const idx = project.resume === false ? { format: 1, stem, steps: {}, fams: {}, relief: {} } : steps.loadIndex(dir, stem);
+  const entities = [];
+  try { for (const o of JSON.parse(readFileSync(projectFile, "utf-8")).entities ?? []) entities.push(o); } catch {}
+  for (let k = 1; existsSync(join(dir, `${stem}.${k}.json`)); k++) for (const o of JSON.parse(readFileSync(join(dir, `${stem}.${k}.json`), "utf-8")).entities ?? []) entities.push(o);
+  const { steps: plan, famHash } = steps.planSteps(project.shapes, entities, partSize);
+  // families of the index no longer sent are cleared too (with those of families.json)
+  const gone = [...new Set([...goneFamilies, ...Object.keys(idx.fams).filter((f) => !(f in famHash) && f.endsWith("_"))])];
+  const prep = { id: "prep", hash: steps.hash({ remove: project.remove ?? [], gone, ffBiome: project.ffBiome ?? 0 }) };
+  // a step left "running" or "error" (Workbench closed mid-step) may have built part of its objects: its family is redone
+  for (const [id, d] of Object.entries(idx.steps)) if (d.status !== "done" && id.includes(":") && !id.startsWith("relief:")) delete idx.fams[id.split(":")[1]];
+  const todo = [];
+  if (idx.steps.prep?.hash !== prep.hash || idx.steps.prep?.status !== "done") todo.push(prep);
+  for (const st of plan) {
+    if (idx.fams[st.fam] !== famHash[st.fam]) {
+      // family changed (or new): all its steps again, its first step clears the family
+      for (const id of Object.keys(idx.steps)) if (!id.startsWith("relief:") && id.split(":")[1] === st.fam) delete idx.steps[id];
+      idx.fams[st.fam] = famHash[st.fam];
+      st.clear = true;
+    }
+    const d = idx.steps[st.id];
+    if (!(d && d.hash === st.hash && d.status === "done")) todo.push(st);
+  }
+  for (const f of gone) delete idx.fams[f];
+  const skipped = plan.length + 1 - todo.length;
+  // files: part 1 = mapgen.json (prep), part k = mapgen.<k-1>.json
+  for (const f of readdirSync(dir)) if (f.startsWith(stem + ".") && /^\.\d+\.json$/.test(f.slice(stem.length))) rmSync(join(dir, f));
+  const base = { version: project.version, ...(locked.length ? { locked } : {}) };
+  writeFileSync(projectFile, JSON.stringify({ ...base, shapes: [], entities: [], remove: project.remove ?? [], ffBiome: project.ffBiome ?? 0, ...(gone.length ? { clearFamilies: gone } : {}) }), "utf-8");
+  let part = 1;
+  for (const st of todo) {
+    if (st.id === "prep") { st.part = 1; continue; }
+    st.part = ++part;
+    writeFileSync(join(dir, `${stem}.${part - 1}.json`), JSON.stringify({ ...base, shapes: st.kind === "shape" ? st.items : [], entities: st.kind === "obj" ? st.items : [], remove: [], ...(st.clear ? { clear: [st.fam] } : {}) }), "utf-8");
+  }
+  steps.saveIndex(dir, stem, idx);
+  console.log(`[steps] ${plan.length + 1} steps, ${skipped} already built, ${todo.length} to do (index ${steps.indexFile(dir, stem)})`);
+  const save = project.saveWorld ?? process.env.MG_STEP_SAVE !== "0";
+  const hide = project.hideBuilt ?? process.env.MG_HIDE === "1";
+  const t0 = Date.now(); const msgs = [];
+  Object.assign(steps.current, { active: true, k: 0, n: todo.length, id: "", skipped, wait: "" });
+  let result = { status: "ok", message: "", skipped };
+  try {
+    for (const [i, st] of todo.entries()) {
+      Object.assign(steps.current, { k: i, id: st.id });
+      const mem = await steps.gate(WB_PORT, () => callWorkbenchOnce("MG_Status", {}, 5_000));
+      const tp = Date.now();
+      idx.steps[st.id] = { hash: st.hash, status: "running", at: new Date().toISOString() };
+      steps.saveIndex(dir, stem, idx);
+      const r = await callWorkbench("MG_ApplyProject", { file: `$profile:MapGen/${stem}.json`, part: st.part, save, hide }, 900_000).catch((e) => ({ status: "error", message: e.message }));
+      const after = await steps.memInfo(WB_PORT);
+      const ms = Date.now() - tp;
+      const ok = r.status !== "error" && !/^error/.test(String(r.message));
+      idx.steps[st.id] = { hash: st.hash, status: ok ? "done" : "error", count: st.items?.length ?? 0, ms, memGB: +Math.max(mem.wbGB, after.wbGB).toFixed(2), at: new Date().toISOString() };
+      steps.saveIndex(dir, stem, idx);
+      console.log(`[steps] ${i + 1}/${todo.length} ${st.id} ${(ms / 1000).toFixed(0)} s, WB ${after.wbGB.toFixed(1)} GB: ${String(r.message).slice(0, 140)}`);
+      msgs.push(`${st.id}: ${r.message}`);
+      if (!ok) { result = { status: "error", message: `step ${st.id}: ${r.message} (send again to resume)`, skipped }; break; }
+    }
+  } catch (e) { result = { status: "error", message: `${e.message} (send again to resume)`, skipped }; }
+  finally { steps.current.active = false; }
+  if (result.status !== "error") result.message = `${todo.length} step(s) in ${((Date.now() - t0) / 1000).toFixed(0)} s, ${skipped} already built\n` + msgs.join("\n");
+  return result;
+}

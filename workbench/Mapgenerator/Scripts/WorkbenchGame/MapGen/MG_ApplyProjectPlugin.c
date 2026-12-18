@@ -290,7 +290,16 @@ class MG_ProjectApplier
 		}
 		array<IEntitySource> old = {};
 		if (part > 1)
-			families.Clear(); // later parts add on top of part 1, which cleared the families
+		{
+			// later parts add on top of part 1, which cleared the families; a part can still clear the families it
+			// names in "clear" (bridge step index: a changed family is redone from its first step, which clears it)
+			families.Clear();
+			foreach (string pc : project.clear)
+			{
+				if (pc.Length() > 1 && pc.EndsWith("_") && !families.Contains(pc))
+					families.Insert(pc);
+			}
+		}
 		for (int i = api.GetEditorEntityCount() - 1; i >= 0 && !families.IsEmpty(); i--)
 		{
 			IEntitySource src = api.GetEditorEntity(i);

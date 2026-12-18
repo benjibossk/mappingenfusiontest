@@ -2966,11 +2966,12 @@ $<HTMLButtonElement>('tIngame').addEventListener('click', () =>
 let wbBusy = false
 async function pollWbProgress() {
   try {
-    const p = await (await fetch(BRIDGE_URL + '/progress')).json() as { active?: boolean; what?: string; i?: number; n?: number; pct?: number }
+    const p = await (await fetch(BRIDGE_URL + '/progress')).json() as { active?: boolean; what?: string; i?: number; n?: number; pct?: number; step?: { active?: boolean; k?: number; n?: number; id?: string; skipped?: number; wait?: string } }
     wbBusy = !!p.active
     if (wbBusy) {
       const pct = Math.round(p.pct ?? 0)
-      statusEl.textContent = `Workbench occupé : ${p.what} ${p.i}/${p.n} (${pct} %)`
+      const st = p.step?.active ? ` · étape ${(p.step.k ?? 0) + 1}/${p.step.n || '?'} ${p.step.id ?? ''}${p.step.skipped ? ` (${p.step.skipped} déjà faites)` : ''}${p.step.wait ? ` · ${p.step.wait}` : ''}` : ''
+      statusEl.textContent = `Workbench occupé : ${p.what ?? ''} ${p.i ?? ''}/${p.n ?? ''} (${pct} %)${st}`
       statusEl.style.background = `linear-gradient(90deg, rgba(80,160,80,.45) ${pct}%, transparent ${pct}%)`
       statusEl.dataset.ok = 'true'
       $('wbGuide').hidden = true
