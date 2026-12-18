@@ -4,10 +4,16 @@
 class MG_ApplyProjectRequest : JsonApiStruct
 {
 	string file;
+	int part;	//!< 0 = whole project; n = part n only (see MG_ProjectApplier.Apply)
+	bool save;	//!< save the world after this call
+	bool hide;	//!< hide created entities in the editor viewport
 
 	void MG_ApplyProjectRequest()
 	{
 		RegV("file");
+		RegV("part");
+		RegV("save");
+		RegV("hide");
 	}
 }
 
@@ -38,7 +44,7 @@ class MG_ApplyProject : NetApiHandler
 			file = "$profile:MapGen/mapgen.json";
 
 		MG_ApplyProjectResponse resp = new MG_ApplyProjectResponse();
-		resp.message = MG_ProjectApplier.Apply(file);
+		resp.message = MG_ProjectApplier.Apply(file, req.part, req.save, req.hide);
 		resp.status = "ok";
 		if (resp.message.StartsWith("error:"))
 			resp.status = "error";

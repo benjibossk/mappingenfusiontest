@@ -280,7 +280,9 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
   })
   $<HTMLInputElement>('rwPlace').addEventListener('keydown', (e) => { if (e.key === 'Enter') $<HTMLButtonElement>('rwFind').click() })
   interface Fav { lat: number; lon: number; size: number; rot: number }
-  const favs = (): (Fav | null)[] => { try { const v = JSON.parse(localStorage.getItem('mapgen.rwFavs') ?? '[]'); return Array.isArray(v) ? v : [] } catch { return [] } }
+  // first favourite out of the box: Utah Beach / Sainte-Mere-Eglise, 16 km, turned 90 deg so the beach is the north edge
+  const DEFAULT_FAVS: Fav[] = [{ lat: 49.4, lon: -1.26, size: 16384, rot: 90 }]
+  const favs = (): (Fav | null)[] => { try { const raw = localStorage.getItem('mapgen.rwFavs'); if (raw === null) return DEFAULT_FAVS; const v = JSON.parse(raw); return Array.isArray(v) ? v : [] } catch { return [] } }
   function drawFavs() {
     const box = $<HTMLSpanElement>('rwFavs')
     box.innerHTML = ''

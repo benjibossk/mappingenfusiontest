@@ -225,7 +225,11 @@ class MG_ProjectApplier
 		return false;
 	}
 
-	static string Apply(string projectFile)
+	//! part: 0 = the whole project in one call; n >= 1 = only part n (1 = mapgen.json, which also clears the old
+	//! families; n = mapgen.<n-1>.json, added on top) in its own edit action, so a 16 km build is sent part by part
+	//! and can resume where it stopped. save: save the world after this call. hide: hide what is created in the
+	//! editor viewport (fewer render buffers while building; Video out of memory at 550/4206 shapes on 16 km).
+	static string Apply(string projectFile, int part = 0, bool save = false, bool hide = false)
 	{
 		WorldEditor worldEditor = Workbench.GetModule(WorldEditor);
 		if (!worldEditor)
@@ -239,21 +243,29 @@ class MG_ProjectApplier
 			return "error: project file not found: " + projectFile;
 
 		MG_Project project = new MG_Project();
-		project.LoadFromFile(projectFile);
-		// big projects come in parts (mapgen.1.json, mapgen.2.json...): the JSON reader fails on large files
 		string stem = projectFile.Substring(0, projectFile.Length() - 5);
-		int part = 1;
-		while (FileIO.FileExists(stem + "." + part.ToString() + ".json"))
+		if (part > 1)
+		{
+			string partFile = stem + "." + (part - 1).ToString() + ".json";
+			if (!FileIO.FileExists(partFile))
+				return "error: part file not found: " + partFile;
+			project.LoadFromFile(partFile);
+		}
+		else
+			project.LoadFromFile(projectFile);
+		// big projects come in parts (mapgen.1.json, mapgen.2.json...): the JSON reader fails on large files
+		int nFiles = 1;
+		while (part == 0 && FileIO.FileExists(stem + "." + nFiles.ToString() + ".json"))
 		{
 			MG_Project more = new MG_Project();
-			more.LoadFromFile(stem + "." + part.ToString() + ".json");
+			more.LoadFromFile(stem + "." + nFiles.ToString() + ".json");
 			foreach (MG_ProjectShape ms : more.shapes)
 				project.shapes.Insert(ms);
 			foreach (MG_ProjectEntity me : more.entities)
 				project.entities.Insert(me);
-			part++;
+			nFiles++;
 		}
-		Print(string.Format("[MapGen] read %1 file(s): %2 shapes, %3 objects", part, project.shapes.Count(), project.entities.Count()));
+		Print(string.Format("[MapGen] read %1 file(s) (part %4): %2 shapes, %3 objects", nFiles, project.shapes.Count(), project.entities.Count(), part));
 
 		api.ToggleGeneratorEvents(true);
 		bool ownsAction = api.BeginEntityAction("MapGen apply project");
@@ -277,7 +289,9 @@ class MG_ProjectApplier
 				families.Insert(zc);
 		}
 		array<IEntitySource> old = {};
-		for (int i = api.GetEditorEntityCount() - 1; i >= 0; i--)
+		if (part > 1)
+			families.Clear(); // later parts add on top of part 1, which cleared the families
+		for (int i = api.GetEditorEntityCount() - 1; i >= 0 && !families.IsEmpty(); i--)
 		{
 			IEntitySource src = api.GetEditorEntity(i);
 			if (!src || src.GetParent())
@@ -324,7 +338,10 @@ class MG_ProjectApplier
 
 		// report of what was really built, line per shape / object, compared by the bridge with what was sent
 		// S <id> <ok|FAIL> <points sent> <points built> <generator children>   E <id> <ok|FAIL> <x> <z>
-		FileHandle rep = FileIO.OpenFile("$profile:MapGen/built.txt", FileMode.WRITE);
+		FileMode repMode = FileMode.WRITE;
+		if (part > 1)
+			repMode = FileMode.APPEND;
+		FileHandle rep = FileIO.OpenFile("$profile:MapGen/built.txt", repMode);
 		int created;
 		s_aLabels.Clear();
 		int nShapes = project.shapes.Count();
@@ -338,6 +355,8 @@ class MG_ProjectApplier
 			if (shapeMade)
 			{
 				created++;
+				if (hide)
+					api.SetEntityVisible(shapeMade, false, true);
 				MG_WorldClean.MakeUnique(api, shapeMade, shape.id, taken);
 			}
 			if (rep)
@@ -398,6 +417,8 @@ class MG_ProjectApplier
 			}
 			if (made)
 			{
+				if (hide)
+					api.SetEntityVisible(made, false, true);
 				MG_WorldClean.MakeUnique(api, made, ent.id, taken);
 				// the angles argument of CreateEntity is ignored here: set the yaw explicitly.
 				// StaticModelEntity (e.g. eroded banks) has no "angles": it uses angleX/Y/Z
@@ -483,6 +504,8 @@ class MG_ProjectApplier
 		string ff = SetFFBiome(api, project.ffBiome);
 		if (ownsAction)
 			api.EndEntityAction();
+		if (save)
+			ff += " saved: " + worldEditor.Save().ToString();
 
 		return string.Format("project v%1: %7 old objects removed, %2/%3 shapes, %4/%5 objects from %6", project.version, created, project.shapes.Count(), placed, project.entities.Count(), projectFile, old.Count()) + ff;
 	}

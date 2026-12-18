@@ -22,15 +22,23 @@ class MG_HeightmapApplier
 	protected ref array<float> m_aPHead = {}; // minX minZ step cols rows, 5 per patch
 	protected ref array<float> m_aPH = {};
 	protected ref array<int> m_aPOff = {};
+	protected int m_iPatches;
 
 	//------------------------------------------------------------------------------------------------
 	//! Returns a report; starts with "error:" on failure.
-	string Apply(string file)
+	//! rowFrom / rowCount: only these terrain tile rows (rowCount 0 = all), so a big relief is written over several
+	//! short NET API calls instead of one 20 min call that dropped the socket (16 km, 2049 grid). The grid is read
+	//! once (load = true) and kept by the caller between calls.
+	string Apply(string file, int rowFrom = 0, int rowCount = 0, bool load = true)
 	{
-		string err = Load(file);
-		if (err)
-			return "error: " + err;
-		int patches = LoadPatches("$profile:MapGen/heightpatch.txt");
+		if (load)
+		{
+			string err = Load(file);
+			if (err)
+				return "error: " + err;
+			m_iPatches = LoadPatches("$profile:MapGen/heightpatch.txt");
+		}
+		int patches = m_iPatches;
 
 		WorldEditor worldEditor = Workbench.GetModule(WorldEditor);
 		WorldEditorAPI api = worldEditor.GetApi();
@@ -63,8 +71,11 @@ class MG_HeightmapApplier
 		array<float> tile = {};
 		array<float> wr = {};
 		int tilesFull;
+		int rowEnd = tilesZ;
+		if (rowCount > 0)
+			rowEnd = Math.Min(tilesZ, rowFrom + rowCount);
 		bool began = api.BeginTerrainAction();
-		for (int ty; ty < tilesZ; ty++)
+		for (int ty = rowFrom; ty < rowEnd; ty++)
 		{
 			Print(string.Format("[MapGen] progress: relief row %1/%2", ty + 1, tilesZ), LogLevel.NORMAL);
 			for (int tx; tx < tilesX; tx++)
@@ -108,7 +119,8 @@ class MG_HeightmapApplier
 		float cx = (mins[0] + maxs[0]) * 0.5;
 		float cz = (mins[2] + maxs[2]) * 0.5;
 
-		return string.Format("%1 x %2 grid (step %3 m) on %4 x %5 vertices (cell %6 m), %7/%8 tiles written", m_iCols, m_iRows, m_fStep, vx, vz, cell, tiles, tilesX * tilesZ)
+		return string.Format("%1 x %2 grid (step %3 m) on %4 x %5 vertices (cell %6 m), %7/%8 tiles written", m_iCols, m_iRows, m_fStep, vx, vz, cell, tiles, tilesX * (rowEnd - rowFrom))
+			+ string.Format(" (rows %1-%2 of %3)", rowFrom, rowEnd - 1, tilesZ)
 			+ string.Format(" (first tile: get %1, %2 values; begin %3; centre now %4, wanted %5)", firstGet, firstCount, began, api.GetTerrainSurfaceY(cx, cz), Sample(cx, cz)) + string.Format(" (129-wide writes %1, %2 fine patch(es))", tilesFull, patches);
 	}
 
@@ -258,10 +270,14 @@ class MG_ApplyHeightmapPlugin : WorldEditorPlugin
 class MG_ApplyHeightmapRequest : JsonApiStruct
 {
 	string file;
+	int rowFrom;	//!< first terrain tile row to write
+	int rowCount;	//!< rows to write, 0 = all (one long call)
 
 	void MG_ApplyHeightmapRequest()
 	{
 		RegV("file");
+		RegV("rowFrom");
+		RegV("rowCount");
 	}
 }
 
@@ -279,6 +295,8 @@ class MG_ApplyHeightmapResponse : JsonApiStruct
 
 class MG_ApplyHeightmap : NetApiHandler
 {
+	protected static ref MG_HeightmapApplier s_Applier; //!< grid kept between row calls
+
 	override JsonApiStruct GetRequest()
 	{
 		return new MG_ApplyHeightmapRequest();
@@ -292,8 +310,12 @@ class MG_ApplyHeightmap : NetApiHandler
 		if (!file)
 			file = "$profile:MapGen/heightmap.txt";
 
-		MG_HeightmapApplier applier = new MG_HeightmapApplier();
-		resp.message = applier.Apply(file);
+		bool load = req.rowFrom == 0 || !s_Applier;
+		if (load)
+			s_Applier = new MG_HeightmapApplier();
+		resp.message = s_Applier.Apply(file, req.rowFrom, req.rowCount, load);
+		if (req.rowCount <= 0 || resp.message.StartsWith("error:"))
+			s_Applier = null;
 		resp.status = "ok";
 		if (resp.message.StartsWith("error:"))
 			resp.status = "error";

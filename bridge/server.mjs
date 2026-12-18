@@ -91,12 +91,15 @@ function setupWorldParams(o, size) {
 
 // The NET API listener refuses connections for a while after a long call (heightmap / setup world):
 // a refused connection is retried for up to 90 s instead of failing the whole send (picture 120, round 9: MG_ApplyProject ECONNREFUSED).
+// calls that change the world are not re-sent after ECONNRESET (the Workbench may have run them already)
+const MUTATING = new Set(["MG_ApplyProject", "MG_ApplyHeightmap", "MG_SetupWorld"]);
 async function callWorkbench(apiFunc, params = {}, timeoutMs = 120_000) {
   const until = Date.now() + (timeoutMs >= 60_000 ? 90_000 : 0);
+  const retry = MUTATING.has(apiFunc) ? /ECONNREFUSED/ : /ECONNREFUSED|ECONNRESET/;
   for (;;) {
     try { return await callWorkbenchOnce(apiFunc, params, timeoutMs); }
     catch (e) {
-      if (!/ECONNREFUSED|ECONNRESET/.test(e.message) || Date.now() > until) throw e;
+      if (!retry.test(e.message) || Date.now() > until) throw e;
       await new Promise((ok) => setTimeout(ok, 3000));
     }
   }
@@ -367,7 +370,32 @@ const server = createServer(async (req, res) => {
       const sent = sentReport(project);
       writeFileSync(join(PROFILE_DIR, "MapGen", zone ? `sent-zone-${zone}.txt` : "sent.txt"), sent.lines.join("\n"), "utf-8");
       rmSync(join(PROFILE_DIR, "MapGen", "built.txt"), { force: true });
-      const result = await callWorkbench("MG_ApplyProject", { file: `$profile:MapGen/${stem}.json` }, 600_000); // big worlds take minutes
+      let result;
+      if (parts.length <= 2 || project.chunked === false) {
+        result = await callWorkbench("MG_ApplyProject", { file: `$profile:MapGen/${stem}.json` }, 600_000); // big worlds take minutes
+      } else {
+        // big world: one call (and one edit action) per part, the world saved every few parts, resumable:
+        // apply-progress.json keeps the last part done for this project signature; send again to resume.
+        const progFile = join(PROFILE_DIR, "MapGen", `apply-progress-${stem}.json`);
+        const sig = `${project.version}|${project.shapes.length}|${(project.entities ?? []).length}|${parts.length}|${partSize}`;
+        let done = 0;
+        try { const p = JSON.parse(readFileSync(progFile, "utf-8")); if (p.sig === sig && project.resume !== false) done = p.done | 0; } catch {}
+        const saveEvery = Math.max(1, Number(project.saveEvery) || Number(process.env.MG_SAVE_EVERY) || 10);
+        const hide = project.hideBuilt ?? process.env.MG_HIDE === "1";
+        const t0 = Date.now(); const msgs = [];
+        if (done) console.log(`[apply] resuming after part ${done}/${parts.length}`);
+        result = { status: "ok", message: "" };
+        for (let k = done + 1; k <= parts.length; k++) {
+          const save = !!project.saveWorld && (k % saveEvery === 0 || k === parts.length);
+          const tp = Date.now();
+          const r = await callWorkbench("MG_ApplyProject", { file: `$profile:MapGen/${stem}.json`, part: k, save, hide }, 900_000).catch((e) => ({ status: "error", message: e.message }));
+          console.log(`[apply] part ${k}/${parts.length} ${((Date.now() - tp) / 1000).toFixed(0)} s: ${String(r.message).slice(0, 160)}`);
+          msgs.push(r.message);
+          if (r.status === "error") { result = { status: "error", message: `part ${k}/${parts.length}: ${r.message} (send again to resume)` }; break; }
+          writeFileSync(progFile, JSON.stringify({ sig, done: k, at: new Date().toISOString() }), "utf-8");
+        }
+        if (result.status !== "error") { rmSync(progFile, { force: true }); result.message = `${parts.length} parts in ${((Date.now() - t0) / 1000).toFixed(0)} s\n` + msgs.join("\n"); }
+      }
       if (result.status !== "error" && !zone) { try { writeFileSync(famFile, JSON.stringify(fam.after), "utf-8"); } catch {} }
       if (Array.isArray(project.comments)) await pushComments(project.comments).catch((e) => console.log("[apply] comments: " + e.message));
       // opt-in post-Apply world setup (MG_SetupWorldApi.c): managers, world-bounds rocks, save
@@ -498,7 +526,18 @@ const server = createServer(async (req, res) => {
           for (let r = 0; r < q.rows; r++) pl.push(q.heights.slice(r * q.cols, (r + 1) * q.cols).map((h) => (+h).toFixed(2)).join(" "));
         }
       writeFileSync(join(PROFILE_DIR, "MapGen", "heightpatch.txt"), pl.join(String.fromCharCode(10)), "utf-8");
-      const result = await callWorkbench("MG_ApplyHeightmap", { file: "$profile:MapGen/heightmap.txt" }, 600_000);
+      // written one terrain tile row per call (16 km: 20 min in one call, the socket dropped); the
+      // Workbench keeps the grid loaded between calls (rowFrom 0 loads it, rowCount 0 would write all)
+      const rowsPer = Math.max(1, Number(g.rowsPerCall) || Number(process.env.MG_RELIEF_ROWS) || 1);
+      let result, row = 0;
+      const t0 = Date.now();
+      for (;;) {
+        result = await callWorkbench("MG_ApplyHeightmap", { file: "$profile:MapGen/heightmap.txt", rowFrom: row, rowCount: rowsPer }, 900_000).catch((e) => ({ status: "error", message: e.message }));
+        const m = /rows (\d+)-(\d+) of (\d+)/.exec(String(result.message));
+        console.log(`[heightmap] ${((Date.now() - t0) / 1000).toFixed(0)} s ${String(result.message).slice(0, 140)}`);
+        if (result.status === "error" || !m || +m[2] >= +m[3] - 1) break;
+        row = +m[2] + 1;
+      }
       return send(res, result.status === "error" ? 500 : 200, result);
     }
 
@@ -545,6 +584,11 @@ const server = createServer(async (req, res) => {
 });
 
 // localhost only: the bridge can write files and drive the Workbench
+// long Workbench calls (relief, big builds): no HTTP request timeout (Node default 300 s cut the browser off)
+server.requestTimeout = 0;
+server.headersTimeout = 0;
+server.keepAliveTimeout = 120_000;
+server.timeout = 0;
 server.listen(PORT, "127.0.0.1", () => {
   console.log(`[bridge] http://127.0.0.1:${PORT}  ->  Workbench ${WB_HOST}:${WB_PORT}`);
   console.log(`[bridge] project file: ${PROJECT_FILE}`);
