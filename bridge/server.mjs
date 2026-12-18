@@ -377,6 +377,8 @@ const server = createServer(async (req, res) => {
       const eps = Number(process.env.MG_SIMPLIFY_EPS ?? 0.5);
       const epsWall = Math.max(eps, Number(process.env.MG_SIMPLIFY_EPS_WALL ?? 2));
       const WALLISH = /PG_StoneVergePost|WG_StoneWall/;
+      const ROADGEN = /Generators\/Roads\/|RG_[^"\/]*\.et/;
+      const roadLeg = Number(process.env.MG_ROAD_MAX_LEG ?? 20);
       if (eps > 0) {
         let before = 0, after = 0;
         for (const s of project.shapes) {
@@ -385,6 +387,17 @@ const server = createServer(async (req, res) => {
           for (let i = 0; i + 1 < s.points.length; i += 2) P.push([s.points[i], s.points[i + 1]]);
           // stone walls / verge posts follow their line within metres: a larger tolerance (MG_SIMPLIFY_EPS_WALL, 2 m)
           const keep = simplifyLine(P, WALLISH.test(JSON.stringify(s.generator ?? "") + JSON.stringify(s.paramValues ?? "")) ? epsWall : eps);
+          // road splines: DP leaves legs of 10-250 m side by side, and the spline between such uneven legs
+          // overshoots into "invalid segments" (TERRAIN (E) on Utah4k: 19 roads, 229 segments). Put back the
+          // original points so that no road leg is longer than MG_ROAD_MAX_LEG (m, default 20).
+          if (ROADGEN.test(JSON.stringify(s.generator ?? ""))) {
+            let last = 0;
+            for (let i = 1; i < P.length; i++) {
+              if (keep[i]) { last = i; continue; }
+              const nx = keep.indexOf(1, i), far = (a, b) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]) > roadLeg;
+              if (nx > 0 && far(last, nx) && far(last, i + 1 < P.length ? i + 1 : i)) { keep[i] = true; last = i; }
+            }
+          }
           const Q = P.filter((_, i) => keep[i]);
           if (s.closed && Q.length < 3) continue;
           before += P.length; after += Q.length;
