@@ -102,7 +102,7 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
           </div>
           <div class="pc-row">
             <label>${L('rw.minForest')} <input id="rwMinForest" type="number" value="1" min="0" step="0.5"></label>
-            <label class="check"><input id="rwEra1944" type="checkbox"> ${L('rw.era1944')}</label>
+            <label class="check"><input id="rwEra1944" type="checkbox" checked> ${L('rw.era1944')}</label>
             <label class="pc-file">${L('rw.osmFile')}<input id="rwOsmFile" type="file" accept=".json,.osm,.geojson" hidden></label>
             <label class="pc-file" title="${L('hint.chm')}">${L('rw.chm')}<input id="rwChm" type="file" accept=".tif,.tiff,.asc" hidden></label>
           </div>

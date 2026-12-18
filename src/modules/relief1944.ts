@@ -2,7 +2,7 @@
 // Real data only, no erosion: small, local edits driven by OpenStreetMap lines and the DEM itself.
 //  - modern embankments (rail / road fills, post-war dikes) that stand sharply above both sides are cut down 1-2 m
 //  - causeways across the flooded marshes behind Utah stay 0.5-1 m above the marsh level
-//  - the foreshore is reshaped to about 1:100 from the waterline to the dune foot, so LCVP / LCM3 beach
+//  - the foreshore is reshaped to about 1:150 from the waterline to the dune foot, so LCVP / LCM3 beach
 //  - a low seawall (about 1.7 m) runs along the dune foot behind the sand
 import type { WorldExport } from '../bridge'
 import type { OsmResult } from './osm'
@@ -16,7 +16,7 @@ export interface Relief1944Options {
   seawall: number // m: seawall height above the dune foot, 0 = none
 }
 export const RELIEF1944_DEFAULTS: Relief1944Options = {
-  causewayLift: 0.8, embankmentMin: 1.5, embankmentCut: 1.8, foreshoreSlope: 0.01, foreshoreMax: 500, seawall: 1.7,
+  causewayLift: 0.8, embankmentMin: 1.5, embankmentCut: 1.8, foreshoreSlope: 1 / 150, foreshoreMax: 500, seawall: 1.7,
 }
 
 export interface Relief1944Stats { embankmentCells: number; causewayCells: number; foreshoreCells: number; seawallCells: number }
