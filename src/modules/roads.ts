@@ -589,7 +589,15 @@ export function roadFurniture(roads: Road[], heightAt: (x: number, z: number) =>
 }
 
 // --- signs (right-hand traffic): bare paths, the plugin resolves the GUIDs ---
-const SIGN = (n: string) => `Prefabs/Structures/Signs/Warnings/${n}_pole.et`
+//! 1944 mode: period danger triangles (Mapgenerator child prefabs of the vanilla signs). Give-way
+//! (1946) and the priority sign did not exist: both become the crossroads triangle.
+const SIGN1944: Record<string, string> = {
+  SignGiveWay_01: 'Crossroads', SignJunctionMain_01: 'Crossroads',
+  SignBendLeft_01: 'BendLeft', SignBendRight_01: 'BendRight',
+}
+const SIGN = (n: string) => era1944()
+  ? `Prefabs/Signs1944/MG_Sign1944_${SIGN1944[n]}_pole.et`
+  : `Prefabs/Structures/Signs/Warnings/${n}_pole.et`
 
 //! Signs: "junction" on the main road before each crossing, "give way" on the minor road at the
 //! crossing, "bend" before sharp asphalt curves. Each sign stands on the right of the lane it faces.
@@ -600,7 +608,7 @@ const CHEVRON = {
 
 /** a roundabout ring: a closed loop (first and last control points within 1 m) or an RB_ road */
 const isRing = (r: Road) => r.id.startsWith('RB_') || (r.pts.length >= 8 && Math.hypot(r.pts[0] - r.pts[r.pts.length - 2], r.pts[1] - r.pts[r.pts.length - 1]) < 1)
-//! 1944 maps (Real World option era1944) get no road signs at all: every vanilla sign is modern.
+//! 1944 maps (Real World option era1944): period triangles only, no chevrons.
 //! Kept in localStorage so a reloaded project still knows its era.
 const ERA_KEY = 'mg.era1944'
 export function setSignsEra1944(on: boolean) {
@@ -610,7 +618,7 @@ const era1944 = () => { try { return localStorage.getItem(ERA_KEY) === '1' } cat
 
 export function roadSigns(roads: Road[], driveLeft = false): ProjectEntity[] {
   const out: ProjectEntity[] = []
-  if (era1944()) return out
+  const old = era1944()
   const rank = (r: Road) => (isPaved(r.type) ? 3 : r.type.startsWith('trail') ? 1 : 2)
   // place a sign `back` metres before point i of `line`, for traffic moving in direction dir (+1/-1)
   const place = (id: string, prefab: string, line: number[], i: number, dir: number, back: number, side: number) => {
@@ -710,7 +718,7 @@ export function roadSigns(roads: Road[], driveLeft = false): ProjectEntity[] {
       const outer = (right ? -1 : 1) * (roadHalf(road) + 2) * keep
       const step = 3 // 3 x 5 m = 15 m between boards
       for (const [i, back] of [[k, step * 5], [k, 0], [Math.min(k + step, n - 1), 0]])
-        place(`${road.id}_CHEV_${k}_${i}_${back}`, right ? CHEVRON.right : CHEVRON.left, line, i, 1, back, outer)
+        if (!old) place(`${road.id}_CHEV_${k}_${i}_${back}`, right ? CHEVRON.right : CHEVRON.left, line, i, 1, back, outer)
     }
   })
   return out
