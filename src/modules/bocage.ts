@@ -189,3 +189,53 @@ export function hedgeGeneratorPick<T>(h: Pt[], gens: { main: T; corylus: T; sorb
   if (len < 40) return r < 0.6 ? gens.small : gens.main
   return r < 0.5 ? gens.main : r < 0.78 ? gens.corylus : gens.sorbus
 }
+
+/** bocage hedgerows along the mapped parcel edges (OSM farmland / meadow rings, flat X/Z): each shared edge once,
+ *  sampled every `step` m, cut where `ok` fails (sea, marsh, road corridor: the gaps at lanes and gateways), plus a
+ *  5 m gateway every ~150 m of run. Returns polylines of at least `minLen` m. */
+export function parcelEdgeHedges(rings: number[][], ok: (x: number, z: number) => boolean, o: { step?: number; minLen?: number; gate?: number } = {}): Pt[][] {
+  const step = o.step ?? 4, minLen = o.minLen ?? 30, gate = o.gate ?? 150
+  const seen = new Set<string>(), out: Pt[][] = []
+  const flush = (run: Pt[]) => {
+    if (run.length < 2 || lineLen(run) < minLen) return
+    // gateway: drop ~5 m once per `gate` m, a third of the way along (a field entrance)
+    const L = lineLen(run)
+    if (L < gate) { out.push(run); return }
+    let acc = 0, a: Pt[] = [run[0]], cut = L / 3
+    for (let i = 1; i < run.length; i++) {
+      acc += Math.hypot(run[i][0] - run[i - 1][0], run[i][1] - run[i - 1][1])
+      if (acc >= cut && acc < cut + 5) continue
+      if (acc >= cut + 5 && a.length && cut >= 0) { if (lineLen(a) >= minLen / 2) out.push(a); a = []; cut = acc + gate }
+      a.push(run[i])
+    }
+    if (a.length >= 2 && lineLen(a) >= minLen / 2) out.push(a)
+  }
+  for (const f of rings) {
+    let run: Pt[] = []
+    const n = f.length / 2
+    for (let i = 0; i < n; i++) {
+      const ax = f[2 * i], az = f[2 * i + 1], j = (i + 1) % n, bx = f[2 * j], bz = f[2 * j + 1]
+      const key = [`${Math.round(ax)},${Math.round(az)}`, `${Math.round(bx)},${Math.round(bz)}`].sort().join('|')
+      const len = Math.hypot(bx - ax, bz - az)
+      if (seen.has(key) || len < 1) { flush(run); run = []; continue }
+      seen.add(key)
+      const k = Math.max(1, Math.ceil(len / step))
+      for (let s = run.length ? 1 : 0; s <= k; s++) {
+        const x = ax + (bx - ax) * s / k, z = az + (bz - az) * s / k
+        if (ok(x, z)) run.push([x, z]); else { flush(run); run = [] }
+      }
+    }
+    flush(run)
+  }
+  return out
+}
+
+/** a twin row `d` m beside a hedge: two staggered bush rows read as one continuous bocage bank */
+export function offsetLine(h: Pt[], d: number): Pt[] {
+  return h.map((p, i) => {
+    const a = h[Math.max(0, i - 1)], b = h[Math.min(h.length - 1, i + 1)]
+    const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1
+    return [p[0] - dz / L * d, p[1] + dx / L * d] as Pt
+  })
+}
+export const simplifyLine = (pts: Pt[], tol: number): Pt[] => simplify(pts, tol)

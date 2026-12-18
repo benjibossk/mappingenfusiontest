@@ -19,7 +19,7 @@ import { loadTrace, saveTrace, traceDataUrl } from './traceStore'
 import { cemeteryPathMasks, parcelGroundMasks, yardSurfaceMasks } from './modules/parcelground'
 import { POWER_DEFAULTS, mergePowerLines, powerCorridorMasks, powerCorridorTest, tieJunctions, placePoles, poleDirtMasks, powerLineShape, type PowerKind, type PowerLine, type PowerStyle } from './modules/power'
 import { powerKindOf } from './modules/osmImport'
-import { fuseHedges, hedgeGeneratorPick } from './modules/bocage'
+import { fuseHedges, hedgeGeneratorPick, offsetLine, parcelEdgeHedges, simplifyLine } from './modules/bocage'
 import { powerWorld } from './modules/worldpower'
 import { pruneDanglingLines, accessShapes, gridTopology, planGrid, stationEntities, type PowerDistrib, type GridSite, type Station } from './modules/powergrid'
 import { FOREST_AVOID, GENERATORS, forestAvoidMissing, withAvoid, type Project, type ProjectEntity, type ProjectShape } from './project'
@@ -4570,16 +4570,27 @@ function applyRealPlace(r: RealPlace) {
     o.forests.forEach((f, k) => areas.push({ id: `FOREST_OSM_${k + 1}`, kind: 'forest', leaf: f.leaf, ...(f.tall ? { tall: f.tall } : {}), pts: f.pts }))
     o.fields.forEach((f, k) => areas.push({ id: `FIELD_OSM_${k + 1}`, kind: 'field', pts: f, code: o.fieldCodes?.[k] }))
     o.beaches.forEach((b, k) => areas.push({ id: `BEACH_OSM_${k + 1}`, kind: b.dune ? 'dune' : 'beach', pts: b.pts }))
-    // mapped bocage hedgerows, laid like the Fields tool's hedges (the image ones join them later)
-    if (o.hedges.length) {
+    // bocage: mapped hedgerows (barrier=hedge) + the hedged edges of the mapped farmland / meadow parcels, gaps at lanes
+    // and gateways. One Corylus row is ~1 bush / 6 m (reads as scattered bushes, why the 44 mapped hedges looked absent):
+    // every hedge gets a staggered twin row 1.6 m aside, a continuous bank
+    {
       result ??= { fields: [], hedges: [], shapes: [] }
+      const near = new Set<string>(), C = 4
+      for (const r of roads) { const w = (r.width ?? 6) / 2 + 3, rr = Math.ceil(w / C); for (let i = 0; i + 3 < r.pts.length; i += 2) { const ax = r.pts[i], az = r.pts[i + 1], bx = r.pts[i + 2], bz = r.pts[i + 3], k = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 2)); for (let s = 0; s <= k; s++) { const cx = Math.round((ax + (bx - ax) * s / k) / C), cz = Math.round((az + (bz - az) * s / k) / C); for (let dx = -rr; dx <= rr; dx++) for (let dz = -rr; dz <= rr; dz++) near.add(`${cx + dx},${cz + dz}`) } } }
+      const okH = (x: number, z: number) => dry(x, z) && !near.has(`${Math.round(x / C)},${Math.round(z / C)}`)
+      const real: [number, number][][] = []
       for (const h of o.hedges) {
-        const pts: [number, number][] = []
-        for (let i = 0; i < h.length; i += 2) if (dry(h[i], h[i + 1])) pts.push([h[i], h[i + 1]])
-        if (pts.length < 2) continue
-        result.hedges.push(pts)
-        result.shapes.push({ id: `OSM_Hedge_${result.shapes.length}`, kind: 'polyline', closed: false, points: pts.flat().map((v) => Math.round(v * 100) / 100), generator: hedgeGen(pts) })
+        let run: [number, number][] = []
+        for (let i = 0; i + 3 < h.length; i += 2) { const ax = h[i], az = h[i + 1], bx = h[i + 2], bz = h[i + 3], k = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 4)); for (let s = i ? 1 : 0; s <= k; s++) { const x = ax + (bx - ax) * s / k, z = az + (bz - az) * s / k; if (okH(x, z)) run.push([x, z]); else { if (run.length >= 2) real.push(run); run = [] } } }
+        if (run.length >= 2) real.push(run)
       }
+      const edges = parcelEdgeHedges(o.fields, okH, { minLen: 30 })
+      const fz = fuseHedges([real.map((l) => simplifyLine(l, 0.5)), edges.map((l) => simplifyLine(l, 0.5))], { minLen: 20 })
+      fz.hedges.forEach((h, k) => {
+        result!.hedges.push(h)
+        const src = k < fz.perSource[0] ? 'OSM' : 'OSMEDGE'
+        for (const [row, line] of [h, offsetLine(h, 1.6)].entries()) result!.shapes.push({ id: `${src}_Hedge_${result!.shapes.length}${row ? 'b' : ''}`, kind: 'spline', closed: false, points: line.flat().map((v) => Math.round(v * 100) / 100), generator: row ? GENERATORS.hedgeCorylus01 : hedgeGen(h) })
+      })
     }
     if (o.buildings.length) { const b = osmBuildings(o.buildings, undefined, roads); settled = b.placed.filter((p) => p.corners.every((_, i) => i % 2 === 1 || dry(p.corners[i], p.corners[i + 1]))); bSkipped = b.skipped + b.placed.length - settled.length; setInfo() 
       // WW2 parcels instead of the plain buildings where one fits (farmyard, town house, church square)
@@ -5224,7 +5235,7 @@ function waterAndRoads(): Project {
   const half = (id: string) => { const r = roads.find((q) => q.id === id); return r ? { half: roadHalf(r), dirt: DIRT_ROADS.has(r.type) } : undefined }
   return {
     version: 0,
-    shapes: [...allWaterShapes(), ...split.shapes, ...($<HTMLInputElement>('wRipa').checked ? riparianShapes(riparian, { autumn: isAutumnBiome(biome(currentBiome)) }) : [])],
+    shapes: [...allWaterShapes(), ...split.shapes, ...($<HTMLInputElement>('wRipa').checked ? riparianShapes(riparian, { autumn: isAutumnBiome(biome(currentBiome)) }) : []), ...marshReeds()],
     entities: [
       ...(furn ? mySigns() : []),
       ...(island && preWater ? riverBanks(waters, preWater, island.grid) : []),
@@ -5243,6 +5254,10 @@ $<HTMLButtonElement>('wSend').addEventListener('click', () =>
   }),
 )
 
+/** mapped marshes (cover code 13): a Phragmites reed bed over each (vanilla generator, same as the riparian reeds) */
+function marshReeds(): ProjectShape[] {
+  return riparianShapes(areas.filter((a) => a.id.startsWith('MARSH_OSM_') && a.pts.length >= 6).map((a) => ({ id: `${a.id}_Reed`, kind: 'reed' as const, water: a.id, side: 1 as const, pts: a.pts })), { autumn: isAutumnBiome(biome(currentBiome)) })
+}
 // riparian band along the drawn rivers / lakes: width from the height above the water + the bank grade
 // drawn rivers / lakes edited: the band follows (debounced), forests are left alone then
 function ripaSigOf() { return waters.map((w) => `${w.id}:${w.type}:${w.width}:${w.pts.length}:${w.pts.reduce((a, b) => a + b, 0).toFixed(1)}`).join('|') }
@@ -6100,7 +6115,7 @@ $<HTMLButtonElement>('satFields').addEventListener('click', () => {
   result.shapes = result.shapes.filter((s) => !s.id.includes('_Hedge_') && !s.id.includes('_SAT_'))
   result.fields = r.fields
   // real hedges (OSM / IGN BD Haie) stay; the image only fills the gaps between them
-  const real = result.shapes.filter((s) => s.id.startsWith('OSM_Hedge_'))
+  const real = result.shapes.filter((s) => s.id.startsWith('OSM') && s.id.includes('_Hedge_') && !s.id.endsWith('b'))
   const realLines = real.map((s) => { const l: [number, number][] = []; for (let i = 0; i < s.points.length; i += 2) l.push([s.points[i], s.points[i + 1]]); return l })
   result.shapes = result.shapes.filter((s) => !s.id.includes('_Hedge_') && !s.id.includes('_SAT_')).concat(real)
   result.hedges = [...realLines]
