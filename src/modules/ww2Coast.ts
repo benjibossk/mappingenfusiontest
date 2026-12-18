@@ -100,9 +100,11 @@ export function makeWw2Coast(ground: (x: number, z: number) => number, o: CoastO
     for (let i = 0; i < xs.length; i++) {
       const z = sm[i]
       if (z == null) { cut(); continue }
-      const wz = southTo(ground, xs[i], z, 2.2, 220)
+      // top of the beach: where the foreshore sand ends (≈2.4 m), capped at 70 m from the waterline
+      // so a flat hinterland never pushes the wall into the fields
+      const wz = Math.max(southTo(ground, xs[i], z, 2.4, 70), z - 70)
       const lz = wall.length ? wall[wall.length - 1] : wz
-      if (wz <= z - 219 || Math.abs(wz - lz) > 12 || xs[i] < o.min + 30 || xs[i] > o.max - 30) { cut(); continue }
+      if (Math.abs(wz - lz) > 12 || xs[i] < o.min + 30 || xs[i] > o.max - 30) { cut(); continue }
       wall.push(r2(xs[i]), r2(wz))
     }
     cut()
