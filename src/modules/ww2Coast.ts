@@ -118,7 +118,7 @@ export function makeWw2Coast(ground: (x: number, z: number) => number, o: CoastO
       const sx = xs[i] + (rand() - 0.5) * 5, sz = z + off + (rand() - 0.5) * 5
       if (ground(sx, sz) > 0.5 || ground(sx, sz) < -3) continue
       const ramp = rand() < 0.2
-      put(pick(P.stakes), sx, sz, (rand() - 0.5) * 30, { pitch: ramp ? -30 : -(50 + rand() * 25), roll: (rand() - 0.5) * 10 })
+      put(pick(P.stakes), sx, sz, (rand() - 0.5) * 30, { pitch: ramp ? -30 : -(50 + rand() * 25), roll: (rand() - 0.5) * 10, scalepm: 400 + Math.floor(rand() * 150) })
     }
   }
 
