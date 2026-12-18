@@ -129,7 +129,8 @@ export function worldChecks(w: WorldCheckInput): PreIssue[] {
         return
       }
     }
-    if (ROADSIDE.test(b.prefab)) return
+    // moved once already (applyFixes marks it): between two roads the push went back and forth on every send
+    if (ROADSIDE.test(b.prefab) || (b as { roadFixed?: boolean }).roadFixed) return
     const hit = corridorHit(roadAt, b.x, b.z, b.corners, 1)
     if (!hit) return
     const v = Math.round(hit.depth * 10) / 10

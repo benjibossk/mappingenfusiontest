@@ -121,7 +121,7 @@ export function preSendChecks(o: { width: number; height: number; settled: Bldg[
     }
   }
   o.settled.forEach((b, i) => { if (isLooseWallPiece(b.prefab)) out.push({ kind: 'looseWall', id: b.id, x: b.x, z: b.z, fix: { op: 'drop', ref: { list: 'settled', i } } }) })
-  o.settled.forEach((b, i) => { if (!dropped.has(i)) onRoad(b.x, b.z, b.corners, b.prefab, b.ycm, b.id, { list: 'settled', i }, radius(b)) })
+  o.settled.forEach((b, i) => { if (!dropped.has(i) && !(b as { roadFixed?: boolean }).roadFixed) onRoad(b.x, b.z, b.corners, b.prefab, b.ycm, b.id, { list: 'settled', i }, radius(b)) })
   o.zones.forEach((zn, k) => zn.entities.forEach((e, i) => {
     if (e.x < 0 || e.z < 0 || e.x > o.width || e.z > o.height) {
       out.push({ kind: 'entOutside', id: e.id, x: Math.min(Math.max(e.x, 0), o.width), z: Math.min(Math.max(e.z, 0), o.height), fix: { op: 'drop', ref: { list: 'zone', zone: k, i } } })
@@ -158,6 +158,8 @@ export function applyFixes(fixes: Fix[], settled: Bldg[], zones: { entities: Ent
     const o = f.ref.list === 'settled' ? settled[f.ref.i] : f.ref.list === 'zone' ? zones[f.ref.zone]?.entities[f.ref.i] : undefined
     if (!o) continue
     o.x += f.dx; o.z += f.dz
+    // moved once: not checked again, else a corner still touching a road nudged it on every send (resend never skipped)
+    if (f.ref.list === 'settled') (o as { roadFixed?: boolean }).roadFixed = true
     const c = (o as Partial<Bldg>).corners
     if (c) for (let i = 0; i + 1 < c.length; i += 2) { c[i] += f.dx; c[i + 1] += f.dz }
     n++
