@@ -14,7 +14,7 @@
 
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const hash = (x) => createHash("sha1").update(typeof x === "string" ? x : JSON.stringify(x)).digest("hex").slice(0, 16);
@@ -28,6 +28,15 @@ export function loadIndex(dir, stem) {
   return { format: 1, stem, steps: {}, fams: {}, relief: {} };
 }
 export function saveIndex(dir, stem, idx) { writeFileSync(indexFile(dir, stem), JSON.stringify(idx, null, 1), "utf-8"); }
+
+/** MG_STEP_DUMP=1: each step's content in MapGen/<stem>.steps/ (previous send kept in <stem>.steps.prev/) to diff two sends */
+export function dumpPlan(dir, stem, plan) {
+  if (process.env.MG_STEP_DUMP !== "1") return;
+  const cur = join(dir, `${stem}.steps`), prev = join(dir, `${stem}.steps.prev`);
+  if (existsSync(cur)) { rmSync(prev, { recursive: true, force: true }); renameSync(cur, prev); }
+  mkdirSync(cur, { recursive: true });
+  for (const st of plan) writeFileSync(join(cur, st.id.replace(/:/g, "~") + ".json"), JSON.stringify(st.items, null, 0).replace(/\},\{/g, "},\n{"), "utf-8");
+}
 
 export const family = (id) => { const u = String(id ?? "").indexOf("_"); return u >= 1 ? String(id).slice(0, u + 1) : "MISC"; };
 

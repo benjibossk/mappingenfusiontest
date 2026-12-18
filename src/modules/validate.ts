@@ -89,7 +89,7 @@ export function validate(o: {
 
   // houses in fields, roads through fields
   // OSM farmland = landuse zone spanning many hedged plots, tracks and farmyards: not a single plot
-  const fields = (o.areas ?? []).filter((a) => a.kind === 'field' && a.pts.length >= 6 && !String(a.id).startsWith('FIELD_OSM_'))
+  const fields = (o.areas ?? []).filter((a) => a.kind === 'field' && a.pts.length >= 6 && !/^(FIELD|MARSH)_OSM_/.test(String(a.id)))
   for (const b of o.settled) {
     const f = fields.find((f) => inPoly(b.x, b.z, f.pts) && edgeDist(b.x, b.z, f.pts) > 12)
     if (f) out.push({ kind: 'buildingField', id: b.id + ' / ' + f.id, x: b.x, z: b.z })

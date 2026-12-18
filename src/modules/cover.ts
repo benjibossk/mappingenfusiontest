@@ -3,7 +3,7 @@
 //   0 nothing, 1 broadleaved forest, 2 needleleaved forest, 3 mixed forest, 4 field,
 //   5 shrubs / heath, 6 built-up, 7 bare ground (5-7 come from ESA WorldCover only), 8 ploughed field
 //   (generated plots, fieldlayout.ts), 9 sand beach, 10 dunes (OSM), 11 pasture,
-//   12 orchard (bocage.ts: RPG parcels / OSM meadow, orchard)
+//   12 orchard (bocage.ts: RPG parcels / OSM meadow, orchard), 13 marsh (OSM natural=wetland)
 
 import type { Grid } from './island'
 
@@ -17,7 +17,8 @@ export function rasterCover(grid: Grid, areas: CoverArea[], base?: Uint8Array): 
   // the land-cover grid (WorldCover) first, the drawn areas over it
   const out = base && base.length === cols * rows ? base.slice() : new Uint8Array(cols * rows)
   // fields first: a forest drawn over a meadow wins
-  const order = [...areas.filter((a) => a.kind === 'field'), ...areas.filter((a) => a.kind === 'beach' || a.kind === 'dune'), ...areas.filter((a) => a.kind === 'forest')]
+  // marshes (code 13) after the fields: a crop parcel never paints over a mapped wetland
+  const order = [...areas.filter((a) => a.kind === 'field' && a.code !== 13), ...areas.filter((a) => a.kind === 'field' && a.code === 13), ...areas.filter((a) => a.kind === 'beach' || a.kind === 'dune'), ...areas.filter((a) => a.kind === 'forest')]
   for (const a of order) {
     const p = a.pts
     if (p.length < 6) continue
@@ -45,6 +46,8 @@ export function rasterCover(grid: Grid, areas: CoverArea[], base?: Uint8Array): 
 
 /** ESA WorldCover class -> cover code (grass, snow, water, wetland: nothing, the terrain rules decide) */
 export const WORLDCOVER: Record<number, number> = { 10: 1, 20: 5, 40: 4, 50: 6, 60: 7, 95: 1, 100: 5 }
+/** temperate lowlands (Normandy bocage): ESA "shrubland" is hedgerow and rough pasture, not heath */
+export const WORLDCOVER_TEMPERATE: Record<number, number> = { ...WORLDCOVER, 20: 11, 100: 11 }
 
 /** run-length text of a cover grid, for the saved project ("code,count;code,count…") */
 export function rle(a: Uint8Array) {

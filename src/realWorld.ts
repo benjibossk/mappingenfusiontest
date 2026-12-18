@@ -11,7 +11,7 @@ import {
 import { canopyClasses } from './modules/canopy'
 import { relief1944 } from './modules/relief1944'
 import { CREDITS, coverage, fetchIgn, inFrance, fetchImagery, fetchIgnHistoric, fetchTerrarium, fetchWorldCover } from './modules/sources'
-import { WORLDCOVER } from './modules/cover'
+import { WORLDCOVER, WORLDCOVER_TEMPERATE } from './modules/cover'
 import * as turf from '@turf/turf'
 import { ADAPT_DEFAULTS, adaptForGame } from './modules/adapt'
 import { CODE_CROP, IGN_HEDGES, IGN_RPG, fetchWfs, fuseHedges, ignToLocal, orchardsNearFarms } from './modules/bocage'
@@ -481,7 +481,8 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
         }
         if (ck('rwWc')) {
           cover = new Uint8Array(world.cols * world.rows)
-          for (let r = 0; r < world.rows; r++) for (let c = 0; c < world.cols; c++) cover[r * world.cols + c] = WORLDCOVER[code(c * world.step, r * world.step)] ?? 0
+          const [cs, cw, cn, ce] = areaLonLat(d, area), wcMap = inFrance((cs + cn) / 2, (cw + ce) / 2) ? WORLDCOVER_TEMPERATE : WORLDCOVER
+          for (let r = 0; r < world.rows; r++) for (let c = 0; c < world.cols; c++) cover[r * world.cols + c] = wcMap[code(c * world.step, r * world.step)] ?? 0
         }
         if (ck('rwWcForest')) wcForests = treeOutlines(code, ar.size)
         credits.push(CREDITS.worldcover)

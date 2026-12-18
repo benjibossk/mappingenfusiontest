@@ -71,8 +71,8 @@ const COVER: Record<string, [number, number, number]> = {
 }
 /** cover codes of cover.ts, in order: 1 broadleaved, 2 needleleaved, 3 mixed, 4 field, 5 shrubs, 6 built-up, 7 bare, 8 ploughed,
  *  9 sand beach, 10 dunes (OSM natural=beach/sand/dune: painted with the coast surfaces, not a COVER entry),
- *  11 pasture (Grass_02 meadow), 12 orchard (Grass_02 too: only surfaces pushed before the cover loop can take a share) - bocage.ts */
-const COVER_OF = ['', 'ForestDeciduous_01_Base', 'ForestConiferous_01_Base', 'ForestDeciduous_01_Base', 'Crop_Field_01', 'Heather_01', 'Concrete_01', 'Dirt_01', 'Crop_Field_02', 'Dirt_02', 'BeachGrass_01', 'Grass_02', 'Grass_02']
+ *  11 pasture (Grass_02 meadow), 13 marsh (OSM natural=wetland: wet coastal grass), 12 orchard (Grass_02 too: only surfaces pushed before the cover loop can take a share) - bocage.ts */
+const COVER_OF = ['', 'ForestDeciduous_01_Base', 'ForestConiferous_01_Base', 'ForestDeciduous_01_Base', 'Crop_Field_01', 'Heather_01', 'Concrete_01', 'Dirt_01', 'Crop_Field_02', 'Dirt_02', 'BeachGrass_01', 'Grass_02', 'Grass_02', 'Grass_03_coastal']
 export const SURFACE_COLOURS: Record<string, [number, number, number]> = { ...COLOURS, ...COVER }
 
 function rng(seed: number) {
@@ -339,7 +339,8 @@ export function computeSurfaces(grid: Grid, heights: number[], maxHeight: number
     // worn ground stays grass (wear covers every flank of an eroded relief); deposits give scree only where they
     // settle: the gentle, concave ground of the deposit cones and ravine mouths, not the slope above
     const cone = mk ? band(mk.deposits[i], 0.2, 0.7) * (1 - band(slope, 0.25, 0.45)) * band(-shape.tpi[i], -0.5, 1) : 0
-    const gravel = Math.min(1, gw.gravel * (1 - band(slope, 0.3, 0.5)) + 0.5 * cone)
+    // no scree in mapped fields, meadows, marshes or woods: hedge banks read as ridges and left grey patches in the bocage
+    const gravel = covered0(i, h) ? 0 : Math.min(1, gw.gravel * (1 - band(slope, 0.3, 0.5)) + 0.5 * cone)
     scree += free * inland * gravel * (1 - inEdge)
     const moist = covered0(i, h) ? 0 : free * inland * (mk ? Math.min(1 - gravel, gw.moist + 0.5 * band(mk.flow[i], 0.55, 0.85)) : gw.moist)
     free -= free * inland * gravel + moist

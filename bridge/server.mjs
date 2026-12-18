@@ -715,7 +715,10 @@ async function applySteps(project, stem, projectFile, partSize, locked, goneFami
   const { steps: plan, famHash } = steps.planSteps(project.shapes, entities, partSize);
   // families of the index no longer sent are cleared too (with those of families.json)
   const gone = [...new Set([...goneFamilies, ...Object.keys(idx.fams).filter((f) => !(f in famHash) && f.endsWith("_"))])];
-  const prep = { id: "prep", hash: steps.hash({ remove: project.remove ?? [], gone, ffBiome: project.ffBiome ?? 0 }) };
+  gone.sort();
+  const prepIn = { remove: project.remove ?? [], gone, ffBiome: project.ffBiome ?? 0 };
+  const prep = { id: "prep", hash: steps.hash(prepIn) };
+  steps.dumpPlan(dir, stem, [{ id: "prep", items: prepIn }, ...plan]);
   // a step left "running" or "error" (Workbench closed mid-step) may have built part of its objects: its family is redone
   for (const [id, d] of Object.entries(idx.steps)) if (d.status !== "done" && id.includes(":") && !id.startsWith("relief:")) delete idx.fams[id.split(":")[1]];
   const todo = [];

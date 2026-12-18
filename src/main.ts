@@ -4564,8 +4564,8 @@ function applyRealPlace(r: RealPlace) {
     }
     for (const x of o.rivers) waters.push({ id: nextWaterId('river'), type: 'river', pts: x.pts, width: x.width, depth: 1.5 })
     for (const x of o.lakes) waters.push({ id: nextWaterId('lake'), type: 'lake', pts: x, width: 0, depth: 2 })
-    // marshes: shallow flooded water, as the Germans left them in June 1944
-    for (const x of o.wetlands) waters.push({ id: nextWaterId('lake'), type: 'lake', pts: x, width: 0, depth: 1 })
+    // marshes: wet grass cover (code 13), no invented water: only the mapped lakes / rivers hold water
+    o.wetlands.forEach((x, k) => areas.push({ id: `MARSH_OSM_${k + 1}`, kind: 'field', code: 13, pts: x }))
     for (const s of o.sites) if (dry(s.x, s.z)) sites.push({ id: nextSiteId(s.kind), x: s.x, z: s.z, kind: s.kind, ...(s.name ? { name: s.name } : {}) })
     o.forests.forEach((f, k) => areas.push({ id: `FOREST_OSM_${k + 1}`, kind: 'forest', leaf: f.leaf, ...(f.tall ? { tall: f.tall } : {}), pts: f.pts }))
     o.fields.forEach((f, k) => areas.push({ id: `FIELD_OSM_${k + 1}`, kind: 'field', pts: f, code: o.fieldCodes?.[k] }))
