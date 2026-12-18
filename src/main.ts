@@ -4608,6 +4608,23 @@ function applyRealPlace(r: RealPlace) {
         if (run.length >= 2) real.push(run)
       }
       const edges = parcelEdgeHedges(o.fields, okH, { minLen: 30 })
+      // bocage lanes: where OSM maps no farmland, the rural roads still run between hedge banks (both sides, ~8 m off the
+      // verge), kept out of the built-up blocks (40 m around any footprint)
+      const built = new Set<string>(), B = 20
+      for (const b of o.buildings) for (let i = 0; i + 1 < b.length; i += 2) { const cx = Math.round(b[i] / B), cz = Math.round(b[i + 1] / B); for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) built.add(`${cx + dx},${cz + dz}`) }
+      const lane = (x: number, z: number) => okH(x, z) && !built.has(`${Math.round(x / B)},${Math.round(z / B)}`)
+      for (const r of roads) {
+        if (r.type === 'motorway' || r.bridge) continue
+        const line: [number, number][] = []
+        for (let i = 0; i + 1 < r.pts.length; i += 2) line.push([r.pts[i], r.pts[i + 1]])
+        if (line.length < 2) continue
+        const d = (r.width ?? 6) / 2 + 11
+        for (const side of [offsetLine(line, d), offsetLine(line, -d)]) {
+          let run: [number, number][] = []
+          for (let i = 0; i + 1 < side.length; i++) { const [ax, az] = side[i], [bx, bz] = side[i + 1], k = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 4)); for (let s = i ? 1 : 0; s <= k; s++) { const x = ax + (bx - ax) * s / k, z = az + (bz - az) * s / k; if (lane(x, z)) run.push([x, z]); else { if (run.length >= 8) edges.push(run); run = [] } } }
+          if (run.length >= 8) edges.push(run)
+        }
+      }
       const fz = fuseHedges([real.map((l) => simplifyLine(l, 0.5)), edges.map((l) => simplifyLine(l, 0.5))], { minLen: 20 })
       fz.hedges.forEach((h, k) => {
         result!.hedges.push(h)
