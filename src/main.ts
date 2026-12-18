@@ -5269,7 +5269,7 @@ $<HTMLButtonElement>('wTest').addEventListener('click', () =>
 )
 // water changes where the roads are cut (bridge gaps): the roads always go with it
 // roads that get a wooden bridge instead of a concrete one
-const DIRT_ROADS = new Set<RoadType>(['dirt', 'dirt2', 'forest', 'trailDirt', 'trailGravel', 'trailForest'])
+const DIRT_ROADS = new Set<RoadType>(['dirt', 'dirt2', 'forest', 'trailDirt', 'trailGravel', 'gravel', 'trailForest'])
 /** road signs out of the placed buildings (an image map keeps its drawn houses where they are) */
 function mySigns() { return signsClearOf(roadSigns(roads, $<HTMLInputElement>('roadLeft').checked), settled.map((b) => b.corners ?? [])) }
 function waterAndRoads(): Project {
