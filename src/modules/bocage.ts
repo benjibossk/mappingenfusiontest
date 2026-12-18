@@ -239,3 +239,14 @@ export function offsetLine(h: Pt[], d: number): Pt[] {
   })
 }
 export const simplifyLine = (pts: Pt[], tol: number): Pt[] => simplify(pts, tol)
+
+/** PrefabGenerator overrides that turn a vanilla Bushline into a continuous bocage bank. Left at their prefab values
+ *  the hedges come out as scattered clumps: PG_Vegetation_CorylusBushline throws its bushes up to 8 m off the line
+ *  every 4 m with 3 m gaps, and PG_Bushline_Corylus_01 (inherited by Sorbus / Small) culls bushes with a Perlin
+ *  density mask. `row` 0 = the main row, 1 = the staggered twin row. */
+export function hedgeParams(row: number): { paramKeys: string[]; paramValues: string[] } {
+  return {
+    paramKeys: ['m_fDistance', 'm_fOffsetVariance', 'm_fGap', 'm_bPerlinDens', 'm_fPerlinThrowAway'],
+    paramValues: [row ? '2.2' : '1.6', row ? '0.7' : '0.5', '0', '0', '0'],
+  }
+}

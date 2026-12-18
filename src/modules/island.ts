@@ -79,6 +79,9 @@ const COVER: Record<string, [number, number, number]> = {
 // cereal parcels are still green (Grass_03, tall), built-up ground is yards and verges (Grass_02):
 // Crop_Field_01 read as bare brown stubble and Concrete_01 as grey slabs in the bocage and the village
 const COVER_OF = ['', 'ForestDeciduous_01_Base', 'ForestConiferous_01_Base', 'ForestDeciduous_01_Base', 'Grass_03', 'Heather_01', 'Grass_02', 'Grass_02', 'Grass_03', 'Dirt_02', 'BeachGrass_01', 'Grass_02', 'Grass_02', 'Grass_03_coastal']
+// the bocage parcels read as dry yellow grass with Grass_03 (crops) / Grass_02 (meadows) alone in game: the lush
+// Grass_01 takes most of each parcel, the old surface stays as a share for variety
+const COVER_MIX: Record<string, [string, number][]> = { Grass_03: [['Grass_01', 0.65], ['Grass_03', 0.35]], Grass_02: [['Grass_01', 0.6], ['Grass_02', 0.4]] }
 export const SURFACE_COLOURS: Record<string, [number, number, number]> = { ...COLOURS, ...COVER }
 
 function rng(seed: number) {
@@ -274,7 +277,7 @@ export function computeSurfaces(grid: Grid, heights: number[], maxHeight: number
       const w = (3 - Math.abs(dr)) * (3 - Math.abs(dc))
       tot += w
       const j = rr * cols + cc, k = cover![j] && heights[j] > 1 ? COVER_OF[cover![j]] : ''
-      if (k) m.set(k, (m.get(k) ?? 0) + w)
+      if (k) for (const [kk, f] of COVER_MIX[k] ?? [[k, 1]]) m.set(kk, (m.get(kk) ?? 0) + w * f)
     }
     for (const [k, v] of m) m.set(k, v / tot)
     return m
@@ -378,7 +381,7 @@ export function computeSurfaces(grid: Grid, heights: number[], maxHeight: number
     const heath = cover ? open * 0.2 * band(h, maxHeight * 0.5, maxHeight * 0.75) : 0
     if (cover) for (const k of Object.keys(COVER)) weights[k].push(rest * (share?.get(k) ?? 0) + (k === 'Heather_01' ? heath : 0))
     // beach / dune cover reuses coast surfaces already pushed for this vertex: add to their last weight
-    if (share) for (const [k, v] of share) if (!(k in COVER)) { const a = weights[k]; a[a.length - 1] += rest * v }
+    if (share) for (const [k, v] of share) if (!(k in COVER) && k !== 'Grass_01') { const a = weights[k]; a[a.length - 1] += rest * v }
     weights.MountainGrass_01.push((open - heath) * mountain)
     // open land is not one grass: Arland mixes Grass_03 30 % + Grass_02 8 % + scree-grass + heather in 50-300 m patches
     // (FIELDS_SURFACES_VANILLA §1/§4). Picture 120: the biome grass alone was 75 % of the land, one beige sheet.
@@ -387,7 +390,7 @@ export function computeSurfaces(grid: Grid, heights: number[], maxHeight: number
     // ~145/110 mix on 81 % of picture 120, blotches in game
     const lush = cover ? band(variants((c * step) / 110 + 37, (r * step) / 110 + 11), 0.61, 0.65) : 0
     weights.Grass_02[weights.Grass_02.length - 1] += (open - heath) * (1 - mountain) * lush
-    weights.Grass_01.push((open - heath) * (1 - mountain) * (1 - lush))
+    weights.Grass_01.push((open - heath) * (1 - mountain) * (1 - lush) + rest * (share?.get('Grass_01') ?? 0)) // + its field / meadow share (COVER_MIX), pushed last
   }
   for (const k of names) weights[k] = weights[k].map((w) => (w < 1 / 255 ? 0 : w))
   const out = names.map((name) => ({ minX: grid.minX, minZ: grid.minZ, step, cols, rows, name, weights: weights[name] }))

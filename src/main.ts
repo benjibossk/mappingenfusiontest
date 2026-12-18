@@ -19,7 +19,7 @@ import { loadTrace, saveTrace, traceDataUrl } from './traceStore'
 import { cemeteryPathMasks, parcelGroundMasks, yardSurfaceMasks } from './modules/parcelground'
 import { POWER_DEFAULTS, mergePowerLines, powerCorridorMasks, powerCorridorTest, tieJunctions, placePoles, poleDirtMasks, powerLineShape, type PowerKind, type PowerLine, type PowerStyle } from './modules/power'
 import { powerKindOf } from './modules/osmImport'
-import { fuseHedges, hedgeGeneratorPick, offsetLine, parcelEdgeHedges, simplifyLine } from './modules/bocage'
+import { fuseHedges, hedgeGeneratorPick, hedgeParams, offsetLine, parcelEdgeHedges, simplifyLine } from './modules/bocage'
 import { powerWorld } from './modules/worldpower'
 import { pruneDanglingLines, accessShapes, gridTopology, planGrid, stationEntities, type PowerDistrib, type GridSite, type Station } from './modules/powergrid'
 import { FOREST_AVOID, GENERATORS, forestAvoidMissing, withAvoid, type Project, type ProjectEntity, type ProjectShape } from './project'
@@ -4632,7 +4632,7 @@ function applyRealPlace(r: RealPlace) {
       fz.hedges.forEach((h, k) => {
         result!.hedges.push(h)
         const src = k < fz.perSource[0] ? 'OSM' : 'OSMEDGE'
-        for (const [row, line] of [h, offsetLine(h, 1.6)].entries()) result!.shapes.push({ id: `${src}_Hedge_${result!.shapes.length}${row ? 'b' : ''}`, kind: 'spline', closed: false, points: line.flat().map((v) => Math.round(v * 100) / 100), generator: row ? GENERATORS.hedgeCorylus01 : hedgeGen(h) })
+        for (const [row, line] of [h, offsetLine(h, 1.6)].entries()) result!.shapes.push({ id: `${src}_Hedge_${result!.shapes.length}${row ? 'b' : ''}`, kind: 'spline', closed: false, points: line.flat().map((v) => Math.round(v * 100) / 100), generator: row ? GENERATORS.hedgeCorylus01 : hedgeGen(h), ...hedgeParams(row) })
       })
     }
     if (o.buildings.length) { const b = osmBuildings(o.buildings, undefined, roads); settled = b.placed.filter((p) => p.corners.every((_, i) => i % 2 === 1 || dry(p.corners[i], p.corners[i + 1]))); bSkipped = b.skipped + b.placed.length - settled.length; setInfo() 
