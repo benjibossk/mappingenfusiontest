@@ -67,6 +67,26 @@ function pascal(s) {
   return Buffer.concat([len, b]);
 }
 
+// Douglas-Peucker on [x, z] points, endpoints kept (iterative, long roads would overflow recursion); returns the keep mask
+function simplifyLine(P, eps) {
+  if (P.length < 3) return P;
+  const keep = new Uint8Array(P.length); keep[0] = keep[P.length - 1] = 1;
+  const stack = [[0, P.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop();
+    const [ax, az] = P[a], [bx, bz] = P[b];
+    const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
+    let dm = 0, ix = -1;
+    for (let i = a + 1; i < b; i++) {
+      const [px, pz] = P[i];
+      const d = L > 1e-9 ? Math.abs(dx * (az - pz) - dz * (ax - px)) / L : Math.hypot(px - ax, pz - az);
+      if (d > dm) { dm = d; ix = i; }
+    }
+    if (ix >= 0 && dm > eps) { keep[ix] = 1; stack.push([a, ix], [ix, b]); }
+  }
+  return keep;
+}
+
 function readPascal(buf, offset) {
   const len = buf.readInt32LE(offset);
   return { value: buf.toString("utf-8", offset + 4, offset + 4 + len), next: offset + 4 + len };
@@ -336,6 +356,25 @@ const server = createServer(async (req, res) => {
         if (size + n > partSize && (cur.shapes.length || cur.entities.length)) { parts.push(cur); cur = { shapes: [], entities: [] }; size = 0; }
         cur[key].push(item); size += n;
       };
+      // dense shapes blow up the Workbench: 124 road splines with 12316 points (one every ~2.5 m) made the road
+      // generators take +13 GB private memory within 9 s after the part; the same roads with 2083 points (0.5 m
+      // Douglas-Peucker) stay flat at 3.6 GB. Tolerance: MG_SIMPLIFY_EPS (m), 0 disables.
+      const eps = Number(process.env.MG_SIMPLIFY_EPS ?? 0.5);
+      if (eps > 0) {
+        let before = 0, after = 0;
+        for (const s of project.shapes) {
+          if (!Array.isArray(s.points) || s.points.length < 8 || s.perPoint || s.powerSource || s.junctions?.length) continue; // power poles / junctions use point indices
+          const P = [];
+          for (let i = 0; i + 1 < s.points.length; i += 2) P.push([s.points[i], s.points[i + 1]]);
+          const keep = simplifyLine(P, eps);
+          const Q = P.filter((_, i) => keep[i]);
+          if (s.closed && Q.length < 3) continue;
+          before += P.length; after += Q.length;
+          s.points = Q.flat();
+          if (Array.isArray(s.lift) && s.lift.length === P.length) s.lift = s.lift.filter((_, i) => keep[i]); // lift = one value per point
+        }
+        console.log(`[apply] shape points simplified ${before} -> ${after} (eps ${eps} m)`);
+      }
       for (const s of project.shapes) add("shapes", s);
       // MG_ProjectEntity reads these as int (JsonApiStruct): a value with decimals is dropped, the object
       // then stands at 0 deg (1401 / 9114 objects of seed 21: vanilla port, sawmill, mine, town sites)
