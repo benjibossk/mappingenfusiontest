@@ -23,6 +23,7 @@ export const SURFACE_PRIORITY: Record<string, number> = {
   Pebbles_02: 35,
   BeachGrass_01: 30,
   SeaBed_01: 30,
+  Grass_03: 22,
   Grass_02: 20,
   Grass_03_coastal: 15,
   MountainGrass_01: 12,

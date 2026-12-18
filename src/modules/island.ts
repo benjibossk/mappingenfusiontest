@@ -68,11 +68,14 @@ const COVER: Record<string, [number, number, number]> = {
   Heather_01: [112, 92, 96],
   Concrete_01: [150, 150, 146],
   Dirt_01: [140, 116, 86],
+  Grass_03: [92, 104, 58],
 }
 /** cover codes of cover.ts, in order: 1 broadleaved, 2 needleleaved, 3 mixed, 4 field, 5 shrubs, 6 built-up, 7 bare, 8 ploughed,
  *  9 sand beach, 10 dunes (OSM natural=beach/sand/dune: painted with the coast surfaces, not a COVER entry),
  *  11 pasture (Grass_02 meadow), 13 marsh (OSM natural=wetland: wet coastal grass), 12 orchard (Grass_02 too: only surfaces pushed before the cover loop can take a share) - bocage.ts */
-const COVER_OF = ['', 'ForestDeciduous_01_Base', 'ForestConiferous_01_Base', 'ForestDeciduous_01_Base', 'Crop_Field_01', 'Heather_01', 'Concrete_01', 'Dirt_01', 'Crop_Field_02', 'Dirt_02', 'BeachGrass_01', 'Grass_02', 'Grass_02', 'Grass_03_coastal']
+// June 1944: cereal parcels are still green (Grass_03, tall), built-up ground is yards and verges (Grass_02):
+// Crop_Field_01 read as bare brown stubble and Concrete_01 as grey slabs in the bocage and the village
+const COVER_OF = ['', 'ForestDeciduous_01_Base', 'ForestConiferous_01_Base', 'ForestDeciduous_01_Base', 'Grass_03', 'Heather_01', 'Grass_02', 'Dirt_01', 'Crop_Field_02', 'Dirt_02', 'BeachGrass_01', 'Grass_02', 'Grass_02', 'Grass_03_coastal']
 export const SURFACE_COLOURS: Record<string, [number, number, number]> = { ...COLOURS, ...COVER }
 
 function rng(seed: number) {
