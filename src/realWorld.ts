@@ -10,6 +10,7 @@ import {
 } from './modules/dem'
 import { canopyClasses } from './modules/canopy'
 import { relief1944 } from './modules/relief1944'
+import { setSignsEra1944 } from './modules/roads'
 import { CREDITS, coverage, fetchIgn, inFrance, fetchImagery, fetchIgnHistoric, fetchTerrarium, fetchWorldCover } from './modules/sources'
 import { WORLDCOVER, WORLDCOVER_TEMPERATE } from './modules/cover'
 import * as turf from '@turf/turf'
@@ -493,6 +494,7 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
         osm.forests.push(...wcForests.map((pts) => ({ pts, leaf: 'mixed' as const })))
         adapted = adaptForGame(osm, { ...ADAPT_DEFAULTS, minForest: Math.max(0, num('rwMinForest')) * 10000 })
       }
+      setSignsEra1944(ck('rwEra1944'))
       if (ck('rwOsm')) {
         if (!d.crs) throw new Error(t('rw.noGeo'))
         const o: OsmOptions = {

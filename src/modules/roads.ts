@@ -600,8 +600,17 @@ const CHEVRON = {
 
 /** a roundabout ring: a closed loop (first and last control points within 1 m) or an RB_ road */
 const isRing = (r: Road) => r.id.startsWith('RB_') || (r.pts.length >= 8 && Math.hypot(r.pts[0] - r.pts[r.pts.length - 2], r.pts[1] - r.pts[r.pts.length - 1]) < 1)
+//! 1944 maps (Real World option era1944) get no road signs at all: every vanilla sign is modern.
+//! Kept in localStorage so a reloaded project still knows its era.
+const ERA_KEY = 'mg.era1944'
+export function setSignsEra1944(on: boolean) {
+  try { localStorage.setItem(ERA_KEY, on ? '1' : '0') } catch { /* no storage */ }
+}
+const era1944 = () => { try { return localStorage.getItem(ERA_KEY) === '1' } catch { return false } }
+
 export function roadSigns(roads: Road[], driveLeft = false): ProjectEntity[] {
   const out: ProjectEntity[] = []
+  if (era1944()) return out
   const rank = (r: Road) => (isPaved(r.type) ? 3 : r.type.startsWith('trail') ? 1 : 2)
   // place a sign `back` metres before point i of `line`, for traffic moving in direction dir (+1/-1)
   const place = (id: string, prefab: string, line: number[], i: number, dir: number, back: number, side: number) => {
