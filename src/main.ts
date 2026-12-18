@@ -5254,9 +5254,12 @@ $<HTMLButtonElement>('wSend').addEventListener('click', () =>
   }),
 )
 
+const inPoly = (x: number, z: number, p: number[]) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const zi = p[i + 1], zj = p[j + 1]; if ((zi > z) !== (zj > z) && x < (p[j] - p[i]) * (z - zi) / (zj - zi) + p[i]) c = !c } return c }
 /** mapped marshes (cover code 13): a Phragmites reed bed over each (vanilla generator, same as the riparian reeds) */
 function marshReeds(): ProjectShape[] {
-  return riparianShapes(areas.filter((a) => a.id.startsWith('MARSH_OSM_') && a.pts.length >= 6).map((a) => ({ id: `${a.id}_Reed`, kind: 'reed' as const, water: a.id, side: 1 as const, pts: a.pts })), { autumn: isAutumnBiome(biome(currentBiome)) })
+  // a mapped wetland that reaches the foreshore (tidal flats) would grow reeds in the sea: keep only the dry ones
+  const dry = (p: number[]) => { if (!terrain) return true; let n = 0, wet = 0; const [x0, z0, x1, z1] = p.reduce((b, v, i) => i % 2 ? [b[0], Math.min(b[1], v), b[2], Math.max(b[3], v)] : [Math.min(b[0], v), b[1], Math.max(b[2], v), b[3]], [1e9, 1e9, -1e9, -1e9]); for (let x = x0; x <= x1; x += 40) for (let z = z0; z <= z1; z += 40) if (inPoly(x, z, p)) { n++; if (heightAt(terrain, x, z) < 0.5) wet++ } return n === 0 || wet / n < 0.1 }
+  return riparianShapes(areas.filter((a) => a.id.startsWith('MARSH_OSM_') && a.pts.length >= 6 && dry(a.pts)).map((a) => ({ id: `${a.id}_Reed`, kind: 'reed' as const, water: a.id, side: 1 as const, pts: a.pts })), { autumn: isAutumnBiome(biome(currentBiome)) })
 }
 // riparian band along the drawn rivers / lakes: width from the height above the water + the bank grade
 // drawn rivers / lakes edited: the band follows (debounced), forests are left alone then
