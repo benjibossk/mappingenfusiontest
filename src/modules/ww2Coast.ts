@@ -146,7 +146,7 @@ export function makeWw2Coast(ground: (x: number, z: number) => number, o: CoastO
     for (let c = 0; c < 3; c++) {
       const dx = xs[i] + (rand() - 0.5) * 6, dz = z - 2 - rand() * 22
       const g = ground(dx, dz)
-      if (g < 0.3 || g > 4) continue // dry sand only
+      if (g <= 0 || g > 4) continue // dry sand only (Utah: the upper beach is flat, 0-0.3 m)
       const r = rand()
       if (r < 0.18) put(rand() < 0.8 ? P.hedgehog : P.hedgehog2, dx, dz, rand() * 360)
       else if (r < 0.32) put(pick(P.stakes), dx, dz, rand() * 360, { pitch: -(10 + rand() * 60), roll: (rand() - 0.5) * 30, scalepm: 400 + Math.floor(rand() * 150) })
@@ -156,7 +156,7 @@ export function makeWw2Coast(ground: (x: number, z: number) => number, o: CoastO
     if (i % 40 === 20) {
       const bz = z - 8 - rand() * 10
       const g = ground(xs[i], bz)
-      if (g > 0.3 && g < 4) put(pick(P.barricades), xs[i], bz, rand() * 360)
+      if (g > 0 && g < 4) put(pick(P.barricades), xs[i], bz, rand() * 360)
     }
   }
 
