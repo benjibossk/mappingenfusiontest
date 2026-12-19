@@ -138,6 +138,28 @@ export function makeWw2Coast(ground: (x: number, z: number) => number, o: CoastO
     }
   }
 
+  // 1d. dry sand above the high-water line (between the waterline and the wall foot): obstacles dragged up,
+  //     loose wire, big shell holes, so the upper beach reads as a battlefield and not an empty strip
+  for (let i = 0; i < xs.length; i++) {
+    const z = sm[i]
+    if (z == null) continue
+    for (let c = 0; c < 3; c++) {
+      const dx = xs[i] + (rand() - 0.5) * 6, dz = z - 2 - rand() * 22
+      const g = ground(dx, dz)
+      if (g < 0.3 || g > 4) continue // dry sand only
+      const r = rand()
+      if (r < 0.18) put(rand() < 0.8 ? P.hedgehog : P.hedgehog2, dx, dz, rand() * 360)
+      else if (r < 0.32) put(pick(P.stakes), dx, dz, rand() * 360, { pitch: -(10 + rand() * 60), roll: (rand() - 0.5) * 30, scalepm: 400 + Math.floor(rand() * 150) })
+      else if (r < 0.44) put(P.wireTriple, dx, dz, rand() * 360)
+      else if (r < 0.70) put(P.craters[0], dx, dz, rand() * 360, { scalepm: 1500 + Math.floor(rand() * 1000) })
+    }
+    if (i % 40 === 20) {
+      const bz = z - 8 - rand() * 10
+      const g = ground(xs[i], bz)
+      if (g > 0.3 && g < 4) put(pick(P.barricades), xs[i], bz, rand() * 360)
+    }
+  }
+
   // 2. wire along the top of the beach (coils end to end) and knife rests at the beach exits
   for (let i = 0; i + 1 < xs.length; i++) {
     const a = sm[i], b = sm[i + 1]
