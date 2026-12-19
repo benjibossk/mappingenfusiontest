@@ -818,6 +818,40 @@
           "src": "hand: from enfumap Anizay ground (Dirt_01 measure) darkened and warmed: in the desert biome the river bed (Pebbles_01 -> scree role) and scree export as Debris_Rock_01, read as wet sandy bed"
         }
       }
+    },
+    "temperate_everon": {
+      "surfaces": {
+        "Grass_01": {
+          "rgb": [
+            70,
+            96,
+            40
+          ],
+          "grain": 0.8,
+          "scale": 3,
+          "src": "hand: June Normandy bocage, lush green (the Arland olive read dry yellow on MG_Utah4k)"
+        },
+        "Grass_02": {
+          "rgb": [
+            60,
+            82,
+            36
+          ],
+          "grain": 0.8,
+          "scale": 3,
+          "src": "hand: June Normandy bocage, lush green (the Arland olive read dry yellow on MG_Utah4k)"
+        },
+        "Grass_03": {
+          "rgb": [
+            88,
+            98,
+            46
+          ],
+          "grain": 0.8,
+          "scale": 3,
+          "src": "hand: June Normandy bocage, lush green (the Arland olive read dry yellow on MG_Utah4k), cereal still green"
+        }
+      }
     }
   }
 }
