@@ -4591,6 +4591,7 @@ function applyRealPlace(r: RealPlace) {
     for (const x of o.rivers) waters.push({ id: nextWaterId('river'), type: 'river', pts: x.pts, width: x.width, depth: 1.5 })
     for (const x of o.lakes) waters.push({ id: nextWaterId('lake'), type: 'lake', pts: x, width: 0, depth: 2 })
     // marshes: wet grass cover (code 13), no invented water: only the mapped lakes / rivers hold water
+    marshKinds.clear(); o.wetlands.forEach((_x, k) => marshKinds.set(`MARSH_OSM_${k + 1}`, o.wetlandKinds?.[k] ?? ''))
     o.wetlands.forEach((x, k) => areas.push({ id: `MARSH_OSM_${k + 1}`, kind: 'field', code: 13, pts: x }))
     for (const s of o.sites) if (dry(s.x, s.z)) sites.push({ id: nextSiteId(s.kind), x: s.x, z: s.z, kind: s.kind, ...(s.name ? { name: s.name } : {}) })
     o.forests.forEach((f, k) => areas.push({ id: `FOREST_OSM_${k + 1}`, kind: 'forest', leaf: f.leaf, ...(f.tall ? { tall: f.tall } : {}), pts: f.pts }))
@@ -5299,10 +5300,39 @@ $<HTMLButtonElement>('wSend').addEventListener('click', () =>
 
 const inPoly = (x: number, z: number, p: number[]) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const zi = p[i + 1], zj = p[j + 1]; if ((zi > z) !== (zj > z) && x < (p[j] - p[i]) * (z - zi) / (zj - zi) + p[i]) c = !c } return c }
 /** mapped marshes (cover code 13): a Phragmites reed bed over each (vanilla generator, same as the riparian reeds) */
+// wetland=* subtypes: reedbed / saltmarsh are reed beds; marsh (in the Cotentin: grazed wet meadows
+// cut by ditches) gets scattered reed clumps; wet meadows, bogs, untagged wetlands stay grass
+const REED_FULL = new Set(['reedbed', 'saltmarsh'])
+const REED_PATCHY = new Set(['marsh'])
+const marshKinds = new Map<string, string>()
+/** reed clumps over a marsh: ~1 cell in 4 of a 90 m grid gets a 10-28 m blob, seeded by the outline */
+function reedClumps(id: string, p: number[]): number[][] {
+  let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9
+  for (let i = 0; i + 1 < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]) }
+  let seed = Math.round(x0 * 7 + z0 * 13) >>> 0
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 }
+  const out: number[][] = [], cell = 90
+  for (let cx = x0; cx < x1; cx += cell) for (let cz = z0; cz < z1; cz += cell) {
+    const keep = rnd() < 0.25, x = cx + rnd() * cell, z = cz + rnd() * cell, r = 10 + rnd() * 18
+    if (!keep || !inPoly(x, z, p)) continue
+    const pts: number[] = []
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, rr = r * (0.6 + rnd() * 0.5); pts.push(Math.round((x + Math.cos(a) * rr) * 10) / 10, Math.round((z + Math.sin(a) * rr) * 10) / 10) }
+    out.push(pts)
+  }
+  void id
+  return out
+}
 function marshReeds(): ProjectShape[] {
   // a mapped wetland that reaches the foreshore (tidal flats) would grow reeds in the sea: keep only the dry ones
   const dry = (p: number[]) => { if (!terrain) return true; let n = 0, wet = 0; const [x0, z0, x1, z1] = p.reduce((b, v, i) => i % 2 ? [b[0], Math.min(b[1], v), b[2], Math.max(b[3], v)] : [Math.min(b[0], v), b[1], Math.max(b[2], v), b[3]], [1e9, 1e9, -1e9, -1e9]); for (let x = x0; x <= x1; x += 40) for (let z = z0; z <= z1; z += 40) if (inPoly(x, z, p)) { n++; if (heightAt(terrain, x, z) < 0.5) wet++ } return n === 0 || wet / n < 0.1 }
-  return riparianShapes(areas.filter((a) => a.id.startsWith('MARSH_OSM_') && a.pts.length >= 6 && dry(a.pts)).map((a) => ({ id: `${a.id}_Reed`, kind: 'reed' as const, water: a.id, side: 1 as const, pts: a.pts })), { autumn: isAutumnBiome(biome(currentBiome)) })
+  const marsh = areas.filter((a) => a.id.startsWith('MARSH_OSM_') && a.pts.length >= 6 && dry(a.pts))
+  const patches = marsh.flatMap((a) => {
+    const kind = marshKinds.get(a.id) ?? ''
+    if (REED_FULL.has(kind)) return [{ id: `${a.id}_Reed`, kind: 'reed' as const, water: a.id, side: 1 as const, pts: a.pts }]
+    if (REED_PATCHY.has(kind)) return reedClumps(a.id, a.pts).map((pts, k) => ({ id: `${a.id}_Reed${k + 1}`, kind: 'reed' as const, water: a.id, side: 1 as const, pts }))
+    return []
+  })
+  return riparianShapes(patches, { autumn: isAutumnBiome(biome(currentBiome)) })
 }
 // riparian band along the drawn rivers / lakes: width from the height above the water + the bank grade
 // drawn rivers / lakes edited: the band follows (debounced), forests are left alone then

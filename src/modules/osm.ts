@@ -34,6 +34,7 @@ export interface OsmResult {
   rivers: { pts: number[]; width: number }[]
   lakes: number[][]
   wetlands: number[][] // marsh outlines (flooded in 1944)
+  wetlandKinds?: string[] // wetland=* subtype per outline ('' when untagged)
   beaches: { pts: number[]; dune: boolean }[] // natural=beach/sand/dune
   hedges: number[][] // hedgerow polylines, local metres
   forests: { pts: number[]; leaf: 'broad' | 'needle' | 'mixed'; tall?: 'low' | 'mid' | 'high' }[]
@@ -171,7 +172,7 @@ export function osmToMap(data: unknown, toLocal: (lon: number, lat: number) => P
   const h = size / 2
   const bbox: [number, number, number, number] = [0, 0, size, size]
   const loc = (g: { lat: number; lon: number }[]): Pt[] => g.map(({ lat, lon }) => { const [x, z] = toLocal(lon, lat); return [x + h, z + h] })
-  const out: OsmResult = { roads: [], rivers: [], lakes: [], wetlands: [], beaches: [], hedges: [], forests: [], fields: [], sites: [], buildings: [] }
+  const out: OsmResult = { roads: [], rivers: [], lakes: [], wetlands: [], wetlandKinds: [], beaches: [], hedges: [], forests: [], fields: [], sites: [], buildings: [] }
 
   const lines = (pts: Pt[]): Pt[][] => {
     if (pts.length < 2) return []
@@ -227,7 +228,7 @@ export function osmToMap(data: unknown, toLocal: (lon: number, lat: number) => P
     } else if (rule.layer === 'lake') {
       for (const r of polys(wayRings())) if (area(r) > p.minArea!) out.lakes.push(ringPts(r, p.tolerance!))
     } else if (rule.layer === 'wetland') {
-      for (const r of polys(wayRings())) if (area(r) > p.minArea!) out.wetlands.push(ringPts(r, p.tolerance!))
+      for (const r of polys(wayRings())) if (area(r) > p.minArea!) { out.wetlands.push(ringPts(r, p.tolerance!)); out.wetlandKinds!.push(t.wetland ?? '') }
     } else if (rule.layer === 'beach') {
       for (const r of polys(wayRings())) if (area(r) > p.minArea!) out.beaches.push({ pts: ringPts(r, p.tolerance!), dune: t.natural === 'dune' })
     } else if (rule.layer === 'hedge') {
