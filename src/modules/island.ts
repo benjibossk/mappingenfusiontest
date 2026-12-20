@@ -81,7 +81,7 @@ const COVER: Record<string, [number, number, number]> = {
 const COVER_OF = ['', 'ForestDeciduous_01_Base', 'ForestConiferous_01_Base', 'ForestDeciduous_01_Base', 'Grass_03', 'Heather_01', 'Grass_02', 'Grass_02', 'Grass_03', 'Dirt_02', 'BeachGrass_01', 'Grass_02', 'Grass_02', 'Grass_03_coastal']
 // the bocage parcels read as dry yellow grass with Grass_03 (crops) / Grass_02 (meadows) alone in game: the lush
 // Grass_01 takes most of each parcel, the old surface stays as a share for variety
-const COVER_MIX: Record<string, [string, number][]> = { Grass_03: [['Grass_01', 0.65], ['Grass_03', 0.35]], Grass_02: [['Grass_01', 0.6], ['Grass_02', 0.4]] }
+const COVER_MIX: Record<string, [string, number][]> = { Grass_03: [['Grass_01', 0.85], ['Grass_03', 0.15]], Grass_02: [['Grass_01', 0.8], ['Grass_02', 0.2]], Grass_03_coastal: [['Grass_01', 0.7], ['Grass_03_coastal', 0.3]], Heather_01: [['Grass_01', 0.8], ['Heather_01', 0.2]] }
 export const SURFACE_COLOURS: Record<string, [number, number, number]> = { ...COLOURS, ...COVER }
 
 function rng(seed: number) {
