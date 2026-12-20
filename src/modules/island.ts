@@ -81,7 +81,8 @@ const COVER: Record<string, [number, number, number]> = {
 const COVER_OF = ['', 'ForestDeciduous_01_Base', 'ForestConiferous_01_Base', 'ForestDeciduous_01_Base', 'Grass_03', 'Heather_01', 'Grass_02', 'Grass_02', 'Grass_03', 'Dirt_02', 'BeachGrass_01', 'Grass_02', 'Grass_02', 'Grass_03_coastal']
 // the bocage parcels read as dry yellow grass with Grass_03 (crops) / Grass_02 (meadows) alone in game: the lush
 // Grass_01 takes most of each parcel, the old surface stays as a share for variety
-const COVER_MIX: Record<string, [string, number][]> = { Grass_03: [['Grass_01', 0.85], ['Grass_03', 0.15]], Grass_02: [['Grass_01', 0.8], ['Grass_02', 0.2]], Grass_03_coastal: [['Grass_01', 0.7], ['Grass_03_coastal', 0.3]], Heather_01: [['Grass_01', 0.8], ['Heather_01', 0.2]] }
+// OSM sand above the tide line (Utah dunes behind the seawall) read as brown dirt with Dirt_02 alone: marram grass takes most of it
+const COVER_MIX: Record<string, [string, number][]> = { Grass_03: [['Grass_01', 0.85], ['Grass_03', 0.15]], Grass_02: [['Grass_01', 0.8], ['Grass_02', 0.2]], Grass_03_coastal: [['Grass_01', 0.7], ['Grass_03_coastal', 0.3]], Heather_01: [['Grass_01', 0.8], ['Heather_01', 0.2]], Dirt_02: [['BeachGrass_01', 0.75], ['Dirt_02', 0.25]] }
 export const SURFACE_COLOURS: Record<string, [number, number, number]> = { ...COLOURS, ...COVER }
 
 function rng(seed: number) {
@@ -325,7 +326,11 @@ export function computeSurfaces(grid: Grid, heights: number[], maxHeight: number
     const fakeCoast = h > 0 ? band(slope, 0.3, 0.5) : 0
     // 1944 foreshore (relief1944.ts, -1.7..+2.5 m over up to 500 m): the whole tidal flat and upper beach are sand
     const fore = !wetInl && !covered0(i, h) && h > -2.2 && h < 3 ? band(h, -2.2, -1.6) * (1 - band(h, 2.4, 3)) * (1 - band(toOpen[i], 450, 650)) * (1 - fakeCoast) : 0
-    const foreSand = take(fore)
+    const foreAll = take(fore)
+    // the Utah lidar has no dune relief (flat 2-3 m to the sea): the landward end of the foreshore band is the dune
+    // belt behind the seawall, marram grass rather than bare sand meeting the meadow (beach2.png)
+    const dune = foreAll * 0.8 * band(toOpen[i], 300, 420) + (h > 1 && !wetInl ? take(0.8 * band(toOpen[i], 180, 240) * (1 - band(toOpen[i], 380, 460)) * (1 - band(h, 5, 7)) * (1 - fakeCoast)) : 0)
+    const foreSand = foreAll - dune
     const shore0 = take(band(h, -4, -2) * (1 - band(h, 0.5, 1.5)) * (h > -0.5 ? 1 - band(toWater[i], 4, 10) : 1) * (1 - fakeCoast))
     // that strip is mostly sand, a few pebbles (beach sand above the water, sandy bed under it): all shingle, the
     // shallow shelf (-2.5..-0.5 m, 90-100 % Pebbles_02) showed as a line of dark rocks along the whole gentle south
@@ -364,7 +369,7 @@ export function computeSurfaces(grid: Grid, heights: number[], maxHeight: number
     // it: picture 120 round 20 showed a dark green rim and no beach
     const beachSand = beach * (1 - band(h, 1.5, 2.5)) // the low strip of the beach is bare sand
     weights.Dirt_02.push(edgeSand + bare + villageDirt + wetSand + dryShore + beachSand + foreSand) // sandy look
-    weights.BeachGrass_01.push(beach - beachSand + sand)
+    weights.BeachGrass_01.push(beach - beachSand + sand + dune)
     weights.Grass_03_coastal.push(coastal)
     weights.Rock_01.push(rock)
     weights.Debris_Rock_01.push(scree)
