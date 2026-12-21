@@ -46,7 +46,14 @@ const STEP = 6
 const yawAlong = (dx: number, dz: number) => (Math.atan2(-dz, dx) * 180) / Math.PI // local X axis on (dx, dz)
 const turnOf = (a: number, b: number) => ((b - a + 540) % 360) - 180
 
-interface Piece { x: number; z: number; yaw: number; kind: 'mid' | 'junction' | 'gap' }
+interface Piece { x: number; z: number; yaw: number; kind: 'mid' | 'junction' | 'gap'; shift?: number }
+
+/** a junction mesh is half a slot long: it sits in the half next to the sharper bend, the filler piece overlaps the straighter neighbour */
+function junctionShift(ring: Piece[], i: number): number {
+  const n = ring.length, p = ring[i]
+  const before = Math.abs(turnOf(ring[(i + n - 1) % n].yaw, p.yaw)), after = Math.abs(turnOf(p.yaw, ring[(i + 1) % n].yaw))
+  return after <= before ? 0 : 2.9
+}
 
 /** points exactly STEP apart along the closed polygon (chord walk), so the pieces chain without overlap */
 function chordWalk(poly: [number, number][]): [number, number][] {
@@ -106,7 +113,7 @@ export function makeTrenchNet(o: TrenchNetOptions): ProjectEntity[] {
   const n = ring.length
   if (n < 8 || ring.filter((p) => p.kind === 'mid').length < n / 2) return [] // no room for a position here
 
-  // rear pieces become junctions, evenly spread; the branch leaves at local (-3, +5), 70 degrees off the axis
+  // rear pieces become junctions, evenly spread; the branch leaves at local (-2.5, +4.7), 79 degrees off the axis
   const [rx, rz] = toWorld(0, 0, o.facing, 0, -1)
   const want = o.branches ?? 2
   const rear = ring.map((p, i) => ({ p, i })).filter(({ p }) => p.kind === 'mid' && (p.x - o.x) * rx + (p.z - o.z) * rz > D * 0.45)
@@ -114,8 +121,9 @@ export function makeTrenchNet(o: TrenchNetOptions): ProjectEntity[] {
     const { p, i } = rear[Math.min(rear.length - 1, Math.floor(((b + 0.5) / want) * rear.length))]
     if (p.kind !== 'mid' || ring[(i + 1) % n].kind === 'junction' || ring[(i + n - 1) % n].kind === 'junction') continue
     p.kind = 'junction'
-    let [x, z] = toWorld(p.x, p.z, p.yaw, -3, 5)
-    let yaw = p.yaw + 70 + 180 // local X now points away from the ring
+    p.shift = junctionShift(ring, i)
+    let [x, z] = toWorld(p.x, p.z, p.yaw, p.shift - 2.5, 4.7)
+    let yaw = p.yaw + 79 + 180 // local X now points away from the ring
     const target = o.facing + 90 + (rand() - 0.5) * 50 // rearwards
     const count = 6 + Math.floor(rand() * 6)
     const arm: Piece[] = []
@@ -138,7 +146,13 @@ export function makeTrenchNet(o: TrenchNetOptions): ProjectEntity[] {
     if (p.kind === 'gap') continue
     const prev = ring[(i + n - 1) % n], next = ring[(i + 1) % n]
     const at = (lx: number, lz: number) => toWorld(p.x, p.z, p.yaw, lx, lz)
-    if (p.kind === 'junction') put(P.junction, p.x, p.z, p.yaw, 0)
+    if (p.kind === 'junction') {
+      // the junction mesh only covers local x -2.8..0: a plain piece fills the other half of the slot
+      const shift = p.shift ?? 0
+      const [jx, jz] = at(shift, 0), [fx, fz] = at(shift ? -2.9 : 2.7, 0)
+      put(P.junction, jx, jz, p.yaw, 0)
+      put(P.bare, fx, fz, p.yaw, 0)
+    }
     else if (next.kind === 'gap') put(P.woodEnd, p.x, p.z, p.yaw + 180, 0)
     else if (prev.kind === 'gap') put(P.woodEnd, p.x, p.z, p.yaw, 0)
     else put(rand() < 0.15 ? P.bare : P.wood, p.x, p.z, p.yaw, 0)

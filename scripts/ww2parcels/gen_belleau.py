@@ -22,9 +22,9 @@ for r in json.load(open(os.path.join(ROOT, 'library', 'prefabs-catalogue.json'),
         if r.get('d'): DIM[r['g']] = r['d']
 
 NEW = {
-    'culvert': 'Culvert_01_small', 'tent_med': 'TentFIA_01_medical', 'tent_big': 'TentBig_02_green', 'med_box': 'EquipmentBoxWooden_Medical_01_US',
+    'culvert': 'Culvert_01_small', 'tent_med': 'TentUSSRMedical_01', 'tent_big': 'TentUSSR_01', 'med_box': 'EquipmentBoxWooden_Medical_01_US',
     'med_table': 'TableMedical_01', 'med_screen': 'MedicalScreen_01', 'bed': 'Bed_01',
-    'asparagus': 'WoodenRural_01_Pole', 'lime': 't_tilia_cordata_3s',
+    'asparagus': 'WoodLog_01_A', 'asparagus2': 'WoodLog_01_D', 'lean_to': 'Shed_02_line', 'well': 'Well_01', 'laundry': 'BasketLaundry_01', 'bucket': 'Bucket_01', 'clothesline': 'ClotheslineFrame_01', 'lime': 't_tilia_cordata_3s',
     'swall': 'StoneRetainingWall_01_8m', 'swall_end': 'StoneRetainingWall_01_End', 'cwall': 'ConcreteRetainingWall_01_8m',
     'tape': 'BarbedTape_01_Long', 'tape_low': 'BarbedTape_01_Long_noStake', 'pyramid': 'Dragonsteeth_01_old_V1',
     'bunker1c': 'Bunker_01_1fp_Camo', 'snowpole': 'WoodenSnowPole_01', 'crates': 'CrateWooden_01_plain', 'crate': 'WoodenPalletBox_01',
@@ -41,12 +41,22 @@ NEW = {
     'potato': 'PotatoCrop_01_Longline', 'bricks': 'Junk_01_single_bricks', 'pole': 'Powerline_LV_04_pole',
     'bridge': 'ConcreteBridge_01_Narrow_PillarSmall', 'hayS': 'HaystackSmall_01',
     'bankA': 'DirtCover_01_long_v1', 'bankB': 'DirtCover_01_long_v2', 'bankC': 'DirtCover_01_long_v3', 'bankS': 'DirtCover_01_short',
-    'reed': 'b_phragmites_australis_1', 'willow': 'b_salix_cinerea_1', 'willow2': 'b_salix_cinerea_1w',
+    'reed': 'b_phragmites_australis_1', 'marram': 'B_Calamagrostis_epigejos_1', 'marram2': 'B_Calamagrostis_epigejos_2', 'willow': 'b_salix_cinerea_1', 'willow2': 'b_salix_cinerea_1w',
     'alder': 't_alnus_glutinosa_2s', 'juniper': 'b_juniperus_communis_1s', 'rose': 'b_rosa_canina_1s', 'bramble': 'p_rubus_gracilis_0',
+    'shelter': 'ShelterMilitary_E_01', 'shelter_l': 'ShelterMilitary_E_01_long',
     'bunker3': 'Bunker_01_3fp', 'bunker3c': 'Bunker_01_3fp_Camo', 'net_s': 'CamoNet_Small_US', 'net_ammo': 'CamoNet_AmmoCache_US',
     'net_tent': 'CamoNet_Tent_US', 'pup': 'TentSmallUS_01', 'ammo': 'EquipmentBoxWooden_Ammunition_01_US',
     'barrel': 'BarrelFuel_01_closed_old', 'wire3': 'BarbedTape_01_Triple_noStake',
 }
+# plastered houses seen in Workbench: the closest vanilla ones to Norman render (the yellow and timber farmhouses are not)
+for key, guid, path, src in (
+        ('h_white', '6A4927BB36DFC030', 'House_Village_E_1I08/House_Village_E_1I08t_white', 'House_Village_E_1I08t'),
+        ('h_grey', 'A5852E783291D18A', 'House_Village_E_1I06/House_Village_E_1I06_white', 'House_Village_E_1I06'),
+        ('h_gable', '92AC652FED0FC35A', 'House_Village_E_1I02/House_Village_E_1I02_white', 'House_Village_E_1I02')):
+    CAT[path.split('/')[-1]] = '{%s}Prefabs/Structures/Houses/Village/%s.et' % (guid, path)
+    DIM[guid] = DIM[CAT[src][1:17]]
+    NEW[key] = path.split('/')[-1]
+NEW.update(h_long='House_Village_E_1I05t', h_slate='House_Mountain_E_1I01', h_ell='House_Village_E_1L02t', h_deep='House_Village_E_1I03')
 missing = [v for v in NEW.values() if v not in CAT]
 if missing: sys.exit('not in the catalogue: ' + ', '.join(missing))
 P.update({k: CAT[v] for k, v in NEW.items()})
@@ -54,7 +64,7 @@ TR = 'Prefabs/Structures/Military/Fortifications/Trenches/TrenchOld_01/TrenchOld
 P.update(tr_wood='{918E6FC14B162369}' + TR + '6m_wood.et', tr_bare='{56DC80CF8932FC9A}' + TR + '6m_bare.et',
          tr_end='{349214338129EA51}' + TR + '6m_wood_end.et', tr_roof='{B369D66D87013A7A}' + TR + 'roof_4m.et')
 KEY = {v: k for k, v in P.items()}
-TREES = {'apple', 'poplar', 'hornbeam', 'hazel', 'elder', 'reed', 'willow', 'willow2', 'alder', 'juniper', 'rose', 'bramble'}
+TREES = {'apple', 'poplar', 'hornbeam', 'hazel', 'elder', 'reed', 'marram', 'marram2', 'willow', 'willow2', 'alder', 'juniper', 'rose', 'bramble'}
 FALLBACK = {'tr_wood': (6, 3), 'tr_bare': (6, 3), 'tr_end': (6, 3), 'tr_roof': (4, 3)}
 
 
@@ -109,7 +119,7 @@ class E(B):
         self.cuts.append({'kind': kind, 'width': width, 'depth': depth, 'points': [list(p) for p in pts]})
         self.lanes += list(quads(pts, width / 2))
 
-    def add(self, key, x, z, yaw=0.0, solid=True, y=0.0, over_road=False, clear=0.0):
+    def add(self, key, x, z, yaw=0.0, solid=True, y=0.0, over_road=False, clear=0.0, pitch=0.0):
         yaw = round(yaw) % 360
         q = obb(P[key], x, z, yaw, -0.15)
         if not over_road and any(hit(q, r) for r in self.lanes) or solid and any(hit(obb(P[key], x, z, yaw, clear) if clear else q, s) for s in self.solid):
@@ -117,6 +127,7 @@ class E(B):
         if solid: self.solid.append(q)
         self.put(key, x, z, yaw)
         if y: self.items[-1]['y'] = y
+        if pitch: self.items[-1]['pitch'] = pitch
         return True
 
     def line(self, keys, x0, z0, x1, z1, gaps=(), solid=True, over_road=False, y=0.0):
@@ -125,7 +136,7 @@ class E(B):
         if L < 2: return
         ux, uz = (x1 - x0) / L, (z1 - z0) / L
         w, _, cx, _ = dims(P[keys[0]])
-        step = {'wall8': 8, 'brick8': 8, 'wall4': 4, 'brick4': 4, 'stoneA': 4, 'fence8': 8, 'fence4': 4}.get(keys[0], w * .95)
+        step = {'wall8': 8, 'brick8': 8, 'wall4': 4, 'brick4': 4, 'stoneA': 4, 'fence8': 8, 'fence4': 4}.get(keys[0], w * (.68 if keys[0].startswith('bank') else .95))   # earth banks taper at both ends
         n = max(1, round(L / step)); step = L / n
         yaw = round(math.degrees(math.atan2(-uz, ux)))
         for i in range(n):
@@ -240,6 +251,7 @@ class E(B):
                       or not any(hit(obb(i['p'], i['x'], i['z'], i['yaw'], -0.15), t) for t in cut)]
         for i in self.items:
             w, d, cx, cz = dims(i['p'])
+            if i.get('pitch') == 90: d = w   # a log stood upright
             i['w'], i['d'] = round(w, 1), round(d, 1)
         o = super().done(['1944', 'normandy', 'belleau-style'] + tags)
         pts = [p for i in self.items for p in obb(i['p'], i['x'], i['z'], i['yaw'])] + [tuple(p) for r in self.roads for p in r['points']]
@@ -251,8 +263,8 @@ class E(B):
         return o
 
 
-H1 = ['vill1', 'town1', 'vill1', 'town2', 'vill2', 'town3']
-H2 = ['town2', 'vill1', 'town3', 'vill2', 'town1', 'vill1']
+H1 = ['h_white', 'town1', 'vill1', 'town2', 'h_gable', 'town3']
+H2 = ['town2', 'h_grey', 'town3', 'h_gable', 'town1', 'vill1']
 
 
 # ---------------------------------------------------------------- villages
@@ -288,8 +300,8 @@ def village_cross(v, seed, ruin=False):
         b.add('trough', 16, 12, 0)
     b.street(0, 0, 125, k, 1, 41 if green else 7, 125, kinds(H1)); b.street(0, 0, 125, k, -1, 7, 125, kinds(H2))
     b.street(0, 0, -125, -k, -1, 7, 125, kinds(H2)); b.street(0, 0, -125, -k, 1, 7, 125, kinds(H1))
-    b.street(0, 0, k, 110, 1, 46, 110, kinds(['farmhouse_wood', 'vill2']), width=(28, 36)); b.street(0, 0, k, 110, -1, 46, 110, kinds(H1))
-    b.street(0, 0, -k * .7, -110, 1, 46, 110, kinds(H2)); b.street(0, 0, -k * .7, -110, -1, 46, 110, kinds(['farmhouse', 'vill1']), width=(28, 36))
+    b.street(0, 0, k, 110, 1, 46, 110, kinds(['h_long', 'h_gable']), width=(28, 36)); b.street(0, 0, k, 110, -1, 46, 110, kinds(H1))
+    b.street(0, 0, -k * .7, -110, 1, 46, 110, kinds(H2)); b.street(0, 0, -k * .7, -110, -1, 46, 110, kinds(['h_slate', 'h_grey']), width=(28, 36))
     b.poles(0, 0, 125, k, 12, 120, 4.2); b.poles(0, 0, -125, -k, 12, 120, -4.2)
     if ruin:  # shell holes: no vanilla prefab, kept as terrain marks
         while len(b.craters) < 26:
@@ -305,7 +317,7 @@ def village_row(v, seed, ruin=False):
     k = 16 if v == 1 else -22
     b.road('cobble' if v == 1 else 'dirt', 5.5, (-110, 0), (0, k), (110, 0))
     for (ox, oz, dx, dz) in ((-110, 0, 110, k), (0, k, 110, -k)):
-        b.street(ox, oz, dx, dz, 1, 1, 109, ['ruin', 'town1', 'ruin', 'vill2'] if ruin else H1 if v == 1 else ['farmhouse_green', 'vill1', 'town1', 'vill2'], width=(25, 31))
+        b.street(ox, oz, dx, dz, 1, 1, 109, ['ruin', 'town1', 'ruin', 'vill2'] if ruin else H1 if v == 1 else ['h_white', 'vill1', 'town1', 'h_gable'], width=(25, 31))
         b.street(ox, oz, dx, dz, -1, 1, 109, H2 if not ruin else ['ruin', 'vill1', 'ruin', 'empty'], width=(25, 31))
     if v == 2: b.add('calvary_s', 0, k + 4.5, 180)
     b.poles(-110, 0, 110, k, 10, 105, 3.9)
@@ -317,8 +329,8 @@ def hamlet(v, seed, ruin=False):
     b = E('WW2 Hamlet %d%s' % (v, ' (shelled)' if ruin else ''), 'village', seed)
     s = 1 if v == 1 else -1
     b.road('dirt', 4, (-85, 0), (0, 0), (60, 45 * s))
-    b.lot(0, 0, -1, 0, -s, 6, 44, 52, 'ruin' if ruin else 'farmhouse'); b.lot(0, 0, -1, 0, -s, 46, 80, 40, 'vill2')
-    b.lot(0, 0, -1, 0, s, 24, 62, 50, 'farmhouse_wood', wall=('fence4',)); b.lot(0, 0, 60, 45 * s, -s, 26, 60, 44, 'ruin' if ruin else 'vill1')
+    b.lot(0, 0, -1, 0, -s, 6, 44, 52, 'ruin' if ruin else 'h_long'); b.lot(0, 0, -1, 0, -s, 46, 80, 40, 'vill2')
+    b.lot(0, 0, -1, 0, s, 24, 62, 50, 'h_white', wall=('fence4',)); b.lot(0, 0, 60, 45 * s, -s, 26, 60, 44, 'ruin' if ruin else 'vill1')
     b.add('well', 4, 6 * s); b.add('calvary_s', -6, -5 * s, 0 if s > 0 else 180)
     b.poles(-85, 0, 1, 0, 6, 80, 3.4 * s)
     return b.done(['village', 'hamlet'])
@@ -328,7 +340,7 @@ def manor():
     """walled manor farm in the spirit of La Fiere: closed court, gate on the road, orchard behind"""
     b = E('WW2 Manor farm (La Fiere type)', 'village', 41)
     b.road('dirt', 5, (-60, -38), (60, -38)); b.road('dirt', 3.5, (0, -38), (0, -6))
-    b.add('villa', 0, 22, 180); b.add('barn_old', -27, 6, 90); b.add('barn_old', 27, 2, 270); b.add('barn2', -27, -18, 90); b.add('farmhouse', 22, 25, 180)
+    b.add('villa', 0, 22, 180); b.add('barn_old', -27, 6, 90); b.add('barn_old', 27, 2, 270); b.add('barn2', -27, -18, 90); b.add('h_grey', 21, 26, 180)
     b.line(['wall8'], -36, -30, 36, -30, gaps=[(31, 41)]); b.line(['wall8'], 36, -30, 36, 38); b.line(['wall8'], 36, 38, -36, 38); b.line(['wall8'], -36, 38, -36, -30)
     b.add('well', 9, -2); b.add('cart', -14, -8, 40); b.add('woodpile', 12, 13, 90); b.add('trough', -15, 12, 90); b.add('haypile', 14, -16)
     for z in (46, 55, 64, 73):
@@ -414,7 +426,44 @@ JOBS = [dict(seed='b1', halfWidth=55, halfDepth=24, branches=2), dict(seed='b2',
         dict(seed='b3', halfWidth=40, halfDepth=20, branches=1),
         dict(seed='wn', halfWidth=70, halfDepth=30, branches=2, keep=[[0, 0, 9], [-34, 0, 8], [34, 0, 8]]),
         dict(seed='bt', halfWidth=95, halfDepth=42, branches=2, keep=[[-60, 6, 11], [-20, 10, 11], [20, 10, 11], [60, 6, 11], [0, -18, 10]]),
-        dict(seed='cr', halfWidth=80, halfDepth=44, branches=3, keep=[[-52, 8, 11], [0, 8, 11], [52, 8, 11], [-28, -16, 8], [28, -16, 8], [0, -26, 10]])]
+        dict(seed='cr', halfWidth=80, halfDepth=44, branches=3, keep=[[-52, 8, 11], [0, 8, 11], [52, 8, 11], [-28, -16, 8], [28, -16, 8], [0, -26, 10]]),
+        dict(seed='n6', halfWidth=30, halfDepth=16, branches=1), dict(seed='n7', halfWidth=65, halfDepth=18, branches=4),
+        dict(seed='n8', halfWidth=48, halfDepth=36, branches=2, keep=[[0, 0, 12]])]
+
+
+def solid_put(b, key, x, z, yaw):
+    """placed on purpose against its neighbours, but nothing else may land on it"""
+    b.put(key, x, z, yaw); b.solid.append(obb(P[key], x, z, round(yaw) % 360, -0.15))
+
+
+def gun_pit(b, cx, cz):
+    """open pit: sandbag ring inside an earth bank, way in at the back (-Z); the gun is added by the mission"""
+    for i in range(1, 10):
+        a = math.radians(i * 36); solid_put(b, 'sb_long', cx - math.sin(a) * 4.2, cz - math.cos(a) * 4.2, math.degrees(a))
+    for i in range(1, 10):
+        a = math.radians(i * 36); solid_put(b, ("bankA", "bankB", "bankC")[i % 3], cx - math.sin(a) * 5.8, cz - math.cos(a) * 5.8, math.degrees(a))
+    b.add('ammo', cx + 2.6, cz - 8.5, 90); b.add('crates', cx - 3, cz - 9)
+
+
+def casemate(b, x, z):
+    """concrete block with earth heaped on its flanks, the firing side (+Z) and the door left open"""
+    solid_put(b, 'bunker3c', x, z, 0)
+    for s in (-1, 1):
+        solid_put(b, 'bankA', x + s * 3.8, z + .6, 90); solid_put(b, 'bankB', x + s * 5.5, z + .2, 90)
+    b.add('ammo', x + 3, z - 7); b.add('crates', x - 3, z - 7.5, 20)
+
+
+def earth_shelter(b, x, z, yaw=0, key='shelter'):
+    """vaulted store with earth against both flanks, door on +Z before turning"""
+    b.add(key, x, z, yaw)
+    c, n = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    for s in (-1, 1): b.put('bankC', x + s * 6.6 * c, z - s * 6.6 * n, yaw + 90)
+
+
+def camp(b, x0, z0, x1, z1, stores, bushes):
+    """stores and scrub scattered on the free ground"""
+    for keys, n in ((('barrel', 'crates', 'crate', 'woodpile', 'ammo'), stores), (('bramble', 'juniper', 'elder', 'bramble'), bushes)):
+        for _ in range(n): b.add(b.r.choice(keys), b.r.uniform(x0, x1), b.r.uniform(z0, z1), b.r.uniform(0, 359), clear=.5)
 
 
 def trench(name, net, tags, fill=None):
@@ -425,14 +474,16 @@ def trench(name, net, tags, fill=None):
 
 
 def fill_wn(b):
-    b.add('bunker_camo', 0, 0); b.add('sb_round_hi', -34, 0); b.add('sb_round_hi', 34, 0)
-    b.add('ammo', -34, -5); b.add('ammo', 34, -5)
+    b.add('bunker_camo', 0, 0); gun_pit(b, -34, 0); gun_pit(b, 34, 0)
+    b.add('net_ammo', -14, -4); b.add('net_tent', 15, -4)
+    camp(b, -56, -18, 56, 16, 14, 50)
 
 
 def fill_battery(b):
-    for x, z in ((-60, 6), (-20, 10), (20, 10), (60, 6)): b.add('bunker3c', x, z)
+    for x, z in ((-60, 6), (-20, 10), (20, 10), (60, 6)): casemate(b, x, z)
     b.add('bunker', 0, -18, 180)
-    for x in (-40, 0, 40): b.add('ammo', x, 2, 0)
+    earth_shelter(b, -40, -12); earth_shelter(b, 40, -12); b.add('net_tent', 20, -14); b.add('net_ammo', -20, -14)
+    camp(b, -82, -26, 82, 24, 26, 90)
 
 
 def zigzag(v, seed):
@@ -489,7 +540,8 @@ def us_bivouac():
 
 
 # ---------------------------------------------------------------- coast, marsh, chapel, orchard, support
-SEAWALL_Y = -4.9   # 6.5 m retaining wall, about 1.6 m showing on the beach side: to be checked in Workbench
+SEAWALL_Y = -2.4   # seen in Workbench: the wall top is 4.0 m above its origin, so 1.6 m shows on flat ground
+CULVERT_Y = -1.8   # top 2.1 m above the origin: the head stands 0.3 m above the road, the pipe sits in the stream cut
 
 
 def seawall_line(b, key, spans):
@@ -511,7 +563,7 @@ def tape(b, x0, z0, x1, z1, gaps=(), key='tape'):
 def dune(b, x0, x1, z, rows=3, gaps=()):
     for r in range(rows):
         zz = z - r * 5.5
-        b.greens(x0, zz, x1, zz, ['reed', 'bramble', 'reed', 'juniper'], 3.2, 1.3, gaps=gaps)
+        b.greens(x0, zz, x1, zz, ['marram', 'marram2', 'marram', 'bramble', 'marram', 'juniper'], 2.2, 1.3, gaps=gaps)
     b.line(['bankA', 'bankB', 'bankC'], x0, z + 2.5, x1, z + 2.5, gaps=gaps)
 
 
@@ -560,7 +612,7 @@ def beach_exit(v, seed):
             b.put('tr_end', s * 23, -14, 0 if s > 0 else 180); b.put('tr_end', s * 53, -14, 180 if s > 0 else 0)
         pit(b, -10, -44)
     for s in (-1, 1):
-        b.greens(s * 9, -22, s * 50, -22, ['reed', 'bramble', 'juniper'], 3.5, 1.4); b.greens(s * 9, -30, s * 50, -30, ['reed', 'bramble', 'reed'], 4, 1.6)
+        b.greens(s * 9, -22, s * 50, -22, ['marram', 'bramble', 'marram2', 'juniper'], 2.6, 1.4); b.greens(s * 9, -30, s * 50, -30, ['marram', 'marram2', 'bramble', 'marram'], 2.8, 1.6)
         tape(b, s * 6, -26, s * 6, -70, key='tape_low')
     b.craters = [{'x': -26, 'z': 20, 'r': 3}, {'x': 14, 'z': 30, 'r': 4}, {'x': 36, 'z': -36, 'r': 3}]
     return b.done(['beach', 'exit', 'strongpoint'])
@@ -622,13 +674,10 @@ def flak(v, seed):
     """empty gun pits (the gun is added by the mission), dugouts behind"""
     b = E('WW2 AA position, %d pits' % (3 if v == 1 else 4), 'trench', seed)
     pits = ((0, 16), (-17, -8), (17, -8)) if v == 1 else ((-18, 14), (18, 14), (-18, -16), (18, -16))
-    for cx, cz in pits:
-        for i in range(10):                                     # ring of sandbags, way in at the back
-            if i == 0: continue
-            a = math.radians(i * 36); b.put('sb_long', cx - math.sin(a) * 4.2, cz - math.cos(a) * 4.2, math.degrees(a))
-        b.add('ammo', cx + 7.5, cz - 3, 90)
-    b.add('bunker3', 0, -24, 180) if v == 1 else b.add('net_tent', 0, -2)
-    b.add('net_ammo', -27 if v == 1 else 0, -22 if v == 1 else 22)
+    for cx, cz in pits: gun_pit(b, cx, cz)
+    if v == 1: earth_shelter(b, 0, -25, 180); b.add('net_ammo', -27, -24); b.add('sb_round', -26, 20, 0); b.add('sb_round', 26, 20, 0)
+    else: b.add('net_tent', 0, -2); earth_shelter(b, 0, 21, 180); b.add('sb_round', -30, 0, 0); b.add('sb_round', 30, 0, 0); b.add('sb_round', 0, -24, 0)
+    camp(b, -31, -31, 31, 25, 10, 8)
     tape(b, -34, 28, 34, 28); tape(b, -34, -34, -34, 28); tape(b, 34, 28, 34, -34); tape(b, -34, -34, 34, -34, [(29, 39)])
     return b.done(['flak', 'position'])
 
@@ -672,7 +721,7 @@ def small_bridge(v, seed):
     else:
         b.road('dirt', 4, (-45, 0), (45, 0)); b.cut('stream', 2.2, 1, (-3, -32), (0, -4), (0, 4), (4, 32))
         for s in (1, -1):
-            b.add('culvert', 0, 3 * s, 0 if s > 0 else 180, solid=False, over_road=True)
+            b.add('culvert', 0, 3 * s, 0 if s > 0 else 180, solid=False, over_road=True, y=CULVERT_Y)
             b.bocage(-45, 5.4 * s, 45, 5.4 * s, gaps=[(39, 51)])
         side = ((-6, -30, -3, -9), (1, -30, 3.5, -9), (-3.5, 9, 0, 30), (3.5, 9, 7, 30))
     for q in side:
@@ -697,10 +746,12 @@ def fill_crisbecq(b):
     """two casemates, a third one unfinished, open gun pits and the command bunker behind"""
     # one perimeter fence instead of the generated wire, nothing left outside it
     b.items = [i for n, i in enumerate(b.items) if not n or not ('arbed' in i['p'] or 'Wire' in i['p'] or abs(i['x']) > 86)]
-    for x in (-52, 0): b.add('bunker3c', x, 8)
-    for x, z in ((52, 8), (-28, -16), (28, -16)): b.add('sb_round_hi', x, z); b.add('ammo', x + 5, z - 4)
-    b.add('crates', 47, 1); b.add('woodpile', 57, 1, 90)
+    casemate(b, -52, 8); casemate(b, 0, 8)
+    for x, z in ((52, 8), (-28, -14), (28, -14)): gun_pit(b, x, z)
     b.add('bunker', 0, -26, 180)
+    earth_shelter(b, -26, 14, key='shelter_l'); earth_shelter(b, 27, 14)
+    b.add('tent_big', -54, -15); b.add('net_ammo', 0, -8); b.add('net_tent', 52, -14)
+    camp(b, -74, -32, 74, 32, 34, 120)
     for x0, z0, x1, z1 in ((-92, 58, 92, 58), (-92, 64, 92, 64), (-92, -58, -92, 58), (92, -58, 92, 58)):
         b.line(['tape'], x0, z0, x1, z1, solid=False)
     b.line(['tape'], -92, -58, 92, -58, [(19, 39), (77, 97), (132, 152)], solid=False)   # the three trenches out
@@ -708,7 +759,7 @@ def fill_crisbecq(b):
 
 
 def glider_field(v, seed):
-    """landing field in the bocage; posts 3.4 m high (Rommel's asparagus), v2 has a strip cleared for the gliders"""
+    """landing field in the bocage; tree trunks about 4.5 m high (Rommel's asparagus), v2 has a strip cleared for the gliders"""
     b = E('WW2 Glider field - ' + ('Rommel asparagus' if v == 1 else 'asparagus, cleared strip'), 'field', seed)
     w, d = (100, 60) if v == 1 else (130, 55)
     b.bocage(-w, d, w, d, [(40, 46)]); b.bocage(-w, -d, w, -d, [(w - 3, w + 3)]); b.bocage(-w, -d + 4, -w, d - 4); b.bocage(w, -d + 4, w, d - 4)
@@ -716,7 +767,7 @@ def glider_field(v, seed):
     for i, x in enumerate(range(-w + 14, w - 10, step)):
         for z in range(-d + 14, d - 10, step):
             if v == 2 and abs(z + (i % 2) * 10) < 19: continue
-            b.add('asparagus', x + b.r.uniform(-1.5, 1.5), z + (i % 2) * 10 + b.r.uniform(-1.5, 1.5), b.r.uniform(0, 359))
+            b.add(b.r.choice(['asparagus', 'asparagus2']), x + b.r.uniform(-1.5, 1.5), z + (i % 2) * 10 + b.r.uniform(-1.5, 1.5), b.r.uniform(0, 359), solid=False, y=1.5, pitch=90)
     if v == 2:
         for x, z in ((-70, 3), (-15, -5), (45, 4)): b.add('crates', x, z, b.r.uniform(0, 359)); b.add('crate', x + 3, z + 2, b.r.uniform(0, 359))
     return b.done(['bocage', 'field', 'glider'])
@@ -742,7 +793,7 @@ def chateau():
     """country house in a walled park: lime avenue, round lawn with a fountain, outbuildings, kitchen garden"""
     b = E('WW2 Chateau with park', 'village', 125)
     b.road('gravel', 4.5, (0, -95), (0, -10)); b.road('gravel', 4, (-26, 18), (-26, -10), (26, -10), (26, 18)); b.road('dirt', 5, (-80, -95), (80, -95))
-    b.add('villa', 0, 30, 180); b.add('barn_old', -40, 10, 90); b.add('barn_old', 40, 10, 270); b.add('farmhouse', -42, 36, 90)
+    b.add('villa', 0, 30, 180); b.add('barn_old', -40, 10, 90); b.add('barn_old', 40, 10, 270); b.add('h_white', -42, 36, 90)
     b.add('fountain', 0, 6)
     for s in (1, -1): b.greens(8.5 * s, -84, 8.5 * s, -20, ['poplar'], 10.5, .2)
     for x, z in ((-45, -40), (45, -42), (-48, 72), (46, 70), (0, 78)): b.add('lime', x, z, b.r.uniform(0, 359))
@@ -758,9 +809,11 @@ def water_place(v, seed):
     b = E('WW2 ' + ('Wash-house (lavoir)' if v == 1 else 'Farm pond'), 'village', seed)
     if v == 1:
         b.road('dirt', 4, (-22, -11), (22, -11)); b.cut('pond', 4, .7, (-5, 0), (5, 0)); b.cut('stream', 1.4, .6, (5, 0), (22, 3))
-        b.add('shed', 0, 6, 180)
+        b.add('lean_to', 0, 3.7, 180)
         b.line(['stoneA', 'stoneB'], -10, 11, 10, 11); b.line(['stoneA', 'stoneC'], -10, -5, -10, 11)
         b.add('pump', -7.5, -3); b.add('trough', -7.5, 2, 0); b.add('barrow', 8, -5, 30)
+        b.add('laundry', -2.5, -2.8, 20); b.add('laundry', 3.2, -2.7, 75); b.add('bucket', -1.2, -2.6); b.add('well', 8, 6)
+        b.add('clothesline', 16, -5, 90); b.add('clothesline', 12, -5, 90)
         for x, z in ((14, 8), (19, -3)): b.add('willow', x, z)
     else:
         b.road('dirt', 3.5, (-30, -20), (30, -20)); b.cut('pond', 15, 1.4, (-6, 0), (6, 0))
@@ -771,6 +824,255 @@ def water_place(v, seed):
         b.add('trough', 9, -13, 90); b.add('cart', -10, -14, 25)
         b.line(['fence4'], -28, 21, 28, 21); b.line(['fence4'], -28, -15, -28, 21); b.line(['fence4'], 28, -15, 28, 21)
     return b.done(['village', 'water'])
+
+
+# ---------------------------------------------------------------- second series: more layouts of each kind
+STONE = ('stoneA', 'stoneB', 'stoneC')
+
+
+def village_tee(seed):
+    """village at a T junction: the side road ends on the main street, calvary facing it"""
+    b = E('WW2 Village - T junction', 'village', seed)
+    b.road('cobble', 6, (-115, 0), (115, 0)); b.road('dirt', 4.5, (0, 0), (-10, 105))
+    b.add('calvary', 0, -6.5, 0)
+    b.street(0, 0, 115, 0, -1, 7, 114, H2); b.street(0, 0, -115, 0, 1, 7, 114, H1)
+    b.street(0, 0, 115, 0, 1, 7, 114, H1); b.street(0, 0, -115, 0, -1, 7, 114, H2)
+    b.street(0, 0, -10, 105, 1, 46, 104, H2, width=(27, 33)); b.street(0, 0, -10, 105, -1, 46, 104, H1, width=(27, 33))
+    b.poles(0, 0, 115, 0, 12, 110, 4.2); b.poles(0, 0, -115, 0, 12, 110, -4.2)
+    return b.done(['village', 'junction'])
+
+
+def village_green(seed):
+    """two roads round a long green planted with limes, houses on the outside only"""
+    b = E('WW2 Village - long green', 'village', seed)
+    b.road('dirt', 5, (-105, 0), (-55, 14), (55, 14), (105, 0)); b.road('dirt', 5, (-105, 0), (-55, -14), (55, -14), (105, 0))
+    for x in range(-48, 49, 12):
+        if abs(x) > 6: b.put('lime', x, 7, b.r.uniform(0, 359)); b.put('lime', x, -7, b.r.uniform(0, 359))
+    b.add('calvary', -36, 0, 90); b.add('well', 0, 0); b.add('trough', 6, 2, 0); b.add('fountain', 34, 0)
+    b.street(-55, 14, 110, 0, 1, 0, 110, H1, width=(25, 30)); b.street(-55, -14, 110, 0, -1, 0, 110, H2, width=(25, 30))
+    b.poles(-55, 14, 110, 0, 4, 106, 3.8)
+    return b.done(['village', 'green'])
+
+
+def farm(kind, seed):
+    """four farm plans of the Cotentin: closed U court, long house, L-shaped court, farm held by the defenders"""
+    names = {'court': 'U-shaped court', 'long': 'long house', 'ell': 'L-shaped court', 'held': 'defended'}
+    b = E('WW2 Farm - ' + names[kind], 'village', seed)
+    b.road('dirt', 4, (-50, -32), (50, -32)); b.road('dirt', 3, (0, -32), (0, -14))
+    gate, W, N = [(26, 34)], 30, 27
+    hedged = kind in ('long', 'ell')
+    if kind == 'court':
+        b.add('h_white', 0, 19, 180); b.add('barn_old', -22, 0, 90); b.add('barn2', 22, 0, 270)
+        b.add('well', 7, 3); b.add('trough', -13, 3, 90); b.add('haystack', -9, -12); b.add('haypile', 12, -11)
+        b.add('cart', 13, 5, 70); b.add('barrow', -12, -5, 40); b.add('woodpile', 14, 18, 0); b.add('clothesline', -18, 18, 0)
+    elif kind == 'long':
+        b.add('h_long', -13, 11, 180); b.add('barn2', 15, 9, 180); b.add('lean_to', 24, -8, 270)
+        for x in (-25, -21, -17, -13): b.add('veg', x, -16)
+        b.line(['fence4'], -28, -9, -8, -9, gaps=[(8, 11)])
+        for x in range(-22, 25, 9): b.add('apple', x, 23, b.r.uniform(0, 359))
+        b.add('well', -5, -2); b.add('trough', 7, -4, 0); b.add('woodpile', -27, 11, 0); b.add('barrow', -20, -6, 60)
+        b.add('cart', 19, -3, 100); b.add('haystack', 15, -17); b.add('bucket', -4, -4)
+    elif kind == 'ell':
+        b.add('h_ell', -8, 14, 180); b.add('shed', 22, 10, 270); b.add('lean_to', 24, -10, 270)
+        b.line(['fence4'], 8, 24, 8, 4); b.add('haystack', 13, 18); b.add('hayS', 14, 9)
+        for x in (-25, -21): b.add('veg', x, -14); b.add('veg', x, -20)
+        for z in (-20, -12): b.add('apple', 11, z); b.add('apple', 17, z)
+        b.add('well', 6, -4); b.add('trough', 14, -3, 0); b.add('woodpile', -26, 4, 0); b.add('barrow', -15, -9, 20); b.add('cart', 17, 1, 60)
+        b.add('clothesline', -25, 17, 90)
+    else:
+        b.add('h_slate', -2, 17, 180); b.add('barn_old', -22, -3, 90); b.add('shed', 22, 4, 270)
+        b.add('well', 8, 3); b.add('trough', -13, 2, 90); b.add('haypile', 13, -9); b.add('cart', -8, -17, 90); b.add('barrow', 9, -17, 0)
+        for x in (-26, -16, -7, 7, 16, 26): b.add('sb_round', x, -21, 0)
+        for x in (-7, 7): b.add('knife_rest', x, -29, 0, over_road=True)
+        b.add('net_s', 0, 38); b.add('ammo', -10, 34); b.add('crates', 9, 33); b.put('wire3', -36, 0, 0); b.put('wire3', 36, 0, 0)
+        b.craters = [{'x': -38, 'z': -10, 'r': 2.5}, {'x': 14, 'z': -40, 'r': 3}, {'x': 40, 'z': 18, 'r': 2}]
+    for a in ((-W, -26, W, -26, gate), (W, -26, W, N, ()), (W, N, -W, N, ()), (-W, N, -W, -26, ())):
+        b.bocage(*a[:4], gaps=a[4]) if hedged else b.line(STONE, *a[:4], gaps=a[4])
+    if b.skipped: print(kind, 'skipped', b.skipped)
+    b.poles(-50, -32, 1, 0, 6, 98, -3.6)
+    return b.done(['village', 'farm', kind])
+
+
+FIELDS = {'small': ('small pasture', 28, 22, [(4, 10)]), 'strip': ('long strip', 80, 18, []), 'wheat': ('shocks after harvest', 55, 38, []),
+          'pasture': ('pasture with shade trees', 48, 42, [(40, 46)]), 'potato': ('potatoes and beet', 34, 30, []), 'hay': ('haystacks', 50, 32, [(12, 18)]),
+          'held': ('defended by foxholes and MG corners', 58, 40, []), 'double': ('two closes, shared hedge', 64, 26, [(20, 26)])}
+
+
+def close(kind, seed):
+    """bocage closes of different sizes and uses, gate always on -Z"""
+    name, w, d, side = FIELDS[kind]
+    b = E('WW2 Bocage close - ' + name, 'field', seed)
+    b.bocage(-w, d, w, d); b.bocage(-w, -d, w, -d, [(w - 3, w + 3)]); b.bocage(-w, -d + 4, -w, d - 4); b.bocage(w, -d + 4, w, d - 4, side)
+    if kind == 'small': b.add('trough', -w + 6, -4, 90); b.add('hornbeam', 10, 8); b.add('lean_to', -12, d - 7, 180)
+    if kind == 'strip':
+        for x in range(-70, 71, 14): b.add('apple', x + b.r.uniform(-1, 1), 6, b.r.uniform(0, 359))
+    if kind == 'wheat':
+        for x in range(-44, 45, 11):
+            for z in range(-26, 27, 13): b.add('hayS', x + b.r.uniform(-1.5, 1.5), z + b.r.uniform(-1.5, 1.5), b.r.uniform(0, 359))
+    if kind == 'pasture':
+        for x, z in ((-20, 12), (14, -8), (30, 24), (-34, -22)): b.add(b.r.choice(['hornbeam', 'lime', 'poplar']), x, z, b.r.uniform(0, 359))
+        b.add('trough', 0, -d + 8, 0); b.add('pump', 3, -d + 8, 0)
+    if kind == 'potato':
+        for x in range(-26, 27, 4):
+            for z in range(-22, 23, 4): b.add('potato' if x < 0 else 'veg', x, z, 0)
+        b.add('barrow', 0, -25, 30)
+    if kind == 'hay':
+        for x, z in ((-32, 14), (-14, 4), (6, 16), (24, -4), (-24, -14), (36, 18)): b.add('haystack', x, z, b.r.uniform(0, 359))
+        b.add('shed', -38, 22, 180); b.add('haypile', 12, 8)
+    if kind == 'held':
+        for x in range(-44, 45, 11): b.add('sb_round', x + b.r.uniform(-1, 1), d - 6, 0); b.add('bankS', x, d - 10.4, 0)
+        for s in (-1, 1): b.add('sb_round_hi', s * (w - 8), d - 8, 0); b.add('sb_round', s * (w - 6), 6, 0); b.add('sb_round', s * (w - 6), -8, 0)
+        b.add('net_s', 0, 14); b.add('ammo', -7, 10); b.add('crates', 7, 11); earth_shelter(b, -24, 16, 180)
+    if kind == 'double':
+        b.bocage(0, -d + 4, 0, d - 4, [(d - 7, d - 1)]); b.add('trough', -w + 6, 0, 90)
+        for x in range(12, 57, 10):
+            for z in (-14, -4, 6, 16): b.add('apple', x, z, b.r.uniform(0, 359))
+    return b.done(['bocage', 'field', kind])
+
+
+def track(kind, seed):
+    """roads that are not straight or not empty"""
+    names = {'bend': 'hedged lane, S bend', 'walled': 'walled village lane', 'ditch': 'main road with drainage ditches', 'held': 'hedged lane with foxholes', 'wood': 'ride through a wood'}
+    b = E('WW2 Road - ' + names[kind], 'road', seed)
+    if kind == 'bend':
+        p = [(-60, -14), (-25, -12), (0, 0), (25, 12), (60, 14)]; b.road('dirt', 4, *p)
+        for s in (1, -1):
+            q = [(x - 1.6 * s if abs(x) < 26 else x, z + 5.8 * s) for x, z in p]
+            for (a, c), (d, e) in zip(q, q[1:]): b.bocage(a, c, d, e)
+    elif kind == 'walled':
+        b.road('cobble', 4, (-50, 0), (50, 0))
+        b.line(STONE, -50, 3.2, 50, 3.2, gaps=[(30, 34), (70, 74)]); b.line(STONE, -50, -3.2, 50, -3.2, gaps=[(48, 52)])
+        b.greens(-46, 6, 46, 6, ['elder', 'rose', 'apple'], 8, 1); b.greens(-46, -6, 46, -6, ['rose', 'apple', 'hazel'], 9, 1); b.add('calvary_s', 20, -4.8, 0)
+    elif kind == 'ditch':
+        b.road('cobble', 6, (-70, 0), (70, 0))
+        for s in (1, -1):
+            b.cut('ditch', 1.6, .8, (-70, 5.2 * s), (70, 5.2 * s)); b.greens(-68, 7 * s, 68, 7 * s, ['reed', 'bramble'], 5, .3); b.greens(-64, 9.5 * s, 64, 9.5 * s, ['willow', 'poplar'], 14, .5)
+        b.poles(0, 0, 1, 0, -65, 66, 12.5)
+    elif kind == 'held':
+        b.road('dirt', 4, (-60, 0), (60, 0)); b.bocage(-60, 5.4, 60, 5.4); b.bocage(-60, -5.4, 60, -5.4, gaps=[(20, 25), (56, 61), (95, 100)])
+        for x in range(-52, 53, 13): b.add('sb_round', x + b.r.uniform(-1.5, 1.5), -9.5, 0)
+        b.add('ammo', -18, -15); b.add('crates', 6, -15); b.add('net_s', 26, -20)
+    else:
+        b.road('dirt', 3.5, (-60, 0), (60, 0))
+        for s in (1, -1):
+            for d in (6, 12, 18, 25): b.greens(-58, d * s, 58, d * s, ['hornbeam', 'lime', 'hazel', 'hornbeam'], 7.5, 1.8)
+        b.add('woodpile', 12, 3.6, 0); b.add('woodpile', 17, 3.6, 0)
+    return b.done(['road', kind])
+
+
+def fork(kind, seed):
+    names = {'wye': 'Y fork with calvary', 'offset': 'staggered crossroads', 'us': 'American roadblock'}
+    b = E('WW2 Road - ' + names[kind], 'road', seed)
+    if kind == 'wye':
+        b.road('dirt', 5, (-55, 0), (0, 0)); b.road('dirt', 4, (0, 0), (50, 26)); b.road('dirt', 4, (0, 0), (50, -26))
+        b.bocage(-55, 6, -4, 6); b.bocage(-55, -6, -4, -6); b.bocage(-1, 7, 47, 32); b.bocage(-1, -7, 47, -32)
+        b.bocage(18, 2.8, 50, 19.5); b.bocage(18, -2.8, 50, -19.5); b.add('calvary', 11, 0, 270)
+    elif kind == 'offset':
+        b.road('dirt', 5, (-60, 0), (60, 0)); b.road('dirt', 4, (-12, 0), (-12, 50)); b.road('dirt', 4, (12, 0), (12, -50))
+        for s in (1, -1):
+            c = -12 * s
+            b.bocage(-60, 6.2 * s, c - 9, 6.2 * s); b.bocage(c + 9, 6.2 * s, 60, 6.2 * s)
+            b.bocage(c - 5.6, 7 * s, c - 5.6, 50 * s); b.bocage(c + 5.6, 7 * s, c + 5.6, 50 * s)
+        b.add('calvary_s', 12, 4.2, 180)
+    else:
+        b.road('dirt', 5, (-55, 0), (55, 0)); b.bocage(-55, 6.8, 55, 6.8, gaps=[(49, 56)]); b.bocage(-55, -6.8, 55, -6.8, gaps=[(49, 56)])
+        for s in (1, -1): b.add('sb_long', 6, 4.4 * s, 90); b.add('sb_round', -3, 9.5 * s, 0); b.add('crates', -10, 10 * s); b.add('ammo', -6, 13 * s)
+        for x in (18, 24): b.add('knife_rest', x, (x - 21) * .5, 90, over_road=True)
+        b.add('barrel', 10, 3.2); b.add('barrel', 10, -3.2); b.add('pup', -20, 12, 90); b.add('pup', -24, 12, 90)
+    return b.done(['road', 'junction' if kind != 'us' else 'roadblock', kind])
+
+
+# supply stacks: item width, depth, columns, rows, height of a second layer (0 = none)
+STACK = {'crates': (.95, 1.5, 4, 2, .83), 'crate': (1.2, 1.4, 4, 2, 1.01), 'barrel': (.72, .72, 6, 4, 0), 'ammo': (.9, .6, 5, 4, .33)}
+
+
+def position(kind, seed):
+    """small field positions, enemy on +Z; the weapon itself is added by the mission"""
+    names = {'mortar': 'mortar position', 'at': 'anti-tank gun position at a hedge corner', 'mg': 'MG nest with wire', 'cp': 'command post in dugouts',
+             'arty': 'field artillery battery, 4 pits', 'dump': 'supply dump under nets', 'ell': 'foxholes round a hedge corner', 'aid': 'forward dressing post'}
+    b = E('WW2 Position - ' + names[kind], 'trench', seed)
+    if kind == 'mortar':
+        b.bocage(-32, 16, 32, 16)
+        for x in (-20, 0, 20): gun_pit(b, x, 0)
+        earth_shelter(b, -10, -20, 180); b.add('net_ammo', 14, -20); camp(b, -30, -28, 30, -12, 6, 8)
+    elif kind == 'at':
+        b.bocage(-34, 8, 26, 8, gaps=[(32, 37)]); b.bocage(28, 6, 28, -34)
+        gun_pit(b, 1, 0)
+        for x in (-26, -16, 14, 22): b.add('sb_round', x, 2, 0)
+        b.add('net_s', -14, -16); camp(b, -30, -30, 24, -12, 5, 7)
+    elif kind == 'mg':
+        b.add('sb_round_hi', 0, 0, 0)
+        for s in (-1, 1): b.add('sb_long', s * 7, 1.5, 0); b.add('sb_round', s * 15, -3, 0); b.add('bankS', s * 15, -7.4, 0)
+        tape(b, -24, 20, 24, 20); tape(b, -24, 24, 24, 24, key='tape_low')
+        b.add('ammo', 3, -7); b.add('crates', -3, -7); b.add('net_s', 0, -15); b.add('barrel', 7, -13); camp(b, -22, -26, 22, -10, 2, 8)
+    elif kind == 'cp':
+        earth_shelter(b, -17, 0, 180, 'shelter_l'); earth_shelter(b, 17, 0, 180); b.add('net_tent', 0, -20); b.add('pole', 0, 4)
+        for x, z in ((-34, 14), (-12, 18), (12, 18), (34, 14), (-34, -22), (34, -22)): b.add('sb_round', x, z, 0)
+        for x in (-9, 9): b.add('sb_long', x, 10, 0)
+        camp(b, -30, -32, 30, 10, 9, 10); b.greens(-38, 26, 38, 26, ['hornbeam', 'hazel', 'lime'], 7, 1.5)
+    elif kind == 'arty':
+        for i, x in enumerate((-45, -15, 15, 45)): gun_pit(b, x, 4 if i in (1, 2) else -2)
+        for x in (-30, 30): earth_shelter(b, x, -24, 180)
+        b.add('net_ammo', 0, -26); b.add('net_s', -52, -26); b.add('net_s', 52, -26); camp(b, -56, -38, 56, -14, 10, 14)
+        for x in (-58, 0, 58): b.add('sb_round', x, 18, 0)
+    elif kind == 'dump':
+        b.road('dirt', 3.5, (-40, 0), (40, 0))
+        for x in (-28, 0, 28): b.add('net_ammo', x, 13); b.add('net_s', x, -12)
+        # supplies stand in tight stacks, one kind per stack, on both sides of the track
+        for x in range(-33, 34, 11):
+            for s in (-1, 1):
+                k = b.r.choice(['crates', 'barrel', 'crate', 'ammo']); w, d, nx, nz, h = STACK[k]
+                for i in range(nx):
+                    for n in range(nz):
+                        for lay in range(2 if h else 1):
+                            if lay and (i in (0, nx - 1) or b.r.random() < .25): continue
+                            b.put(k, x + (i - (nx - 1) / 2) * w, s * (4.2 + n * d), 0, 0); b.items[-1]['y'] = lay * h
+        b.greens(-38, 23, 38, 23, ['hornbeam', 'hazel', 'lime'], 6.5, 1); b.greens(-38, -23, 38, -23, ['hornbeam', 'hazel', 'elder'], 6.5, 1)
+        for s in (-1, 1): b.add('sb_round', s * 38, 8, 0)
+    elif kind == 'ell':
+        b.bocage(-45, 0, 0, 0); b.bocage(4, -3, 4, -45)
+        for i in range(3): b.add('sb_round', -39 + i * 11, -6, 0); b.add('bankS', -39 + i * 11, -10.4, 0)
+        for i in range(3): b.add('sb_round', -2, -14 - i * 11, 90)
+        b.add('sb_round_hi', -3, -5, 0); b.add('ammo', -14, -16); b.add('crates', -18, -20); b.add('net_s', -30, -26)
+    else:
+        b.road('dirt', 3.5, (-34, -14), (34, -14)); b.add('tent_big', -14, 4, 0); b.add('tent_med', 10, 4, 0); b.add('net_s', 26, 4)
+        for i in range(4): b.add('pup', -24 + i * 6, 20, 0)
+        b.bocage(-36, 28, 36, 28); b.add('trough', 4, -8); b.add('barrel', 18, -8); camp(b, -30, -10, 30, 24, 6, 5)
+    return b.done(['position', kind])
+
+
+def us_cemetery(seed):
+    """temporary American cemetery: open field, long regular rows, no wall"""
+    b = E('WW2 Temporary American cemetery', 'field', seed)
+    b.road('dirt', 4, (-50, -34), (50, -34)); b.road('dirt', 3, (0, -34), (0, -24))
+    for z in range(-18, 27, 5):
+        for x in range(-40, 41, 2):
+            if abs(x) > 3:
+                b.put('cross', x, z, 0)
+                b.items[-1]['y'] = -1.6  # sunk: only the bare cross shows, not the pedestal and plaque
+    b.add('pole', 0, -10); b.add('tent_med', 38, -26, 0); b.add('crates', 28, -27)
+    b.line(['fence4'], -46, -29, 46, -29, gaps=[(42, 50)]); b.bocage(-46, 33, 46, 33)
+    return b.done(['cemetery', 'american'])
+
+
+def orchard2(kind, seed):
+    """cider orchards: large and gappy; with a pressing shed; old one gone wild"""
+    names = {'large': 'large', 'press': 'cider press', 'wild': 'overgrown'}
+    W, D = {'large': (56, 40), 'press': (34, 34), 'wild': (30, 26)}[kind]
+    b = E('WW2 Cider orchard - ' + names[kind], 'field', seed)
+    if kind == 'press':
+        b.add('barn2', -18, -20, 0); b.add('shed', 6, -24, 0)
+        for x in (-4, -1.5, 14, 16.5): b.add('barrel', x, -15)
+        b.add('cart', 2, -13, 80); b.add('crates', -8, -12)
+    if kind == 'large': b.add('haystack', W - 9, D - 9)
+    for z in range(-D + (32 if kind == 'press' else 8), D - 6, 9):
+        for x in range(-W + 7, W - 5, 9):
+            if kind == 'large' and x > W - 18 and z > D - 18: continue
+            if b.r.random() > (.3 if kind == 'wild' else .1): b.add('apple', x + b.r.uniform(-.8, .8), z + b.r.uniform(-.8, .8), b.r.uniform(0, 359))
+    if kind == 'wild': camp(b, -W + 4, -D + 4, W - 11, D - 4, 0, 26)
+    if kind == 'large': b.add('trough', 0, -D + 5, 0)
+    b.bocage(-W, -D, W, -D, [(W - 3, W + 3)]); b.bocage(W, -D + 4, W, D - 4); b.bocage(W, D, -W, D); b.bocage(-W, D - 4, -W, -D + 4)
+    return b.done(['orchard', 'bocage', kind])
 
 
 def main():
@@ -790,7 +1092,16 @@ def main():
            flak(1, 112), flak(2, 113), wire_belt(1, 114), wire_belt(2, 115), beach_depot(),
            small_bridge(1, 119), small_bridge(2, 120), tank_ditch(),
            trench('WW2 Coastal battery, open pits and casemates (Crisbecq type)', nets[5], ['battery', 'coast'], fill_crisbecq),
-           glider_field(1, 122), glider_field(2, 123), aid_post(), chateau(), water_place(1, 126), water_place(2, 127)]
+           glider_field(1, 122), glider_field(2, 123), aid_post(), chateau(), water_place(1, 126), water_place(2, 127),
+           village_cross(4, 128), village_cross(5, 129), village_row(4, 130), village_tee(131), village_green(132),
+           *[farm(k, 133 + i) for i, k in enumerate(('court', 'long', 'ell', 'held'))],
+           *[close(k, 140 + i) for i, k in enumerate(FIELDS)],
+           *[track(k, 150 + i) for i, k in enumerate(('bend', 'walled', 'ditch', 'held', 'wood'))],
+           *[fork(k, 156 + i) for i, k in enumerate(('wye', 'offset', 'us'))],
+           *[position(k, 160 + i) for i, k in enumerate(('mortar', 'at', 'mg', 'cp', 'arty', 'dump', 'ell', 'aid'))],
+           us_cemetery(170), *[orchard2(k, 171 + i) for i, k in enumerate(('large', 'press', 'wild'))],
+           trench('WW2 Trench - squad loop', nets[6], ['loop']), trench('WW2 Trench - long line, 4 communication trenches', nets[7], ['loop']),
+           trench('WW2 Trench - loop round a command post', nets[8], ['loop', 'command post'], lambda b: (b.add('net_tent', 0, 0), b.add('ammo', 7, -4), b.add('crates', -7, -4)))]
     json.dump(out, open(OUT, 'w', encoding='utf8', newline='\n'), separators=(',', ':'))
     idx = os.path.join(os.path.dirname(OUT), 'index.json')
     names = json.load(open(idx, encoding='utf8'))

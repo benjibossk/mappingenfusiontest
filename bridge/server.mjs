@@ -414,6 +414,8 @@ const server = createServer(async (req, res) => {
         const o = { ...e };
         if (typeof o.yaw === "number" && !Number.isInteger(o.yaw)) o.yawcd = Math.round(o.yaw * 100); // exact vanilla angle (piers line up)
         for (const k of INT_FIELDS) if (typeof o[k] === "number") o[k] = Math.round(o[k]);
+        // the reverse for float fields: a whole number (60) is read as 0, the object lands on the map edge
+        for (const k of ["x", "z"]) if (Number.isInteger(o[k])) o[k] += 0.001;
         add("entities", o);
       }
       parts.push(cur);
