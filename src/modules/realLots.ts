@@ -8,7 +8,7 @@ import type { VillageParcel } from './village'
 import type { Road } from './roads'
 import { gardenParcel } from '../biomes/parcel'
 import { defaultLibrary } from '../library/index'
-import { FENCES, VEG, type BiomeId } from '../data/biomes'
+import { FENCES, VEG, YARD, type BiomeId } from '../data/biomes'
 
 export interface RealLotOptions {
   biome: BiomeId
@@ -29,6 +29,17 @@ export interface RealLots {
 const CELL = 40
 /** along-street margin beside the houses and yard depth behind them, tried from generous to tight */
 const TRIES = [[9, 24], [7, 18], [5, 14], [3, 10], [1.5, 7]] as const
+
+/** Everyday things found within 20 m of a house in hand-made WW2 villages: chance per lot (house / farm), half size (m),
+ * and where they stand: against the back of the house, along a side wall, or free in the yard. */
+const YARD_ITEMS: { guids: string[]; house: number; farm: number; r: number; at: 'house' | 'wall' | 'yard'; bush?: boolean }[] = [
+  { guids: [YARD.well], house: 0.03, farm: 0.12, r: 1.3, at: 'yard' },
+  { guids: [YARD.elder, YARD.elder2], house: 0.28, farm: 0.4, r: 1.2, at: 'wall', bush: true },
+  { guids: [YARD.sackPile], house: 0.2, farm: 0.45, r: 0.9, at: 'house' },
+  { guids: [YARD.cartwheel], house: 0.16, farm: 0.4, r: 0.8, at: 'house' },
+  { guids: [YARD.brickMedium, YARD.brickSmall], house: 0.06, farm: 0.1, r: 1, at: 'wall' },
+  { guids: [YARD.wheelbarrow], house: 0.09, farm: 0.2, r: 0.9, at: 'yard' },
+]
 
 class Cells<T> {
   private m = new Map<string, T[]>()
@@ -155,6 +166,20 @@ export function realLots(placed: Placed[], roads: Road[], o: RealLotOptions): Re
         if (rand() < 0.45) for (let k = 1 + Math.floor(rand() * 3); k > 0; k--) {
           const side = rand() < 0.5 ? -1 : 1, [x, z] = lotPoint(lot, side * (w / 2 - 1.6), e.b1 - f + rand() * (yard - 2))
           if (free(x, z)) items.push({ guid: rand() < 0.5 ? VEG.hazel : VEG.hazel2, kind: 'bush', x, z, yaw: rand() * 360, footprint: { minX: -1, maxX: 1, minZ: -1, maxZ: 1, h: 2 } })
+        }
+        // sacks, cartwheels, bricks... never on top of one another (own random stream: the rest of the lot does not change)
+        const yr = rng(hash(`${p.id}-yard`, seed)), back = e.b1 - f
+        for (const y of YARD_ITEMS) {
+          if (yr() >= (farm ? y.farm : y.house)) continue
+          for (let t = 0; t < 6; t++) {
+            const sd = yr() < 0.5 ? -1 : 1, u = yr(), v = yr()
+            const a = y.at === 'wall' ? sd * (w / 2 - y.r - 0.5) : (u - 0.5) * (w - 2 * y.r - 2)
+            const b = y.at === 'house' ? back + y.r + 0.4 : back + y.r + 0.4 + v * Math.max(0, yard - 2 * y.r - 1)
+            const [x, z] = lotPoint(lot, a, b)
+            if (!free(x, z, y.r) || items.some((it) => Math.hypot(it.x - x, it.z - z) < y.r + Math.max(it.footprint.maxX, it.footprint.maxZ, 0.4))) continue
+            items.push({ guid: y.guids[Math.floor(yr() * y.guids.length)], kind: y.bush ? 'bush' : 'prop', x, z, yaw: yr() * 360, footprint: { minX: -y.r, maxX: y.r, minZ: -y.r, maxZ: y.r, h: y.bush ? 2 : 1 } })
+            break
+          }
         }
         const wb = Math.max(0, e.b0 - f), side = w / 2
         const pts = [lotPoint(lot, -side, wb), lotPoint(lot, -side, d), lotPoint(lot, side, d), lotPoint(lot, side, wb)].flat()
