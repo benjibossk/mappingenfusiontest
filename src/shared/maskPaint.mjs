@@ -25,6 +25,7 @@ export function roadLayers(side, mPerPx, roads) {
   };
   const smooth = (t) => t * t * (3 - 2 * t);
   for (const r of roads) {
+    if (r.fill) continue; // parcels: fillIndex
     // `under`: the band only fills what the other bands leave (grass strips round the parcels)
     const core = r.under ? shoulderOf(r.core) : layer(r.core);
     const shoulder = r.side ? shoulderOf(r.side) : null;
@@ -67,6 +68,58 @@ export function roadLayers(side, mPerPx, roads) {
     for (const [a, s] of sh) { if (!s[i] || left <= 0) continue; const v = Math.min(s[i], left); a[i] += v; left -= v; }
   }
   return layers;
+}
+
+//! surfaces a parcel never covers: a wood, a marsh or the shore drawn over it wins
+const FILL_KEEP = /^(Forest|Rock|Debris|SeaBed|Beach|Pebbles|Concrete|Grass_03_coastal)/;
+export const blocksFill = (name) => FILL_KEEP.test(name);
+//! ground parcels ({fill: true, points: closed ring, core: surface}): one number per pixel (0 = none, k = names[k - 1]).
+//! Filled at the mask resolution, so a parcel edge is a clean line and not the steps of the coarse surface grid.
+export function fillIndex(side, mPerPx, roads) {
+  const rings = roads.filter((r) => r.fill && r.points.length >= 6);
+  if (!rings.length) return null;
+  const names = [...new Set(rings.map((r) => r.core))];
+  const idx = new Uint8Array(side * side);
+  for (const { points: p, core } of rings) {
+    const v = names.indexOf(core) + 1;
+    let z0 = Infinity, z1 = -Infinity;
+    for (let k = 1; k < p.length; k += 2) { if (p[k] < z0) z0 = p[k]; if (p[k] > z1) z1 = p[k]; }
+    const r0 = Math.max(0, Math.ceil(z0 / mPerPx)), r1 = Math.min(side - 1, Math.floor(z1 / mPerPx));
+    for (let zi = r0; zi <= r1; zi++) {
+      const z = zi * mPerPx, xs = [];
+      for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+        const za = p[i + 1], zb = p[j + 1];
+        if (za > z !== zb > z) xs.push(p[i] + ((z - za) * (p[j] - p[i])) / (zb - za));
+      }
+      xs.sort((a, b) => a - b);
+      const row = (side - 1 - zi) * side;
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        const c0 = Math.max(0, Math.ceil(xs[k] / mPerPx)), c1 = Math.min(side - 1, Math.floor(xs[k + 1] / mPerPx));
+        if (c1 >= c0) idx.fill(v, row + c0, row + c1 + 1);
+      }
+    }
+  }
+  return { names, idx };
+}
+
+//! paints the parcels into the surface bytes, before the roads
+function stampFills(bytes, names, side, mPerPx, roads) {
+  const f = fillIndex(side, mPerPx, roads);
+  if (!f) return;
+  const keep = bytes.filter((_, j) => blocksFill(names[j]));
+  const own = f.names.map((name) => {
+    let k = names.indexOf(name);
+    if (k < 0) { names.push(name); bytes.push(new Uint8Array(side * side)); k = names.length - 1; }
+    return bytes[k];
+  });
+  for (let i = 0; i < f.idx.length; i++) {
+    if (!f.idx[i]) continue;
+    let kept = 0;
+    for (const a of keep) kept += a[i];
+    if (kept > 127) continue;
+    for (const a of bytes) a[i] = 0;
+    own[f.idx[i] - 1][i] = 255;
+  }
 }
 
 //! paints the road layers into the surface bytes (adds the road surfaces to `names` when missing)
@@ -168,6 +221,7 @@ export function paintMasks(side, terrainSize, surfaces, roads = [], colours = nu
   });
   const names = surfaces.map((s) => s.name);
   sharpenMasks(bytes, side, mPerPx);
+  stampFills(bytes, names, side, mPerPx, roads);
   stampRoads(bytes, names, side, mPerPx, roads);
   const rgb = colours ? names.map((n) => colours[n] ?? null) : null;
   // road / track cores are kept by the block limiter whatever their share of the block: a crossing road is a
@@ -176,6 +230,7 @@ export function paintMasks(side, terrainSize, surfaces, roads = [], colours = nu
   // (a band may set its own `prio`: pole-foot dirt patches, else lost as a tiny share of their block)
   const pr = new Map();
   for (const r of roads) {
+    if (r.fill) continue;
     const v = r.prio ?? (/^(Dirt_0[12]|Grass|Forest)/.test(r.core ?? "") ? 1 : ROAD_PRIO);
     pr.set(r.core, Math.max(pr.get(r.core) ?? 1, v));
   }
