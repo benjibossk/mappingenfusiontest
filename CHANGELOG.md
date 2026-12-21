@@ -10,6 +10,7 @@ Versions stay below 1.0.0 while the tool is a work in progress.
 
 ### Changed
 - WW2 coast: each strongpoint now gets a closed trench ring with traverses, communication trenches, sandbags, wire and foxholes, open where a road crosses it. It replaces the single trench line, whose pieces were turned 90 degrees.
+- Real places: houses along a street now get a walled yard, sometimes shared by two or three houses, open on the street side, with fruit trees, hazel and a varied set of props. Walls stop at neighbouring buildings and never cross roads or water. "Send all" now also sends sidewalks, church squares and garden walls.
 
 ## [0.11.0-beta.2] - 2026-11-27
 

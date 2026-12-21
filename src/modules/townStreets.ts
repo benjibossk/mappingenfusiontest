@@ -161,12 +161,12 @@ const STONE_WALL = '{4B79744D3A369B0D}PrefabLibrary/DefaultLibrary/Generators/Wa
 
 /** a walled back garden (low vanilla stone wall, U shape) behind each house that fronts a street;
  *  left out where it would cross another building or a road */
-export function gardenWalls(roads: Road[], placed: Placed[], depth = 12): ProjectShape[] {
+export function gardenWalls(roads: Road[], placed: Placed[], depth = 12, skip?: Set<string>): ProjectShape[] {
   const ri = roadIndex(roads)
   const out: ProjectShape[] = []
   const r2 = (v: number) => Math.round(v * 100) / 100
   for (const p of placed) {
-    if (!/^house/.test(p.cat) || p.corners.length !== 8) continue
+    if (!/^house/.test(p.cat) || p.corners.length !== 8 || skip?.has(p.id)) continue
     const n = ri.nearest(p.x, p.z, 20)
     if (!n) continue
     const a = (p.yaw * Math.PI) / 180, bx = -Math.sin(a) * depth, bz = -Math.cos(a) * depth

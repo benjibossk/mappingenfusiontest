@@ -27,6 +27,7 @@ import { openRealWorld, type RealPlace } from './realWorld'
 import { rasterCover, rle, unrle } from './modules/cover'
 import { osmBuildings } from './modules/realBuildings'
 import { churchSquares, gardenWalls, townSidewalks } from './modules/townStreets'
+import { realLots } from './modules/realLots'
 import { WATER_TYPES, riverWetHalf, PICTURE_RIVER_DEPTH, PICTURE_SWELL_LAKE_DEPTH, carveWater, riverBanks, riverCourse, waterMasks, placeLakes, roadsOutOfWater, splitAtWater, bridges, riverBridges, bridgeRampPatches, patchedAt, nearBridge, traceRivers, waterShapes, inlandWaterMask, type Water, type WaterType } from './modules/water'
 import { refReadOnly, setRefReadOnly, BRIDGE_URL, applyHeightmap, getStatus, getExisting, getTemplates, getCamera, setCamera, pushComments, type WbComment, type WbCamera, getWorld, type Existing, type ExistingObject, type ExistingShape, type WorldExport, prepareSurfaces, sendToWorkbench, writeIngameMap, writeMasks as writeMasksRaw, auditWorld } from './bridge'
 import { computeSurfaces, settlementMask, SURFACE_COLOURS, generateIsland, overfullBlocks, type Island } from './modules/island'
@@ -1683,6 +1684,7 @@ function parcelGround() {
   return out
 }
 let setParcels: VillageParcel[] = [] // biome dressing of the back gardens (not Everon): trees, props, fences
+let setCovered = new Set<string>() // real houses standing in a shared lot (realLots.ts): no garden wall of their own
 let countryside: number[][] = [] // random world: the countryside polygons the plots were laid in (worldgen 10b)
 let riparian: RiparianPatch[] = [] // riparian band (riparian.ts): random world, or the Water tab button
 let ripaSig = '', ripaTimer = 0 // before the first draw(): ripaWatch runs from it (a later `let` threw TDZ and killed the page init)
@@ -4535,13 +4537,13 @@ $<HTMLButtonElement>('setGen').addEventListener('click', () => void track((async
   logEl.textContent = $<HTMLSpanElement>('setInfo').textContent
   draw()
 })()))
-$<HTMLButtonElement>('setClear').addEventListener('click', () => { settled = []; setLanes = []; setPaths = []; setSquares = []; setGardens = []; setParcels = []; setInfo(); draw(); refreshSteps() })
+$<HTMLButtonElement>('setClear').addEventListener('click', () => { settled = []; setLanes = []; setPaths = []; setSquares = []; setGardens = []; setParcels = []; setCovered = new Set(); setInfo(); draw(); refreshSteps() })
 // buildings plus their lanes and footpaths (SET_* family, replaced on resend); roads and water stay
 $<HTMLButtonElement>('setSend').addEventListener('click', () =>
   run(t('run.l.set'), async () => {
     if (!settled.length) throw new Error(t('err.setNone'))
     runChecks()
-    return toWb({ version: 0, shapes: [...settlementShapes({ lanes: setLanes, paths: setPaths }), ...townSidewalks(roads, settled), ...churchSquares(settled), ...gardenWalls(roads, settled), ...parcelShapes()], entities: [...settlementEntities(settled, settled.some((q) => q.tpl) ? parcelItems(await loadParcels(), groundAt) : undefined), ...parcelEntities()] })
+    return toWb({ version: 0, shapes: [...settlementShapes({ lanes: setLanes, paths: setPaths }), ...townSidewalks(roads, settled), ...churchSquares(settled), ...gardenWalls(roads, settled, 12, setCovered), ...parcelShapes()], entities: [...settlementEntities(settled, settled.some((q) => q.tpl) ? parcelItems(await loadParcels(), groundAt) : undefined), ...parcelEntities()] })
   }),
 )
 
@@ -4640,8 +4642,11 @@ function applyRealPlace(r: RealPlace) {
       })
     }
     if (o.buildings.length) { const b = osmBuildings(o.buildings, undefined, roads); settled = b.placed.filter((p) => p.corners.every((_, i) => i % 2 === 1 || dry(p.corners[i], p.corners[i + 1]))); bSkipped = b.skipped + b.placed.length - settled.length; setInfo() 
+      // shared walled lots around the real houses (realLots.ts), once the buildings are final
+      const lots = () => { const l = realLots(settled, roads, { biome: currentBiome, seed: num('tSeed'), dry, hedges: result?.hedges }); setGardens = l.gardens; setParcels = l.parcels; setCovered = l.covered }
       // WW2 parcels instead of the plain buildings where one fits (farmyard, town house, church square)
-      if (r.parcels) { const list = settled; void loadParcels().then((ps) => { const n = swapToParcels(list, ps, roads, dry); if (n) toast(`${n} ${t('rw.parcelsDone')}`); setInfo() }) }
+      if (r.parcels) { const list = settled; void loadParcels().then((ps) => { const n = swapToParcels(list, ps, roads, dry); if (n) toast(`${n} ${t('rw.parcelsDone')}`); if (settled === list) lots(); setInfo(); draw() }) }
+      else lots()
     }
     // WW2 Atlantic Wall belt on the north beach (vanilla hedgehogs, wire, trenches, MG nests, bunkers)
     placeWw2Coast()
@@ -4959,7 +4964,7 @@ $<HTMLButtonElement>('sendAll').addEventListener('click', () =>
     const wr: Project = waters.length && island ? waterAndRoads() : { version: 0, shapes: allRoadShapes(), entities: $<HTMLInputElement>('roadFurn').checked ? mySigns() : [] }
     // forests apart (button "Send forests", in batches): the objects go first, the forests later
     const forests = $<HTMLInputElement>('forestLater').checked ? [] : forestShapesOut(areas.filter((a) => a.kind === 'forest'))
-    const setShapes = settled.length ? [...settlementShapes({ lanes: setLanes, paths: setPaths }), ...parcelShapes()] : []
+    const setShapes = settled.length ? [...settlementShapes({ lanes: setLanes, paths: setPaths }), ...townSidewalks(roads, settled), ...churchSquares(settled), ...gardenWalls(roads, settled, 12, setCovered), ...parcelShapes()] : []
     const setEnts = settled.length ? settlementEntities(settled, settled.some((q) => q.tpl) ? parcelItems(await loadParcels(), groundAt) : undefined).concat(parcelEntities()) : []
     const shapes0 = [...wr.shapes, ...(result?.shapes ?? []), ...powerShapes(), ...forests, ...setShapes, ...zones.flatMap((z) => z.shapes)], entities0 = [...(wr.entities ?? []), ...setEnts, ...zones.flatMap((z) => z.entities), ...prodLogEntities(), ...stationEntities(powerStations)]
     // picture maps (island coast, edgeBand.ts): roads stop on the shore, objects in the sea dropped, areas kept in
