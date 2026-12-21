@@ -14,7 +14,7 @@ import { setSignsEra1944 } from './modules/roads'
 import { CREDITS, coverage, fetchIgn, inFrance, fetchImagery, fetchIgnHistoric, fetchTerrarium, fetchWorldCover } from './modules/sources'
 import { WORLDCOVER, WORLDCOVER_TEMPERATE } from './modules/cover'
 import * as turf from '@turf/turf'
-import { ADAPT_DEFAULTS, adaptForGame } from './modules/adapt'
+import { ADAPT_DEFAULTS, adaptForGame, buildingCap } from './modules/adapt'
 import { CODE_CROP, IGN_HEDGES, IGN_RPG, fetchWfs, fuseHedges, ignToLocal, orchardsNearFarms } from './modules/bocage'
 import { OSM_ATTRIBUTION, type OsmOptions, type OsmResult, fetchOverpass, osmToMap, overpassQuery } from './modules/osm'
 import { DEFAULT_SCHEMA, importOsm, powerExtras, parseOsmFile, parseSchema, schemaText, type ImportExtras, type OsmEl } from './modules/osmImport'
@@ -544,7 +544,7 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
             if (hf.length || rf.length) credits.push(CREDITS.ignBocage)
           } catch (err) { warn = `${warn ? warn + ' ' : ''}IGN bocage: ${(err as Error).message}` }
         }
-        if (adapt) adapted = adaptForGame(osm, { ...ADAPT_DEFAULTS, minForest: o.minForest })
+        if (adapt) adapted = adaptForGame(osm, { ...ADAPT_DEFAULTS, minForest: o.minForest, maxBuildings: buildingCap(ar.size) })
         else if (wcForests.length) adapted = adaptForGame(osm, { ...ADAPT_DEFAULTS, minForest: o.minForest, minRoad: 0, perCell: 1e9, maxBuildings: 1e9 })
         credits.push(OSM_ATTRIBUTION)
       }

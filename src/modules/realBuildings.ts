@@ -9,7 +9,7 @@ import type { Road } from './roads'
 import { facePenalty, footprintOnRoad, roadIndex } from './townStreets'
 
 const MAX_COST = 0.9 // sum of |log(size ratio)| on both sides; 0.9 ~ each side within x1.6
-const MAX = 4000
+const MAX = 8000 // safety limit, above the largest adaptForGame cap (6000)
 const CELL = 60 // m, wider than the largest house
 
 /** smallest-area rectangle around a ring: yaw (deg, local +Z along an edge), centre, width (X) and depth (Z) */

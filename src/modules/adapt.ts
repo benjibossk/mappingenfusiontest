@@ -3,7 +3,8 @@
 //   small woods left alone are dropped, outlines smoothed
 // - roads: short dead pieces of minor roads (parking aisles, driveways, bits of path) are dropped
 // - buildings: dense town centres are thinned (at most `perCell` buildings per 40 m square) and the
-//   total is capped, the largest buildings are kept first
+//   total is capped by map size (buildingCap), village houses are kept before isolated ones, big
+//   modern sheds and garden huts come last
 // Positions are local metres; turf works in degrees, so they are mapped near the equator
 // (1° = 111.32 km both ways there, the distortion over a Reforger map is negligible).
 
@@ -19,6 +20,9 @@ export interface AdaptOptions {
   maxBuildings: number
 }
 export const ADAPT_DEFAULTS: AdaptOptions = { gap: 25, minForest: 20000, minRoad: 40, perCell: 3, maxBuildings: 2500 }
+
+/** building cap by map side (m): 2500 up to about 10 km, 6000 from 16 km */
+export const buildingCap = (size: number) => Math.round(Math.min(6000, Math.max(2500, 6000 * (size / 16384) ** 2)))
 
 const DEG = 111320
 const MINOR = new Set(['asphaltNarrow', 'dirt', 'trailDirt', 'trailGravel'])
@@ -88,22 +92,41 @@ function weldForests(fs: Forest[], a: AdaptOptions): Forest[] {
   return out
 }
 
-function thinBuildings(bs: number[][], a: AdaptOptions): number[][] {
-  const withArea = bs.map((p) => ({ p, a: area(p), x: 0, z: 0 }))
-  for (const b of withArea) {
+const HOUSE_MIN = 50, HOUSE_MAX = 1000 // m², house to church / farm range
+const NEAR = 100, VILLAGE = 5 // at least VILLAGE other houses within NEAR m = village or hamlet
+const VILLAGE_SHARE = 0.8 // of the cap at first, so isolated farms are not all dropped
+
+export function thinBuildings(bs: number[][], a: AdaptOptions): number[][] {
+  const all = bs.map((p) => ({ p, a: area(p), x: 0, z: 0, rank: 0 }))
+  const grid = new Map<string, typeof all>()
+  const isHouse = (b: { a: number }) => b.a >= HOUSE_MIN && b.a <= HOUSE_MAX
+  for (const b of all) {
     for (let k = 0; k < b.p.length; k += 2) { b.x += b.p[k]; b.z += b.p[k + 1] }
     b.x /= b.p.length / 2; b.z /= b.p.length / 2
+    if (!isHouse(b)) continue
+    const key = `${Math.floor(b.x / NEAR)},${Math.floor(b.z / NEAR)}`
+    const g = grid.get(key)
+    if (g) g.push(b); else grid.set(key, [b])
   }
-  withArea.sort((u, v) => v.a - u.a)
+  // 0 village house, 1 isolated house or farm, 2 big shed, 3 hut
+  for (const b of all) {
+    if (!isHouse(b)) { b.rank = b.a > HOUSE_MAX ? 2 : 3; continue }
+    const cx = Math.floor(b.x / NEAR), cz = Math.floor(b.z / NEAR)
+    let n = -1 // itself
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of grid.get(`${cx + i},${cz + j}`) ?? []) if (Math.hypot(o.x - b.x, o.z - b.z) <= NEAR) n++
+    b.rank = n >= VILLAGE ? 0 : 1
+  }
+  all.sort((u, v) => u.rank - v.rank || v.a - u.a)
   const cells = new Map<string, number>()
-  const out: number[][] = []
-  for (const b of withArea) {
-    if (out.length >= a.maxBuildings) break
+  const kept = all.filter((b) => {
     const key = `${Math.floor(b.x / 40)},${Math.floor(b.z / 40)}`
     const n = cells.get(key) ?? 0
-    if (n >= a.perCell) continue
+    if (n >= a.perCell) return false
     cells.set(key, n + 1)
-    out.push(b.p)
-  }
-  return out
+    return true
+  })
+  if (kept.length <= a.maxBuildings) return kept.map((b) => b.p)
+  const village = kept.filter((b) => b.rank === 0), rest = kept.filter((b) => b.rank !== 0)
+  const nRest = Math.min(rest.length, Math.max(a.maxBuildings - village.length, Math.round(a.maxBuildings * (1 - VILLAGE_SHARE))))
+  return [...village.slice(0, a.maxBuildings - nRest), ...rest.slice(0, nRest)].map((b) => b.p)
 }
