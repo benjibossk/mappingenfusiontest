@@ -27,6 +27,7 @@ export interface OsmOptions {
   buildings: boolean
   minForest: number // m², smaller woods are dropped
   era1944?: boolean // leave out post-war features (osmRules POST_WAR)
+  power?: boolean // also fetch the power grid (osmImport powerExtras)
 }
 
 export interface OsmResult {
@@ -50,6 +51,8 @@ interface El { type: 'node' | 'way' | 'relation'; id: number; lat?: number; lon?
 export function overpassQuery([s, w, n, e]: [number, number, number, number], o: OsmOptions) {
   const bb = `(${s},${w},${n},${e})`
   const q = overpassStatements(bb, (g) => o[g])
+  // power grid, the tags OpenInfraMap draws: overhead lines + substations / plants (underground cables left out)
+  if (o.power) q.push(`way["power"~"^(line|minor_line)$"]${bb};`, `nwr["power"~"^(substation|plant)$"]${bb};`)
   return `[out:json][timeout:90];(${q.join('')});out geom;`
 }
 

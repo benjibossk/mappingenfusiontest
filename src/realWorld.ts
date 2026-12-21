@@ -17,7 +17,7 @@ import * as turf from '@turf/turf'
 import { ADAPT_DEFAULTS, adaptForGame } from './modules/adapt'
 import { CODE_CROP, IGN_HEDGES, IGN_RPG, fetchWfs, fuseHedges, ignToLocal, orchardsNearFarms } from './modules/bocage'
 import { OSM_ATTRIBUTION, type OsmOptions, type OsmResult, fetchOverpass, osmToMap, overpassQuery } from './modules/osm'
-import { DEFAULT_SCHEMA, importOsm, parseOsmFile, parseSchema, schemaText, type ImportExtras, type OsmEl } from './modules/osmImport'
+import { DEFAULT_SCHEMA, importOsm, powerExtras, parseOsmFile, parseSchema, schemaText, type ImportExtras, type OsmEl } from './modules/osmImport'
 
 export interface RealPlace {
   world: WorldExport
@@ -104,6 +104,7 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
           <div class="pc-row">
             <label>${L('rw.minForest')} <input id="rwMinForest" type="number" value="1" min="0" step="0.5"></label>
             <label class="check"><input id="rwEra1944" type="checkbox" checked> ${L('rw.era1944')}</label>
+            <span title="${L('hint.powerOsm')}">${chk('rwPowerOsm', 'rw.powerOsm', false)}</span>
             <label class="pc-file">${L('rw.osmFile')}<input id="rwOsmFile" type="file" accept=".json,.osm,.geojson" hidden></label>
             <label class="pc-file" title="${L('hint.chm')}">${L('rw.chm')}<input id="rwChm" type="file" accept=".tif,.tiff,.asc" hidden></label>
           </div>
@@ -500,7 +501,7 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
         const o: OsmOptions = {
           mainRoads: ck('rwMain'), minorRoads: ck('rwMinor'), tracks: ck('rwTracks'), paths: ck('rwPaths'),
           water: ck('rwWater'), forests: ck('rwForests'), fields: ck('rwFields'), places: ck('rwPlaces'), buildings: ck('rwBuildings'),
-          minForest: Math.max(0, num('rwMinForest')) * 10000, era1944: ck('rwEra1944'),
+          minForest: Math.max(0, num('rwMinForest')) * 10000, era1944: ck('rwEra1944'), power: ck('rwPowerOsm'),
         }
         let data = osmFile
         if (!data) {
@@ -512,7 +513,10 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
         const adapt = ck('rwAdapt')
         const oo = adapt || wcForests.length ? { ...o, minForest: Math.min(o.minForest, 1000) } : o
         if (osmFile) { const im = importOsm(osmFile as { elements: OsmEl[] }, parseSchema(schemaEl.value), lonLatToLocal(d, area), area.size, oo); extras = im.extras; osm = im }
-        else osm = osmToMap(data, lonLatToLocal(d, area), area.size, oo)
+        else {
+          osm = osmToMap(data, lonLatToLocal(d, area), area.size, oo)
+          if (o.power) extras = powerExtras(data as { elements: OsmEl[] }, lonLatToLocal(d, area), area.size, oo)
+        }
         // WorldCover woods join the OpenStreetMap ones, welded below
         osm.forests.push(...wcForests.map((pts) => ({ pts, leaf: 'mixed' as const })))
         if (chm) {

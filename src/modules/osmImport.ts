@@ -202,3 +202,19 @@ export function powerKindOf(volt: number): 'ehv' | 'hv' | 'mv' | 'lv' {
 export function schemaText(s: ImportSchema): string {
   return '{"rules": [\n' + s.rules.map((r) => '  ' + JSON.stringify(r)).join(',\n') + '\n]}'
 }
+
+/** 1944 rule: France's rural network was almost complete by 1938 (distribution at 15-30 kV and LV on wooden or
+ *  concrete poles along the roads), but the present 63-400 kV lines, their pylons and the "postes sources" are
+ *  post-war (RTE network, built from 1946 on). Keep minor lines and lines under 45 kV; drop substations / plants. */
+export function power1944(t: Record<string, string>): boolean {
+  if (t.power === 'minor_line') return true
+  if (t.power !== 'line') return false
+  const v = Math.max(0, ...String(t.voltage ?? '').split(/[;,]/).map((x) => Number.parseFloat(x) || 0))
+  return v > 0 && v < 45000
+}
+
+/** power extras from an Overpass answer (same output as a local import), era-filtered when asked */
+export function powerExtras(data: { elements: OsmEl[] }, toLocal: (lon: number, lat: number) => Pt, size: number, o: OsmOptions): ImportExtras {
+  const els = data.elements.filter((el) => { const t = el.tags ?? {}; return t.power && (!o.era1944 || power1944(t)) })
+  return importOsm({ elements: els }, { rules: DEFAULT_SCHEMA.rules.filter((r) => r.key === 'power') }, toLocal, size, o).extras
+}
