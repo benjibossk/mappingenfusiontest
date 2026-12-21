@@ -2756,6 +2756,8 @@ $<HTMLButtonElement>('imgGo').addEventListener('click', () => {
 })
 /** the woods generated for a relief-only picture (async): masks and forests wait for them (picture 120: masks
  *  sent before the generated forests existed, forests without forest ground) */
+//! real-place lots being laid (after the parcel library loads): a send waits for them
+let lotsGen: Promise<void> | null = null
 let imgForestGen: Promise<unknown> | null = null
 function applyImageMap(r: ImageMapResult, img: HTMLImageElement, file: File) {
   // a picture map aims at the Arland look: on the default biome, paint with Arland's surfaces (Grass_03 main grass
@@ -4541,6 +4543,7 @@ $<HTMLButtonElement>('setClear').addEventListener('click', () => { settled = [];
 // buildings plus their lanes and footpaths (SET_* family, replaced on resend); roads and water stay
 $<HTMLButtonElement>('setSend').addEventListener('click', () =>
   run(t('run.l.set'), async () => {
+    if (lotsGen) await lotsGen
     if (!settled.length) throw new Error(t('err.setNone'))
     runChecks()
     return toWb({ version: 0, shapes: [...settlementShapes({ lanes: setLanes, paths: setPaths }), ...townSidewalks(roads, settled), ...churchSquares(settled), ...gardenWalls(roads, settled, 12, setCovered), ...parcelShapes()], entities: [...settlementEntities(settled, settled.some((q) => q.tpl) ? parcelItems(await loadParcels(), groundAt) : undefined), ...parcelEntities()] })
@@ -4645,7 +4648,7 @@ function applyRealPlace(r: RealPlace) {
       // shared walled lots around the real houses (realLots.ts), once the buildings are final
       const lots = () => { const l = realLots(settled, roads, { biome: currentBiome, seed: num('tSeed'), dry, hedges: result?.hedges }); setGardens = l.gardens; setParcels = l.parcels; setCovered = l.covered }
       // WW2 parcels instead of the plain buildings where one fits (farmyard, town house, church square)
-      if (r.parcels) { const list = settled; void loadParcels().then((ps) => { const n = swapToParcels(list, ps, roads, dry); if (n) toast(`${n} ${t('rw.parcelsDone')}`); if (settled === list) lots(); setInfo(); draw() }) }
+      if (r.parcels) { const list = settled; const gen: Promise<void> = loadParcels().catch(() => [] as Parcel[]).then((ps) => { if (settled !== list) return; const n = swapToParcels(list, ps, roads, dry); if (n) toast(`${n} ${t('rw.parcelsDone')}`); lots(); setInfo(); draw() }).finally(() => { if (lotsGen === gen) lotsGen = null }); lotsGen = gen }
       else lots()
     }
     // WW2 Atlantic Wall belt on the north beach (vanilla hedgehogs, wire, trenches, MG nests, bunkers)
@@ -4960,6 +4963,7 @@ $<HTMLDivElement>('modsBox').append(modsChecklist())
 $<HTMLButtonElement>('sendAll').addEventListener('click', () =>
   run(t('run.l.all'), async () => {
     if (imgForestGen) await imgForestGen
+    if (lotsGen) await lotsGen
     preSendFix()
     const wr: Project = waters.length && island ? waterAndRoads() : { version: 0, shapes: allRoadShapes(), entities: $<HTMLInputElement>('roadFurn').checked ? mySigns() : [] }
     // forests apart (button "Send forests", in batches): the objects go first, the forests later
