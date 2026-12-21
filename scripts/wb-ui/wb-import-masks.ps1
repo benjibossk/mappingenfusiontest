@@ -26,6 +26,8 @@ param(
   # world (.ent stem) the masks go into; its terrain folder = the masks folder name (MG_Utah4k uses MG_Test's)
   [string]$World = 'MG_Utah4k',
   [string]$Addon = 'Mapgenerator',
+  # terrain entity name in the world when it differs from the masks folder name (MG_Test's 16 km terrain = AAA_Terrain16)
+  [string]$Terrain = '',
   # only write the remembered masks folder into the Workbench settings (registry) and exit: run it while
   # Workbench is CLOSED (it rewrites its settings on exit), then launch, then run this script normally
   [switch]$SeedOnly
@@ -35,7 +37,7 @@ $ErrorActionPreference = 'Stop'
 # HKCU\Software\Bohemia Interactive\Arma Reforger Workbench\World Editor\Worlds\$<addon>:Worlds/<world>.ent\Terrains\<terrain>\SurfaceMasksDir
 # Writing it avoids the Qt folder picker (its path box ignores UIA SetValue; seen 2026-12-18). reg.exe because
 # the key name holds a '/', which PowerShell's registry provider reads as a path separator.
-$terrainName = Split-Path $Folder -Leaf
+$terrainName = if ($Terrain) { $Terrain } else { Split-Path $Folder -Leaf }
 $regKey = "HKCU\Software\Bohemia Interactive\Arma Reforger Workbench\World Editor\Worlds\`$${Addon}:Worlds/$World.ent\Terrains\$terrainName"
 & reg.exe add $regKey /v SurfaceMasksDir /t REG_SZ /d ($Folder.Replace([char]92, [char]47)) /f | Out-Null
 "settings: SurfaceMasksDir of $World/$terrainName = $Folder"

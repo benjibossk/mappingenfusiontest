@@ -53,7 +53,7 @@ export function planSteps(shapes, entities, partSize) {
     const [kind, fam] = key.split(":");
     // road generators: one 483-shape chunk took the Workbench from 3 to 16-19 GB (16 km Utah), so road chunks
     // are cut MG_ROAD_PART_DIV (default 4) times smaller and the gate can restart the Workbench between them
-    const cap = key === "shape:ROAD_" ? partSize / Math.max(1, Number(process.env.MG_ROAD_PART_DIV ?? 4)) : partSize;
+    const cap = ["shape:ROAD_", "shape:OSM_", "shape:OSMEDGE_", "obj:OSM_"].includes(key) ? partSize / Math.max(1, Number(process.env.MG_ROAD_PART_DIV ?? 4)) : partSize;
     let cur = [], size = 0, n = 0;
     const flush = () => { if (cur.length) steps.push({ id: `${kind}:${fam}:${n++}`, kind, fam, items: cur, hash: hash(cur) }); cur = []; size = 0; };
     for (const it of groups.get(key)) { const l = JSON.stringify(it).length; if (size + l > cap && cur.length) flush(); cur.push(it); size += l; }
