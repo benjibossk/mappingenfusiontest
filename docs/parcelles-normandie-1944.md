@@ -17,8 +17,8 @@ Contrainte : prefabs vanilla uniquement.
 | Village-rue et hameau bombardés | 2 | Fait : 2 | 2 | Cratères à sculpter dans le terrain |
 | Chapelle isolée (Cauquigny) | 1 | Fait : 1 | 1 | Petite église vanilla |
 | Cimetière | 2 | Fait : 1 | 2 | |
-| Château avec parc | 1 | À créer | 3 | Pas de château adapté repéré |
-| Lavoir, mare | 2 | À créer | 3 | Mare = terrain et eau |
+| Château avec parc | 1 | Fait | 3 | Grande villa vanilla à la place du château, aucun château adapté |
+| Lavoir, mare | 2 | Fait | 3 | Lavoir sans toit ; mare = terrain et eau à creuser |
 
 ## Routes et passages
 | Parcelle | Variantes visées | État | Priorité | Manque ou substitut |
@@ -31,7 +31,7 @@ Contrainte : prefabs vanilla uniquement.
 | Jonction en T | 2 | Fait : 1 | 1 | |
 | Chaussée sur marais (La Fière, sorties de plage) | 3 | Fait : 2, dont 1 avec pont | 1 | Pas de pont de pierre vanilla |
 | Barrage routier allemand | 3 | Fait : 1 | 1 | |
-| Petit pont, ponceau | 2 | À créer | 2 | Pas de ponceau vanilla |
+| Petit pont, ponceau | 2 | Fait | 2 | Ruisseau à creuser ; sens du ponceau à vérifier dans Workbench |
 
 ## Tranchées et positions
 | Parcelle | Variantes visées | État | Priorité | Manque ou substitut |
@@ -44,14 +44,14 @@ Contrainte : prefabs vanilla uniquement.
 | Tranchée courte en sacs de sable | 2 | Fait : 2 (lots existants) | 3 | |
 | Position antiaérienne | 2 | Fait : 2 | 2 | Alvéoles vides : armes WW2 absentes du vanilla |
 | Barbelés et champ de mines | 2 | Fait : 2 | 2 | Pas de panneau de mines |
-| Fossé antichar (Dunes de Varreville) | 1 | À créer | 2 | Surtout du terrain |
+| Fossé antichar (Dunes de Varreville) | 1 | Fait | 2 | Fossé à creuser dans le terrain |
 
 ## Côte
 | Parcelle | Variantes visées | État | Priorité | Manque ou substitut |
 |---|---|---|---|---|
 | Point d'appui côtier (WN) | 3 | Fait : 1 | 1 | Pas de Tobruk ni de casemate |
 | Batterie (Azeville) | 1 | Fait : 1 | 1 | Casemates : murs béton |
-| Batterie (Crisbecq) | 1 | À créer | 2 | idem |
+| Batterie (Crisbecq) | 1 | Fait | 2 | Petits bunkers vanilla à la place des casemates |
 | Obstacles de plage | 3 | Fait : 2 (lots existants) | 1 | Pas de portes belges, pieux ni tétraèdres |
 | Digue, dune et rampe | 2 | Fait : 2 | 1 | Murs de soutènement vanilla enterrés, hauteur et sens à vérifier |
 | Sortie de plage défendue | 2 | Fait : 2 | 1 | Même réserve sur la digue |
@@ -62,14 +62,14 @@ Contrainte : prefabs vanilla uniquement.
 | Champ de bocage | 6 | Fait : 2 | 1 | Talus : DirtCover_01 |
 | Verger clos | 3 | Fait : 3 | 1 | |
 | Prairie de marais (Merderet) | 2 | Fait : 2 | 1 | Eau peu profonde = terrain |
-| Champ à planeurs, asperges de Rommel | 2 | À créer | 2 | Pas de planeur vanilla |
+| Champ à planeurs, asperges de Rommel | 2 | Fait | 2 | Pas de planeur vanilla, caisses seulement |
 
 ## Installations américaines
 | Parcelle | Variantes visées | État | Priorité | Manque ou substitut |
 |---|---|---|---|---|
 | Bivouac en verger | 2 | Fait : 1 | 2 | |
 | Dépôt de plage | 1 | Fait : 1 | 2 | |
-| Poste de secours | 1 | À créer | 2 | |
+| Poste de secours | 1 | Fait | 2 | Sans croix rouge, aucun marquage vanilla adapté |
 
 ## Sources
 - Utah Beach, US Army : https://www.ibiblio.org/hyperwar/USA/USA-A-Utah/USA-A-Utah-1.html et https://www.ibiblio.org/hyperwar/USA/USA-A-Utah/USA-A-Utah-3.html

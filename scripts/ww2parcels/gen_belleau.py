@@ -22,6 +22,9 @@ for r in json.load(open(os.path.join(ROOT, 'library', 'prefabs-catalogue.json'),
         if r.get('d'): DIM[r['g']] = r['d']
 
 NEW = {
+    'culvert': 'Culvert_01_small', 'tent_med': 'TentFIA_01_medical', 'tent_big': 'TentBig_02_green', 'med_box': 'EquipmentBoxWooden_Medical_01_US',
+    'med_table': 'TableMedical_01', 'med_screen': 'MedicalScreen_01', 'bed': 'Bed_01',
+    'asparagus': 'WoodenRural_01_Pole', 'lime': 't_tilia_cordata_3s',
     'swall': 'StoneRetainingWall_01_8m', 'swall_end': 'StoneRetainingWall_01_End', 'cwall': 'ConcreteRetainingWall_01_8m',
     'tape': 'BarbedTape_01_Long', 'tape_low': 'BarbedTape_01_Long_noStake', 'pyramid': 'Dragonsteeth_01_old_V1',
     'bunker1c': 'Bunker_01_1fp_Camo', 'snowpole': 'WoodenSnowPole_01', 'crates': 'CrateWooden_01_plain', 'crate': 'WoodenPalletBox_01',
@@ -95,11 +98,16 @@ class E(B):
     def __init__(self, name, cat, seed):
         super().__init__(name, cat, seed)
         self.roads, self.lanes, self.solid, self.lots, self.skipped = [], [], [], [], 0
-        self.ruins, self.craters = [0, 1, 2], []
+        self.ruins, self.craters, self.cuts = [0, 1, 2], [], []
 
     def road(self, surface, width, *pts):
         self.roads.append({'surface': surface, 'width': width, 'points': [list(p) for p in pts]})
         self.lanes += list(quads(pts, width / 2 + 0.3))
+
+    def cut(self, kind, width, depth, *pts):
+        """ground to dig (ditch, stream, pond): kept free of objects, dug by the map generator later"""
+        self.cuts.append({'kind': kind, 'width': width, 'depth': depth, 'points': [list(p) for p in pts]})
+        self.lanes += list(quads(pts, width / 2))
 
     def add(self, key, x, z, yaw=0.0, solid=True, y=0.0, over_road=False, clear=0.0):
         yaw = round(yaw) % 360
@@ -239,6 +247,7 @@ class E(B):
                        math.ceil(max(p[0] for p in pts)) + 1, math.ceil(max(p[1] for p in pts)) + 1]
         if self.craters: o['craters'] = self.craters
         if self.roads: o['roads'] = self.roads
+        if self.cuts: o['cuts'] = self.cuts
         return o
 
 
@@ -404,7 +413,8 @@ def cemetery():
 JOBS = [dict(seed='b1', halfWidth=55, halfDepth=24, branches=2), dict(seed='b2', halfWidth=75, halfDepth=32, branches=3),
         dict(seed='b3', halfWidth=40, halfDepth=20, branches=1),
         dict(seed='wn', halfWidth=70, halfDepth=30, branches=2, keep=[[0, 0, 9], [-34, 0, 8], [34, 0, 8]]),
-        dict(seed='bt', halfWidth=95, halfDepth=42, branches=2, keep=[[-60, 6, 11], [-20, 10, 11], [20, 10, 11], [60, 6, 11], [0, -18, 10]])]
+        dict(seed='bt', halfWidth=95, halfDepth=42, branches=2, keep=[[-60, 6, 11], [-20, 10, 11], [20, 10, 11], [60, 6, 11], [0, -18, 10]]),
+        dict(seed='cr', halfWidth=80, halfDepth=44, branches=3, keep=[[-52, 8, 11], [0, 8, 11], [52, 8, 11], [-28, -16, 8], [28, -16, 8], [0, -26, 10]])]
 
 
 def trench(name, net, tags, fill=None):
@@ -649,6 +659,120 @@ def beach_depot():
     return b.done(['us', 'beach', 'depot'])
 
 
+# ---------------------------------------------------------------- bridges, ditch, big battery, gliders, aid post, chateau, water
+def small_bridge(v, seed):
+    """v1: farm road over a stream on a concrete deck; v2: hedged lane over a brook, a culvert head each side"""
+    b = E('WW2 Road - ' + ('small bridge over a stream' if v == 1 else 'culvert on a hedged lane'), 'road', seed)
+    if v == 1:
+        b.road('dirt', 5, (-50, 0), (50, 0)); b.cut('stream', 7, 1.8, (-4, -40), (0, -14), (0, 14), (5, 40))
+        b.add('bridge', -6.5, 0, 0, solid=False, over_road=True)
+        for s in (1, -1):
+            for a, c in ((-46, -12), (12, 46)): b.bocage(a, 6 * s, c, 6 * s)
+        side = ((-9.5, -38, -6, -12), (3.5, -38, 6.5, -12), (-6.5, 12, -2, 38), (6.5, 12, 11, 38))
+    else:
+        b.road('dirt', 4, (-45, 0), (45, 0)); b.cut('stream', 2.2, 1, (-3, -32), (0, -4), (0, 4), (4, 32))
+        for s in (1, -1):
+            b.add('culvert', 0, 3 * s, 0 if s > 0 else 180, solid=False, over_road=True)
+            b.bocage(-45, 5.4 * s, 45, 5.4 * s, gaps=[(39, 51)])
+        side = ((-6, -30, -3, -9), (1, -30, 3.5, -9), (-3.5, 9, 0, 30), (3.5, 9, 7, 30))
+    for q in side:
+        b.greens(*q, ['willow', 'alder', 'willow2'], 8, .5); b.greens(*q, ['reed'], 2.6, .5)
+    return b.done(['road', 'bridge', 'stream'])
+
+
+def tank_ditch():
+    """anti-tank ditch behind the dunes (Dunes de Varreville): zigzag cut, spoil bank inland, wire towards the sea"""
+    b = E('WW2 Coastal anti-tank ditch', 'coast', 121)
+    pts = [(-90, 0), (-60, 6), (-30, -4), (0, 6), (30, -4), (60, 6), (90, 0)]
+    b.cut('ditch', 6, 2.5, *pts)
+    for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
+        b.line(['bankA', 'bankB', 'bankC'], x0, z0 - 5.5, x1, z1 - 5.5, solid=False)
+        b.line(['tape'], x0, z0 + 8, x1, z1 + 8, solid=False)
+    for x in (-60, 0, 60): b.add('sb_round_hi', x, -11, 0); b.add('ammo', x + 5, -13, 0)
+    for x in range(-84, 90, 12): b.add('hedgehog', x + b.r.uniform(-2, 2), 19 + b.r.uniform(-2, 2), b.r.uniform(0, 359))
+    return b.done(['ditch', 'coast', 'german'])
+
+
+def fill_crisbecq(b):
+    """two casemates, a third one unfinished, open gun pits and the command bunker behind"""
+    # one perimeter fence instead of the generated wire, nothing left outside it
+    b.items = [i for n, i in enumerate(b.items) if not n or not ('arbed' in i['p'] or 'Wire' in i['p'] or abs(i['x']) > 86)]
+    for x in (-52, 0): b.add('bunker3c', x, 8)
+    for x, z in ((52, 8), (-28, -16), (28, -16)): b.add('sb_round_hi', x, z); b.add('ammo', x + 5, z - 4)
+    b.add('crates', 47, 1); b.add('woodpile', 57, 1, 90)
+    b.add('bunker', 0, -26, 180)
+    for x0, z0, x1, z1 in ((-92, 58, 92, 58), (-92, 64, 92, 64), (-92, -58, -92, 58), (92, -58, 92, 58)):
+        b.line(['tape'], x0, z0, x1, z1, solid=False)
+    b.line(['tape'], -92, -58, 92, -58, [(19, 39), (77, 97), (132, 152)], solid=False)   # the three trenches out
+    for _ in range(16): b.craters.append({'x': round(b.r.uniform(-85, 85), 1), 'z': round(b.r.uniform(-50, 52), 1), 'r': round(b.r.uniform(2.5, 6), 1)})
+
+
+def glider_field(v, seed):
+    """landing field in the bocage; posts 3.4 m high (Rommel's asparagus), v2 has a strip cleared for the gliders"""
+    b = E('WW2 Glider field - ' + ('Rommel asparagus' if v == 1 else 'asparagus, cleared strip'), 'field', seed)
+    w, d = (100, 60) if v == 1 else (130, 55)
+    b.bocage(-w, d, w, d, [(40, 46)]); b.bocage(-w, -d, w, -d, [(w - 3, w + 3)]); b.bocage(-w, -d + 4, -w, d - 4); b.bocage(w, -d + 4, w, d - 4)
+    step = 20
+    for i, x in enumerate(range(-w + 14, w - 10, step)):
+        for z in range(-d + 14, d - 10, step):
+            if v == 2 and abs(z + (i % 2) * 10) < 19: continue
+            b.add('asparagus', x + b.r.uniform(-1.5, 1.5), z + (i % 2) * 10 + b.r.uniform(-1.5, 1.5), b.r.uniform(0, 359))
+    if v == 2:
+        for x, z in ((-70, 3), (-15, -5), (45, 4)): b.add('crates', x, z, b.r.uniform(0, 359)); b.add('crate', x + 3, z + 2, b.r.uniform(0, 359))
+    return b.done(['bocage', 'field', 'glider'])
+
+
+def aid_post():
+    """US aid post in a farmyard: medical tents on the track, cots in the open, stores behind"""
+    b = E('WW2 US aid post', 'camp', 124)
+    b.road('dirt', 4, (-35, -14), (35, -14))
+    b.add('tent_med', -13, -3, 180); b.add('tent_med', 0, -3, 180); b.add('tent_big', 12, -3, 180)
+    for i in range(6): b.add('bed', -15 + i * 2.2, 8, 0)
+    for i in range(3): b.add('med_screen', -14 + i * 4.4, 10.5, 0)
+    b.add('med_table', 1, 8, 0)
+    for i in range(5): b.add('med_box', 9 + (i % 3) * 1.3, 7 + (i // 3) * 1.1, 0)
+    b.add('crates', 14.5, 8); b.add('barrel', 19, 6); b.add('barrel', 19, 7.2)
+    b.add('barn2', 29, 3, 270)
+    b.line(['stoneA', 'stoneB', 'stoneC'], -24, 17, 18, 17); b.line(['stoneA', 'stoneB'], -24, -9, -24, 17)
+    for x in (-19, -8, 3, 14): b.add('apple', x, 21.5, b.r.uniform(0, 359))
+    return b.done(['us', 'camp', 'medical'])
+
+
+def chateau():
+    """country house in a walled park: lime avenue, round lawn with a fountain, outbuildings, kitchen garden"""
+    b = E('WW2 Chateau with park', 'village', 125)
+    b.road('gravel', 4.5, (0, -95), (0, -10)); b.road('gravel', 4, (-26, 18), (-26, -10), (26, -10), (26, 18)); b.road('dirt', 5, (-80, -95), (80, -95))
+    b.add('villa', 0, 30, 180); b.add('barn_old', -40, 10, 90); b.add('barn_old', 40, 10, 270); b.add('farmhouse', -42, 36, 90)
+    b.add('fountain', 0, 6)
+    for s in (1, -1): b.greens(8.5 * s, -84, 8.5 * s, -20, ['poplar'], 10.5, .2)
+    for x, z in ((-45, -40), (45, -42), (-48, 72), (46, 70), (0, 78)): b.add('lime', x, z, b.r.uniform(0, 359))
+    for x in (-18, -12, 12, 18): b.add('juniper', x, 48)
+    for i in range(8): b.add('veg', 38 + (i % 2) * 7, 32 + (i // 2) * 5, 0)
+    for x0, z0, x1, z1, g in ((-70, -89, 70, -89, [(66, 74)]), (70, -89, 70, 95, []), (70, 95, -70, 95, []), (-70, 95, -70, -89, [])): b.line(['wall8'], x0, z0, x1, z1, g)
+    for a in ((-64, -80, -64, 85), (64, -80, 64, 85), (-55, 88, 55, 88)): b.greens(*a, ['hornbeam', 'hazel', 'hornbeam', 'elder'], 8, 1.2)
+    return b.done(['village', 'chateau', 'park'])
+
+
+def water_place(v, seed):
+    """v1: village wash-house, open shed on a stone basin; v2: farm pond with a drinking ramp"""
+    b = E('WW2 ' + ('Wash-house (lavoir)' if v == 1 else 'Farm pond'), 'village', seed)
+    if v == 1:
+        b.road('dirt', 4, (-22, -11), (22, -11)); b.cut('pond', 4, .7, (-5, 0), (5, 0)); b.cut('stream', 1.4, .6, (5, 0), (22, 3))
+        b.add('shed', 0, 6, 180)
+        b.line(['stoneA', 'stoneB'], -10, 11, 10, 11); b.line(['stoneA', 'stoneC'], -10, -5, -10, 11)
+        b.add('pump', -7.5, -3); b.add('trough', -7.5, 2, 0); b.add('barrow', 8, -5, 30)
+        for x, z in ((14, 8), (19, -3)): b.add('willow', x, z)
+    else:
+        b.road('dirt', 3.5, (-30, -20), (30, -20)); b.cut('pond', 15, 1.4, (-6, 0), (6, 0))
+        for i in range(26):
+            a = math.radians(-60 + i * 300 / 25 + 0)
+            b.add('reed', 15.5 * math.sin(a) + b.r.uniform(-.6, .6), 9.6 * math.cos(a) + b.r.uniform(-.6, .6), b.r.uniform(0, 359))
+        for x, z, k in ((-20, 6, 'willow'), (19, 7, 'willow'), (-9, 15, 'alder'), (8, 16, 'willow2')): b.add(k, x, z)
+        b.add('trough', 9, -13, 90); b.add('cart', -10, -14, 25)
+        b.line(['fence4'], -28, 21, 28, 21); b.line(['fence4'], -28, -15, -28, 21); b.line(['fence4'], 28, -15, 28, 21)
+    return b.done(['village', 'water'])
+
+
 def main():
     nets = json.loads(subprocess.run(['node', os.path.join(HERE, 'trench_nets.mjs')], input=json.dumps(JOBS), capture_output=True, text=True, check=True).stdout)
     if any(not n for n in nets): sys.exit('empty trench net')
@@ -663,7 +787,10 @@ def main():
            field(1, 71), field(2, 73), cemetery(), us_bivouac(),
            chapel(), seawall(1, 101), seawall(2, 102), beach_exit(1, 103), beach_exit(2, 104), marsh(1, 105), marsh(2, 106),
            orchard(1, 107), orchard(2, 108), orchard(3, 109), village_row(3, 110, ruin=True), hamlet(3, 111, ruin=True),
-           flak(1, 112), flak(2, 113), wire_belt(1, 114), wire_belt(2, 115), beach_depot()]
+           flak(1, 112), flak(2, 113), wire_belt(1, 114), wire_belt(2, 115), beach_depot(),
+           small_bridge(1, 119), small_bridge(2, 120), tank_ditch(),
+           trench('WW2 Coastal battery, open pits and casemates (Crisbecq type)', nets[5], ['battery', 'coast'], fill_crisbecq),
+           glider_field(1, 122), glider_field(2, 123), aid_post(), chateau(), water_place(1, 126), water_place(2, 127)]
     json.dump(out, open(OUT, 'w', encoding='utf8', newline='\n'), separators=(',', ':'))
     idx = os.path.join(os.path.dirname(OUT), 'index.json')
     names = json.load(open(idx, encoding='utf8'))
