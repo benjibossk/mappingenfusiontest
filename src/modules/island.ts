@@ -78,11 +78,13 @@ const COVER: Record<string, [number, number, number]> = {
 // June 1944: cereal and ploughed parcels and bare patches are green (no brown soil in the bocage);
 // cereal parcels are still green (Grass_03, tall), built-up ground is yards and verges (Grass_02):
 // Crop_Field_01 read as bare brown stubble and Concrete_01 as grey slabs in the bocage and the village
-const COVER_OF = ['', 'ForestDeciduous_01_Base', 'ForestConiferous_01_Base', 'ForestDeciduous_01_Base', 'Grass_03', 'Heather_01', 'Grass_02', 'Grass_02', 'Grass_03', 'Dirt_02', 'BeachGrass_01', 'Grass_02', 'Grass_02', 'Grass_03_coastal']
+const COVER_OF = ['', 'ForestDeciduous_01_Base', 'ForestConiferous_01_Base', 'ForestDeciduous_01_Base', 'Grass_03', 'Heather_01', 'Grass_02', 'Grass_02', 'Grass_03', 'Dirt_02', 'BeachGrass_01', 'Grass_02', 'Grass_02', 'Grass_03_coastal', 'RIPE', 'TILLED', 'GREEN']
 // the bocage parcels read as dry yellow grass with Grass_03 (crops) / Grass_02 (meadows) alone in game: the lush
 // Grass_01 takes most of each parcel, the old surface stays as a share for variety
 // OSM sand above the tide line (Utah dunes behind the seawall) read as brown dirt with Dirt_02 alone: marram grass takes most of it
-const COVER_MIX: Record<string, [string, number][]> = { Grass_03: [['Grass_01', 0.85], ['Grass_03', 0.15]], Grass_02: [['Grass_01', 0.8], ['Grass_02', 0.2]], Grass_03_coastal: [['Grass_01', 0.7], ['Grass_03_coastal', 0.3]], Heather_01: [['Grass_01', 0.8], ['Heather_01', 0.2]], Dirt_02: [['BeachGrass_01', 0.75], ['Dirt_02', 0.25]] }
+// RIPE / TILLED / GREEN (codes 14-16, real crop parcels): aliases, one pure surface each. sharpenMasks turns a mix
+// into 40 m blobs, and a parcel must read as one crop edge to edge.
+const COVER_MIX: Record<string, [string, number][]> = { RIPE: [['Grass_03', 1]], TILLED: [['Crop_Field_02', 1]], GREEN: [['Grass_02', 1]], Grass_03: [['Grass_01', 0.85], ['Grass_03', 0.15]], Grass_02: [['Grass_01', 0.8], ['Grass_02', 0.2]], Grass_03_coastal: [['Grass_01', 0.7], ['Grass_03_coastal', 0.3]], Heather_01: [['Grass_01', 0.8], ['Heather_01', 0.2]], Dirt_02: [['BeachGrass_01', 0.75], ['Dirt_02', 0.25]] }
 export const SURFACE_COLOURS: Record<string, [number, number, number]> = { ...COLOURS, ...COVER }
 
 function rng(seed: number) {

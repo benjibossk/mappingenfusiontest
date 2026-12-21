@@ -25,7 +25,8 @@ export function roadLayers(side, mPerPx, roads) {
   };
   const smooth = (t) => t * t * (3 - 2 * t);
   for (const r of roads) {
-    const core = layer(r.core);
+    // `under`: the band only fills what the other bands leave (grass strips round the parcels)
+    const core = r.under ? shoulderOf(r.core) : layer(r.core);
     const shoulder = r.side ? shoulderOf(r.side) : null;
     const reach = r.half + r.edge;
     const p = r.points;
