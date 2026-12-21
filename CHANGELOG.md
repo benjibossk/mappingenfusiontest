@@ -8,6 +8,9 @@ Versions stay below 1.0.0 while the tool is a work in progress.
 
 ## [Unreleased]
 
+### Changed
+- WW2 coast: each strongpoint now gets a closed trench ring with traverses, communication trenches, sandbags, wire and foxholes, open where a road crosses it. It replaces the single trench line, whose pieces were turned 90 degrees.
+
 ## [0.11.0-beta.2] - 2026-11-27
 
 Pre-release. Checked in the real Workbench: the plugin compiles, a picture map sent as an island has a natural coast and a clean audit, Atelier zones send, re-send and delete without touching the heights.

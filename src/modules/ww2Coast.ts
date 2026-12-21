@@ -6,6 +6,7 @@
 
 import type { ProjectEntity, ProjectShape } from '../project'
 import { rng } from './gen-common'
+import { makeTrenchNet } from './trenchNet'
 
 export const WW2_COAST_PREFABS = {
   hedgehog: '{AE28D47CF26E91EA}Prefabs/Props/Military/Fortification/CzechHedgehog_01_rusty.et',
@@ -56,6 +57,8 @@ export interface CoastOptions {
   strongpointEvery?: number
   /** receives the concrete seawall polylines along the top of the beach (local frame of this call) */
   shapes?: ProjectShape[]
+  /** a disc of radius r at x, z touches a road: trenches leave a gap there */
+  blocked?: (x: number, z: number, r: number) => boolean
 }
 
 const yawOf = (dx: number, dz: number) => ((Math.atan2(dx, dz) * 180) / Math.PI + 360) % 360
@@ -191,30 +194,9 @@ export function makeWw2Coast(ground: (x: number, z: number) => number, o: CoastO
     cut()
   }
 
-  // 3. trench line behind the dunes: follow the back of the dune belt, 6 m segments chained end to end
+  // 3. back of the dune belt: the trench rings of the strongpoints sit just behind it
   const back = xs.map((x, i) => (sm[i] == null ? null : southTo(ground, x, sm[i]!, 3, 160) - 15))
-  let run: { x: number; z: number }[] = []
-  const flush = () => {
-    for (let k = 0; k + 1 < run.length; k++) {
-      const p = run[k], q = run[k + 1]
-      const end = k === 0 || k === run.length - 2
-      put(end ? P.trenchEnd : P.trench, (p.x + q.x) / 2, (p.z + q.z) / 2, yawOf(q.x - p.x, q.z - p.z) + (k === 0 ? 180 : 0))
-    }
-    run = []
-  }
   const every = Math.max(200, o.strongpointEvery ?? 900)
-  for (let i = 0; i < xs.length; i++) {
-    const z = back[i]
-    // trenches only around strongpoints (±150 m), not as one 16 km ditch
-    const near = Math.abs(((xs[i] - x0) % every) - every / 2) < 150
-    if (z == null || !near || ground(xs[i], z) <= 0.5) { if (run.length > 1) flush(); else run = []; continue }
-    const zig = (i % 4 < 2 ? 1 : -1) * 1.5 // light zig-zag, as dug in the dunes
-    const last = run[run.length - 1]
-    const zz = z + zig
-    if (last && Math.hypot(xs[i] - last.x, zz - last.z) > 9) flush()
-    run.push({ x: xs[i], z: zz })
-  }
-  if (run.length > 1) flush()
 
   // 4. strongpoints: bunker + MG nests on the dune crest + sandbag wire, every `every` m
   for (let x = x0 + every / 2; x <= x1; x += every) {
@@ -222,13 +204,22 @@ export function makeWw2Coast(ground: (x: number, z: number) => number, o: CoastO
     const z = sm[i], bz = back[i]
     if (z == null || bz == null || ground(x, bz) <= 0.5) continue
     put(P.bunker, x, bz - 12, 0) // embrasure north, facing the sea
+    const nests: [number, number, number][] = []
     for (const dx of [-60, 60]) {
       const j = Math.round((x + dx - x0) / 6), s = sm[j]
       if (s == null) continue
       const cz = southTo(ground, x + dx, s, 2, 80)
       put(P.mgNest, x + dx, cz, 0)
+      nests.push([x + dx, cz, 4])
     }
     put(P.sandbagWire, x, (z + bz) / 2, 90)
+    // ring around the bunker, front face on the back of the dunes, communication trenches running inland
+    const keep: [number, number, number][] = [[x, bz - 12, 9], ...nests]
+    out.push(...makeTrenchNet({
+      x, z: bz - 32, facing: 0, seed: `${o.seed ?? 1944}:${Math.round(x)}`, id: `WW2T${Math.round(x)}`,
+      free: (px, pz, r) => px > o.min + 20 && px < o.max - 20 && pz > o.min + 20 && pz < o.max - 20 && ground(px, pz) > 0.5
+        && !o.blocked?.(px, pz, r) && keep.every(([kx, kz, kr]) => Math.hypot(px - kx, pz - kz) > kr + r),
+    }))
   }
   return out
 }
@@ -247,7 +238,9 @@ export function makeWw2CoastAnySide(ground: (x: number, z: number) => number, o:
   for (const r of [0, 90, 180, 270]) { const w = edge(r); if (w > best) { best = w; rot = r } }
   if (best <= 0) return []
   const local: ProjectShape[] = []
-  const ents = makeWw2Coast((x, z) => ground(...turn(x, z, rot)), { ...o, shapes: o.shapes ? local : undefined })
+  const ents = makeWw2Coast((x, z) => ground(...turn(x, z, rot)), {
+    ...o, shapes: o.shapes ? local : undefined, blocked: o.blocked && ((x, z, r) => o.blocked!(...turn(x, z, rot), r)),
+  })
   for (const sh of local) {
     const pts: number[] = []
     for (let k = 0; k + 1 < sh.points.length; k += 2) { const [x, z] = turn(sh.points[k], sh.points[k + 1], rot); pts.push(r2(x), r2(z)) }
