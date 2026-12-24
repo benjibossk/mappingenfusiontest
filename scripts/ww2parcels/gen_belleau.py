@@ -566,7 +566,36 @@ def dune(b, x0, x1, z, rows=3, gaps=()):
     for r in range(rows):
         zz = z - r * 5.5
         b.greens(x0, zz, x1, zz, ['marram', 'marram2', 'marram', 'bramble', 'marram', 'juniper'], 2.2, 1.3, gaps=gaps)
-    b.line(['bankA', 'bankB', 'bankC'], x0, z + 2.5, x1, z + 2.5, gaps=gaps)
+    # the banks stop 5 m short of both ends: they overhang, and the next parcel has its own trench or wire there
+    b.line(['bankA', 'bankB', 'bankC'], x0 + 5, z + 2.5, x1 - 5, z + 2.5, gaps=[(a - 5, c - 5) for a, c in gaps])
+
+
+DUNES = {'cart track': (52, 18), 'fortified': (52, 23), 'small, back track': (20, 16), 'small': (19, 16)}      # half width, half depth
+
+
+def dunes(kind, seed):
+    """dune field between the seawall (+Z) and the marsh: marram in broken ridges parallel to the shore, bare hollows, scrub on the land side"""
+    b = E('WW2 Dunes - %s' % kind, 'coast', seed)
+    r, (hw, hd) = b.r, DUNES[kind]
+    if kind == 'cart track': b.road('dirt', 3, (0, 22), (-2, 8), (-12, -8), (-30, -16), (-53, -17))
+    if kind == 'small, back track': b.road('dirt', 3, (22, -17), (-27, -17))
+    spots = {'cart track': [(24, 4, 3), (-34, 8, 2.5)], 'fortified': [(-14, 12, 3), (38, -6, 3.5), (20, 15, 2)]}.get(kind, [])
+    b.craters = [{'x': x, 'z': z, 'r': q} for x, z, q in spots]
+    clear = lambda x, z: all(math.hypot(x - cx, z - cz) > q * 1.3 + .8 for cx, cz, q in spots)
+    if kind == 'fortified':
+        pit(b, -34, 6); pit(b, 8, 2); b.add('barrow', 9, -9, 20)
+        tape(b, -50, 20, 50, 20, [(46, 54)]); tape(b, -50, -20, 50, -20, [(46, 54)], key='tape_low')
+    z = hd - 3
+    while z > -hd + 2:
+        land = z < -hd * .3                                      # scrub only grows behind the first ridges
+        phase, x = r.uniform(0, 6.3), -hw + 1
+        while x < hw - 1:
+            if math.sin(x / 7.5 + phase) + .5 * math.sin(x / 3.1 + 2 * phase) > -.35:      # the rest is a blow-out: bare sand
+                xx, zz = x + r.uniform(-.5, .5), z + 1.5 * math.sin(x / 9 + phase) + r.uniform(-.8, .8)
+                if clear(xx, zz): b.add(r.choice(['marram', 'marram2', 'marram', 'marram2', 'juniper', 'bramble'] if land else ['marram', 'marram2']), xx, zz, r.uniform(0, 359), solid=False)
+            x += 1.9
+        z -= 5
+    return b.done(['dune', 'coast'])
 
 
 def pit(b, x, z):
@@ -1249,7 +1278,8 @@ def main():
            us_cemetery(170), *[orchard2(k, 171 + i) for i, k in enumerate(('large', 'press', 'wild'))],
            trench('WW2 Trench - squad loop', nets[6], ['loop']), trench('WW2 Trench - long line, 4 communication trenches', nets[7], ['loop']),
            trench('WW2 Trench - loop round a command post', nets[8], ['loop', 'command post'], lambda b: (b.add('net_tent', 0, 0), b.add('ammo', 7, -4), b.add('crates', -7, -4))),
-           long_barns(174), back_lot(175), beach_belt(176), beach_breach(177)]
+           long_barns(174), back_lot(175), beach_belt(176), beach_breach(177),
+           *[dunes(k, 178 + i) for i, k in enumerate(DUNES)]]
     json.dump(out, open(OUT, 'w', encoding='utf8', newline='\n'), separators=(',', ':'))
     idx = os.path.join(os.path.dirname(OUT), 'index.json')
     names = json.load(open(idx, encoding='utf8'))
