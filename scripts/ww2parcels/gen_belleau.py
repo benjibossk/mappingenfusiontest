@@ -138,11 +138,11 @@ class E(B):
         if L < 2: return
         ux, uz = (x1 - x0) / L, (z1 - z0) / L
         w, _, cx, _ = dims(P[keys[0]])
-        step = {'wall8': 8, 'brick8': 8, 'wall4': 4, 'brick4': 4, 'stoneA': 4, 'fence8': 8, 'fence4': 4, 'picket': 2}.get(keys[0], w * (.68 if keys[0].startswith('bank') else .95))   # earth banks taper at both ends
+        step = {'wall8': 7.2, 'brick8': 8, 'wall4': 4, 'brick4': 4, 'stoneA': 4, 'fence8': 8, 'fence4': 4, 'picket': 2}.get(keys[0], w * (.68 if keys[0].startswith('bank') else .95))   # earth banks and the rough 8 m wall taper at both ends
         # masonry never opens up: one more piece rather than a gap, the surplus shared as overlap between the joints
         tight = keys[0].startswith(('wall', 'brick', 'stone', 'fence', 'picket'))
         n = max(1, math.ceil(L / step - .04) if tight else round(L / step))
-        rnd, old = self.r, max(1, round(L / step))
+        rnd, old = self.r, max(1, round(L / (8 if keys[0] == 'wall8' else step)))
         if n != old:   # draw what the plain count would have drawn, so that the rest of the parcel keeps its layout
             for i in range(old):
                 if not any(a < (i + 1) * L / old - .3 and i * L / old + .3 < b for a, b in gaps): self.r.choice(keys)
@@ -1174,7 +1174,7 @@ def farm(kind, seed):
     else:
         b.add('h_slate', -2, 17, 180); b.add('barn_old', -22, -3, 90); b.add('shed', 22, 4, 270)
         b.add('well', 8, 3); b.add('trough', -13, 2, 90); b.add('haypile', 13, -9); b.add('cart', -8, -17, 90); b.add('barrow', 9, -17, 0)
-        for x in (-26, -16, -7, 7, 16, 26): b.add('sb_round', x, -21, 0)
+        for x in (-26, -16, -7, 7, 16, 26): b.add('sb_round', x, -24, 180)   # against the wall, curve towards the road
         for x in (-7, 7): b.add('knife_rest', x, -29, 0, over_road=True)
         b.add('net_s', 0, 38); b.add('ammo', -10, 34); b.add('crates', 9, 33); b.put('wire3', -36, 0, 0); b.put('wire3', 36, 0, 0)
         b.craters = [{'x': -38, 'z': -10, 'r': 2.5}, {'x': 14, 'z': -40, 'r': 3}, {'x': 40, 'z': 18, 'r': 2}]
