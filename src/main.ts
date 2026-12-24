@@ -185,7 +185,7 @@ import { coarseParcels, parcelEdgeMasks, parcelFillMasks } from './modules/parce
 import { settleVillages, type VillageParcel, type VillageVariant } from './modules/village'
 import { addParcels, allParcels, parcelCorners, parcelsByCategory, pickParcel, savedToComposition, suggestParcelSpots, yawToRoad, type ParcelCategory, type SavedParcel } from './library/parcelLib'
 import { dropOnRoads, fitToRoads, followsRoad, suggestRoadSpots, type RoadFit } from './modules/parcelRoads'
-import { ensembleSolids } from './modules/parcel3d'
+import { ensembleSolids, gable } from './modules/parcel3d'
 import type { Composition } from './library/schema'
 import { digMasks, digPatches, ensembleToComposition, makeEnsemble, clearUnderParcel, wetShare, WET_MAX, type EnsembleJson } from './modules/parcelDig'
 import { applyZones, makeAirfield, makeIndustrial, makeLibraryParcel, makeMilitary, nextZoneId, zoneBlocked, zoneDisc, type ZoneItem, type ZoneKind } from './modules/zones'
@@ -6702,7 +6702,7 @@ btn3d.addEventListener('click', () => void (async () => {
     busyStage(t('v3d.load'))
     const mod: View3DMod = await import('./view3d')
     const buildings = [
-      ...settled.map((b) => box3d(b.corners, prefabDims(b.prefab)?.h || BLD_H[b.cat] || 6)), // real height (catalogue dims) when known
+      ...settled.map((b) => gable(box3d(b.corners, prefabDims(b.prefab)?.h || BLD_H[b.cat] || 6))), // real height (catalogue dims) when known
       ...powerStations.map((q) => ({ cx: q.x, cz: q.z, w: q.w, d: q.d, h: q.h, yaw: q.yaw })), // transformer stations (powergrid.ts)
       ...zones.flatMap((z) => z.boxes.filter((b) => !FLAT_ROLES.has(b.role) && (z.kind === 'site' ? b.corners.length === 8 && (b.h ?? 0) >= 0.2 : b.corners.length >= 8)).map((b) => box3d(b.corners, b.h ?? (/hangar|tower/i.test(b.role) ? 12 : 7)))),
     ]
