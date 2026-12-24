@@ -902,7 +902,7 @@ def church_end(seed):
     b.add('calvary', 7, 13, 180); b.add('calvary_s', 37.4, 5.2, 180)
     for x, z in ((-30, 10.5), (31, 10.5), (-30, 56), (31, 56)): b.add('juniper', x, z)
     for x in (-20, 20): b.add('hornbeam', x, 56, 0)
-    b.street(50, 0, -1, 0, 1, 3, 98, ['h_slate', 'h_long', 'h_grey'])
+    b.street(50, 0, -1, 0, 1, 3, 98, ['h_slate', 'h_long', 'h_grey'], width=(28, 36))
     b.poles(50, 0, -1, 0, 6, 96, 4.4)
     return b.done(['village', 'church', 'churchyard'])
 
