@@ -10,8 +10,12 @@ Versions stay below 1.0.0 while the tool is a work in progress.
 
 ### Added
 - Library parcels: the WW2 Normandy lots and ensembles can be placed by hand, with their own roads, ditches, ponds, streams and craters (dug in 1 m relief patches, bare earth painted). A dry ensemble that would stand in water is refused with a message. Hedges, fields, gardens and houses under it are removed; real roads and power lines stay.
+- Library parcels fit the roads already on the map: the parcel turns and bends to follow them and leaves its own road out.
+- 3D preview of a parcel without the Workbench, with gabled roofs.
 
 ### Fixed
+- Roads sent to the Workbench no longer raise "invalid segments" (red cross): neighbouring points are spaced evenly.
+- Parcels: walls, poles and props no longer stand on a road once its corners are rounded; a test checks every parcel.
 - Stacked or sunk parcel objects keep their exact height on a slope when sent: only rocks are lowered into the ground.
 - Ground masks are no longer written over another map's files: the bridge refuses the export when the world named in the Terrain field is not the one open in the Workbench.
 
