@@ -9,7 +9,7 @@ Versions stay below 1.0.0 while the tool is a work in progress.
 ## [Unreleased]
 
 ### Added
-- Library parcels: the WW2 Normandy lots and ensembles can be placed by hand, with their own roads, ditches, ponds, streams and craters (dug in 1 m relief patches, bare earth painted). A dry ensemble that would stand in water is refused with a message.
+- Library parcels: the WW2 Normandy lots and ensembles can be placed by hand, with their own roads, ditches, ponds, streams and craters (dug in 1 m relief patches, bare earth painted). A dry ensemble that would stand in water is refused with a message. Hedges, fields, gardens and houses under it are removed; real roads and power lines stay.
 
 ### Fixed
 - Stacked or sunk parcel objects keep their exact height on a slope when sent: only rocks are lowered into the ground.

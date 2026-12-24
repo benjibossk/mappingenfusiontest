@@ -184,7 +184,7 @@ import { desirePaths, type MaskBand } from './modules/desirePaths'
 import { coarseParcels, parcelEdgeMasks, parcelFillMasks } from './modules/parcelEdges'
 import { settleVillages, type VillageParcel, type VillageVariant } from './modules/village'
 import { addParcels, allParcels, parcelCorners, parcelsByCategory, pickParcel, savedToComposition, suggestParcelSpots, yawToRoad, type ParcelCategory, type SavedParcel } from './library/parcelLib'
-import { digMasks, digPatches, ensembleToComposition, makeEnsemble, wetShare, WET_MAX, type EnsembleJson } from './modules/parcelDig'
+import { digMasks, digPatches, ensembleToComposition, makeEnsemble, clearUnderParcel, wetShare, WET_MAX, type EnsembleJson } from './modules/parcelDig'
 import { applyZones, makeAirfield, makeIndustrial, makeLibraryParcel, makeMilitary, nextZoneId, zoneBlocked, zoneDisc, type ZoneItem, type ZoneKind } from './modules/zones'
 import { rpPlacesOf } from './modules/rpPlaces'
 import { makeWw2CoastAnySide } from './modules/ww2Coast'
@@ -6011,6 +6011,7 @@ function placeLibraryParcel(id: string, x: number, z: number, yaw: number | null
   const zn = c.ensemble ? makeEnsemble(islandHeightAt, o) : makeLibraryParcel(island.heights, island.grid, o)
   plRot = 0
   if (!zn || !zn.entities.length) return void (logEl.textContent = t('err.zoneEmpty'))
+  if (c.ensemble) { clearUnderParcel(clearWorld(), zn); ripaSig = ripaSigOf() }
   zones.push(zn)
   recompose(true); setInfo(); zoneInfo(); refreshSteps()
   logEl.textContent = t('log.plPlaced', { name: c.name, n: zn.entities.length })

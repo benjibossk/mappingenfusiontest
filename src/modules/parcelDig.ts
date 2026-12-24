@@ -5,6 +5,7 @@
 //   1.6 m ditch, and leaving it untouched keeps "ground" = the natural ground the item heights are measured from.
 // Pure (no DOM).
 
+import { AIR_MARGIN, airFootprint, clearAirfield, type ClearReport, type ClearWorld } from './airClear'
 import type { Grid } from './island'
 import type { ProjectEntity, ProjectShape } from '../project'
 import type { Composition, CompoCut, ParcelCategory } from '../library/schema'
@@ -184,3 +185,10 @@ export function makeEnsemble(at: (x: number, z: number) => number, o: { id: stri
     ...(dig.cuts.length || dig.craters.length ? { dig } : {}) }
 }
 
+/** what an ensemble laid on a real place takes out under its footprint: hedges, fields, woods, gardens and houses
+ * (the airfield clearing, 1 m around instead of its 10 m). Real roads, power lines and other sites stay. */
+export function clearUnderParcel(w: ClearWorld, zn: ZoneItem, margin = 1): ClearReport {
+  const b = airFootprint(zn, margin - AIR_MARGIN)!
+  const { settled, gardens, parcels, areas, campaign, countryside, riparian } = w
+  return clearAirfield({ roads: [], settled, gardens, parcels, areas, campaign, countryside, riparian }, { ...zn, site: b, access: undefined })
+}

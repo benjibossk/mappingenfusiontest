@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { digAt, digPatches, ensembleToComposition, makeEnsemble, wetShare, WET_MAX, type EnsembleJson } from '../src/modules/parcelDig'
+import { clearUnderParcel, digAt, digPatches, ensembleToComposition, makeEnsemble, wetShare, WET_MAX, type EnsembleJson } from '../src/modules/parcelDig'
 import { rebaseRocks } from '../src/modules/cliffRocks'
 
 const load = (f: string) => JSON.parse(readFileSync(new URL(`../public/parcels/${f}.json`, import.meta.url), 'utf8')) as EnsembleJson[]
@@ -76,4 +76,19 @@ test('nothing dry in the water', () => {
   assert.equal(wetShare(meadow, 500, 500, 0, marsh), 0)
   assert.equal(wetShare(cause, 900, 500, 0, marsh), 0)
   assert.ok(wetShare(obst, 900, 500, 0, sea) > WET_MAX, 'deep water')
+})
+
+test('hedges, fields and houses under an ensemble go, roads and the rest stay', () => {
+  const zn = makeEnsemble(slope, { id: 'S1', parcel: byName(/Farm courtyard 1/), x: 500, z: 500, yaw: 0 })
+  const hedge = [[300, 500], [700, 500]], far = [[300, 700], [700, 700]]
+  const road = { id: 'R', type: 'dirt', pts: [300, 505, 700, 505] } as never
+  const w = { roads: [road], settled: [{ x: 505, z: 500, corners: [500, 495, 510, 495, 510, 505, 500, 505], site: 'a' }, { x: 300, z: 300, corners: [295, 295, 305, 295, 305, 305, 295, 305], site: 'a' }] as never[],
+    campaign: { fields: [[[450, 450], [550, 450], [550, 550], [450, 550], [450, 450]]], hedges: [hedge, far],
+      shapes: [{ id: 'H', kind: 'spline', closed: false, points: hedge.flat(), generator: 'x' }] as never[] } }
+  clearUnderParcel(w, zn)
+  assert.equal(w.settled.length, 1)
+  assert.equal(w.roads.length, 1)
+  assert.equal(w.campaign.hedges.length, 3)
+  for (const s of w.campaign.shapes as unknown as { points: number[] }[]) for (let i = 0; i < s.points.length; i += 2) assert.ok(Math.abs(s.points[i] - 500) > 30, 'hedge stops at the parcel edge')
+  assert.ok(w.campaign.shapes.length === 2)
 })
