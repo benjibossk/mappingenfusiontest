@@ -290,10 +290,14 @@ H2 = ['town2', 'h_grey', 'town3', 'h_gable', 'town1', 'vill1']
 def village_square():
     """market town centre: church on a walled green, cobbled main road, houses round the square"""
     b = E('WW2 Village - church square', 'village', 11)
-    b.road('cobble', 7, (-130, 0), (130, 0)); b.road('cobble', 5, (-36, 0), (-36, 78), (40, 78), (40, 0)); b.road('dirt', 4, (2, 0), (2, -110))
+    b.road('cobble', 7, (-130, 0), (130, 0)); b.road('cobble', 5, (-36, 0), (-36, 24), (-36, 48), (-36, 60), (-36, 70), (-33.7, 75.7), (-28, 78), (-18, 78), (2, 78), (22, 78), (32, 78), (37.7, 75.7), (40, 70), (40, 60), (40, 48), (40, 24), (40, 0)); b.road('dirt', 4, (2, 0), (2, -110))
     b.lots.append([(-33, 4), (37, 4), (37, 75), (-33, 75)])
     b.add('church', 2, 40, 180); b.graves(20, 30, 31, 60)
-    b.line(['stoneA', 'stoneB', 'stoneC'], -31, 72, 35, 72); b.line(['stoneA', 'stoneB'], -31, 30, -31, 72); b.line(['stoneA', 'stoneB'], 35, 26, 35, 72)
+    old = E('', 'village', 0); old.r = b.r                                    # square-cornered wall: only its draws are used, the houses stay where they were
+    old.line(['stoneA', 'stoneB', 'stoneC'], -31, 72, 35, 72); old.line(['stoneA', 'stoneB'], -31, 30, -31, 72); old.line(['stoneA', 'stoneB'], 35, 26, 35, 72)
+    keep, b.r = b.r, random.Random(5)                                         # the lane turns with an 8 m radius: the wall cuts its two corners
+    for x0, z0, x1, z1 in ((-31, 30, -31, 63), (-31, 63, -22, 72), (-22, 72, 26, 72), (26, 72, 35, 63), (35, 63, 35, 26)): b.line(['stoneA', 'stoneB'], x0, z0, x1, z1)
+    b.r = keep
     b.add('fountain', -18, 17); b.add('calvary', 22, 14, 180); b.add('pump', -26, 10, 180)
     for x in (-26, -16, 14, 28): b.add('hornbeam', x, 26, 0)
     for x in (-24, -14, 18): b.add('hornbeam', x, 66, 0)
@@ -334,7 +338,7 @@ def village_row(v, seed, ruin=False):
     """street village: one bending road, lots on both sides, fields behind"""
     b = E('WW2 Village - street row %d%s' % (v, ' (shelled)' if ruin else ''), 'village', seed)
     k = 16 if v == 1 else -22
-    b.road('cobble' if v == 1 else 'dirt', 5.5, (-110, 0), (0, k), (110, 0))
+    b.road('cobble' if v == 1 else 'dirt', 5.5, (-110, 0), (-70, k * 4 / 11), (-30, k * 8 / 11), (0, k), (30, k * 8 / 11), (70, k * 4 / 11), (110, 0))
     for (ox, oz, dx, dz) in ((-110, 0, 110, k), (0, k, 110, -k)):
         b.street(ox, oz, dx, dz, 1, 1, 109, ['ruin', 'town1', 'ruin', 'vill2'] if ruin else H1 if v == 1 else ['h_white', 'vill1', 'town1', 'h_gable'], width=(25, 31))
         b.street(ox, oz, dx, dz, -1, 1, 109, H2 if not ruin else ['ruin', 'vill1', 'ruin', 'empty'], width=(25, 31))
@@ -992,7 +996,7 @@ def roadside(kind, seed):
 def village_green(seed):
     """two roads round a long green planted with limes, houses on the outside only"""
     b = E('WW2 Village - long green', 'village', seed)
-    b.road('dirt', 5, (-105, 0), (-55, 14), (55, 14), (105, 0)); b.road('dirt', 5, (-105, 0), (-55, -14), (55, -14), (105, 0))
+    b.road('dirt', 5, (-105, 0), (-55, 14), (-25, 14), (25, 14), (55, 14), (105, 0)); b.road('dirt', 5, (-105, 0), (-55, -14), (-25, -14), (25, -14), (55, -14), (105, 0))
     for x in range(-48, 49, 12):
         if abs(x) > 6: b.put('lime', x, 7, b.r.uniform(0, 359)); b.put('lime', x, -7, b.r.uniform(0, 359))
     b.add('calvary', -36, 0, 90); b.add('well', 0, 0); b.add('trough', 6, 2, 0); b.add('fountain', 34, 0)
@@ -1005,12 +1009,12 @@ def back_lot(seed):
     """one village house and what lies behind it: cart passage, work yard, fenced kitchen garden, small orchard"""
     b = E('WW2 House - back lot', 'village', seed)
     b.road('dirt', 4, (-30, -32), (30, -32))
-    b.road('gravel', 3, (10.2, -32), (10.2, -15), (8, -10.5), (1, -8.5))      # cart passage beside the house, into the yard
+    b.road('gravel', 3, (10.2, -32), (10.2, -23), (10.2, -15), (8, -10.5), (1, -8.5))      # cart passage beside the house, into the yard
     b.road('dirt', 1.2, (1.4, -7.5), (2, -1.5), (2, 23))                                   # garden path
     b.add('h_white', -3.2, -21, 180)
     # work yard, everything against a wall or the house, the middle left free
     b.add('well', -9.5, -9.5); b.add('bucket', -8, -9); b.add('trough', -12.9, -11.6)
-    b.add('bench', -1, -15.2, 0); b.add('doghouse', 5.2, -14.4, 0); b.add('barrel', -11.6, -15.2)
+    b.add('bench', -1, -15.2, 0); b.add('doghouse', -5.4, -14.4, 0); b.add('barrel', -11.6, -15.2)
     b.add('lean_to', 12.2, -6, 270); b.add('handcart', 9.6, -5.2, 15); b.add('woodpile', -12.6, -5.6, 0)
     b.add('clothesline', -8.5, -4.2, 90); b.add('clothesline', -3.5, -4.2, 90); b.add('laundry', -6, -3.7, 20)
     # kitchen garden behind a picket fence, gate on the path

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { ensembleToComposition, makeEnsemble, type EnsembleJson } from '../src/modules/parcelDig'
 import { dropOnRoads, DROP_MAX, fitToRoads, followsRoad, suggestRoadSpots } from '../src/modules/parcelRoads'
 import { toWorld } from '../src/modules/gen-common'
+import { finalizeRoadShape, isRoadGenerator } from '../src/modules/roadSanitize'
 import type { Road } from '../src/modules/roads'
 
 const raw = JSON.parse(readFileSync(new URL('../public/parcels/ww2-normandy-ensembles.json', import.meta.url), 'utf8')) as EnsembleJson[]
@@ -77,4 +78,16 @@ test('every ensemble with a road fits somewhere simple, and the zone is built fr
   }
   assert.deepEqual(no, [])
   assert.ok(suggestRoadSpots(by('WW2 Farm - long house'), cross, { blocked: [] }).length >= 3)
+})
+
+test('nothing stands on the road a parcel brings, once the site has rounded it', () => {
+  // on purpose: road blocks, beach obstacles, bridge pillars, the gate of a farm drive
+  const meant = /CzechHedgehog|BarbedTape|VehicleObstacle|ConcreteBridge|BrickGate/
+  const bad: string[] = []
+  for (const c of all) {
+    const z = makeEnsemble(() => 1, { id: 'x', parcel: c, x: 0, z: 0, yaw: 0 })
+    const roads = z.shapes.filter((s) => isRoadGenerator(s.generator)).map((s): Road => ({ id: s.id, type: 'dirt', pts: finalizeRoadShape(s).points, width: Number(s.paramValues![1]) }))
+    for (const o of z.entities) if (!meant.test(o.prefab) && roads.some((r) => dist(r, o.x, o.z) < r.width! / 2)) bad.push(`${c.name}: ${o.prefab.split('/').pop()} at ${o.x}, ${o.z}`)
+  }
+  assert.deepEqual(bad, [])
 })
