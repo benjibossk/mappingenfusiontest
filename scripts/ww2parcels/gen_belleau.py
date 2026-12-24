@@ -47,6 +47,7 @@ NEW = {
     'bunker3': 'Bunker_01_3fp', 'bunker3c': 'Bunker_01_3fp_Camo', 'net_s': 'CamoNet_Small_US', 'net_ammo': 'CamoNet_AmmoCache_US',
     'net_tent': 'CamoNet_Tent_US', 'pup': 'TentSmallUS_01', 'ammo': 'EquipmentBoxWooden_Ammunition_01_US',
     'barn3': 'Barn_E_03_closed', 'barn3o': 'Barn_E_03_open', 'gate_brick': 'BrickGate_01', 'henhouse': 'Henhouse_01', 'latrine': 'Latrine_01', 'milkcan': 'MilkCan_01', 'plow': 'PlowWreck_01', 'handcart': 'Cart_01',
+    'picket': 'WoodenFence_03_2m', 'veg_s': 'VegetableBed_01_small', 'cabbage': 'CabbageCrop_01', 'shed_s': 'Shed_02_small', 'doghouse': 'DogHouse_01', 'bench': 'BenchWooden_01', 'ladder': 'LadderWooden_01',
     'barrel': 'BarrelFuel_01_closed_old', 'wire3': 'BarbedTape_01_Triple_noStake',
 }
 # plastered houses seen in Workbench: the closest vanilla ones to Norman render (the yellow and timber farmhouses are not)
@@ -137,7 +138,7 @@ class E(B):
         if L < 2: return
         ux, uz = (x1 - x0) / L, (z1 - z0) / L
         w, _, cx, _ = dims(P[keys[0]])
-        step = {'wall8': 8, 'brick8': 8, 'wall4': 4, 'brick4': 4, 'stoneA': 4, 'fence8': 8, 'fence4': 4}.get(keys[0], w * (.68 if keys[0].startswith('bank') else .95))   # earth banks taper at both ends
+        step = {'wall8': 8, 'brick8': 8, 'wall4': 4, 'brick4': 4, 'stoneA': 4, 'fence8': 8, 'fence4': 4, 'picket': 2}.get(keys[0], w * (.68 if keys[0].startswith('bank') else .95))   # earth banks taper at both ends
         n = max(1, round(L / step)); step = L / n
         yaw = round(math.degrees(math.atan2(-uz, ux)))
         for i in range(n):
@@ -855,6 +856,40 @@ def village_green(seed):
     return b.done(['village', 'green'])
 
 
+def back_lot(seed):
+    """one village house and what lies behind it: cart passage, work yard, fenced kitchen garden, small orchard"""
+    b = E('WW2 House - back lot', 'village', seed)
+    b.road('dirt', 4, (-30, -32), (30, -32))
+    b.road('gravel', 3, (10.2, -32), (10.2, -15), (8, -10.5), (1, -8.5))      # cart passage beside the house, into the yard
+    b.road('dirt', 1.2, (1.4, -7.5), (2, -1.5), (2, 23))                                   # garden path
+    b.add('h_white', -3.2, -21, 180)
+    # work yard, everything against a wall or the house, the middle left free
+    b.add('well', -9.5, -9.5); b.add('bucket', -8, -9); b.add('trough', -12.9, -11.6)
+    b.add('bench', -1, -15.2, 0); b.add('doghouse', 5.2, -14.4, 0); b.add('barrel', -11.6, -15.2)
+    b.add('lean_to', 12.2, -6, 270); b.add('handcart', 9.6, -5.2, 15); b.add('woodpile', -12.6, -5.6, 0)
+    b.add('clothesline', -8.5, -4.2, 90); b.add('clothesline', -3.5, -4.2, 90); b.add('laundry', -6, -3.7, 20)
+    # kitchen garden behind a picket fence, gate on the path
+    b.line(['picket'], -13.4, -1.5, .6, -1.5); b.line(['picket'], 3.4, -1.5, 13.4, -1.5)
+    for z in (1.4, 4.8, 8.2): b.add('veg', -9.6, z); b.add('veg', -3, z)
+    for z in (1, 2.6, 4.2, 5.8): b.add('potato', 8, z)
+    for z in (8, 9.2, 10.4):
+        for i in range(8): b.add('cabbage', 4.2 + i * 1.05, z, b.r.uniform(0, 359))
+    b.add('veg_s', -1.6, 11.6); b.add('barrow', -4.6, 11.8, 70)
+    b.add('henhouse', -12.6, 14.5, 90); b.add('latrine', -8.6, 17.6, 180); b.add('shed_s', 11.6, 15.4, 270); b.add('barrel', 9.4, 13.4)
+    # orchard, hedge at the back with a way out to the fields
+    for x, z in ((-9, 23), (-2.5, 24), (6, 22.5), (9.5, 30), (-6, 30), (2, 30.5)): b.add('apple', x, z, b.r.uniform(0, 359))
+    b.add('hayS', 10.8, 24.2)
+    b.line(STONE, -14, -27, -14, 20, over_road=True); b.line(STONE, 14, 20, 14, -27, over_road=True)
+    b.line(STONE, 14, 20, 3.4, 20); b.line(STONE, .6, 20, -14, 20)
+    for x in (-15, 15):                                                       # sides: bank and bushes only, the tall trees stay at the back
+        b.line(['bankA', 'bankB', 'bankC'], x, 21.5, x, 35, solid=False); b.greens(x, 22, x, 34, ['hazel', 'elder', 'rose', 'bramble'], 2.6, .6, .8)
+    b.bocage(-15, 37, 15, 37, gaps=[(14.5, 19.5)])
+    b.greens(-13, -29, 5, -29, ['rose', 'juniper'], 4.5, .3)
+    b.poles(0, -32, 1, 0, -20, 20, 3.4)
+    if b.skipped: print('back lot skipped', b.skipped)
+    return b.done(['village', 'house', 'garden', 'back lot'])
+
+
 def long_barns(seed):
     """big closed farm: a 45 m and a 35 m range of stone barns end to end along a hard yard, manure heap in the middle"""
     b = E('WW2 Farm - long barns', 'village', seed)
@@ -1130,7 +1165,7 @@ def main():
            us_cemetery(170), *[orchard2(k, 171 + i) for i, k in enumerate(('large', 'press', 'wild'))],
            trench('WW2 Trench - squad loop', nets[6], ['loop']), trench('WW2 Trench - long line, 4 communication trenches', nets[7], ['loop']),
            trench('WW2 Trench - loop round a command post', nets[8], ['loop', 'command post'], lambda b: (b.add('net_tent', 0, 0), b.add('ammo', 7, -4), b.add('crates', -7, -4))),
-           long_barns(174)]
+           long_barns(174), back_lot(175)]
     json.dump(out, open(OUT, 'w', encoding='utf8', newline='\n'), separators=(',', ':'))
     idx = os.path.join(os.path.dirname(OUT), 'index.json')
     names = json.load(open(idx, encoding='utf8'))
