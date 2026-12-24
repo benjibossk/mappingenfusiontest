@@ -35,6 +35,7 @@ import { maskSide, png, writeMasks, writeSatellite } from "./terrain-masks.mjs";
 import { handleAtelier } from "./atelier.mjs";
 import { handleOutside } from "./outside.mjs";
 import * as steps from "./steps.mjs";
+import { worldMismatch } from "./world-match.mjs";
 
 // <addon>/<world dir>/<T>/<T>.terr where T = name of the GenericTerrainEntity in <world>_Layers/default.layer
 // (the folder follows the terrain entity, so a world can reuse another world's terrain); world name if none.
@@ -552,6 +553,9 @@ const server = createServer(async (req, res) => {
       if (!/^[\w .-]+$/.test(addon ?? "") || !/^[\w/ .-]+$/.test(world ?? "") || world.includes(".."))
         return send(res, 400, { error: "addon / world invalid" });
       if (!(terrainSize > 0) || !Array.isArray(surfaces)) return send(res, 400, { error: "terrainSize / surfaces missing" });
+      const open = await callWorkbenchOnce("MG_ListMaterials", {}, 10_000).catch(() => null);
+      const wrong = worldMismatch(open?.world, world);
+      if (wrong) return send(res, 409, { error: wrong });
       // the terrain folder is named after the world's GenericTerrainEntity, not the world (MG_Utah4k uses MG_Test)
       const terr = terrainFile(addon, world);
       const side = maskSide(terr);

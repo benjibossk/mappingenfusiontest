@@ -13,6 +13,7 @@ Versions stay below 1.0.0 while the tool is a work in progress.
 
 ### Fixed
 - Stacked or sunk parcel objects keep their exact height on a slope when sent: only rocks are lowered into the ground.
+- Ground masks are no longer written over another map's files: the bridge refuses the export when the world named in the Terrain field is not the one open in the Workbench.
 
 ### Changed
 - WW2 coast: each strongpoint now gets a closed trench ring with traverses, communication trenches, sandbags, wire and foxholes, open where a road crosses it. It replaces the single trench line, whose pieces were turned 90 degrees.
