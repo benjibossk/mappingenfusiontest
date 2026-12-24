@@ -184,6 +184,7 @@ import { desirePaths, type MaskBand } from './modules/desirePaths'
 import { coarseParcels, parcelEdgeMasks, parcelFillMasks } from './modules/parcelEdges'
 import { settleVillages, type VillageParcel, type VillageVariant } from './modules/village'
 import { addParcels, allParcels, parcelCorners, parcelsByCategory, pickParcel, savedToComposition, suggestParcelSpots, yawToRoad, type ParcelCategory, type SavedParcel } from './library/parcelLib'
+import { digMasks, digPatches, ensembleToComposition, makeEnsemble, wetShare, WET_MAX, type EnsembleJson } from './modules/parcelDig'
 import { applyZones, makeAirfield, makeIndustrial, makeLibraryParcel, makeMilitary, nextZoneId, zoneBlocked, zoneDisc, type ZoneItem, type ZoneKind } from './modules/zones'
 import { rpPlacesOf } from './modules/rpPlaces'
 import { makeWw2CoastAnySide } from './modules/ww2Coast'
@@ -1769,7 +1770,9 @@ function paintSink(x: number, z: number, v: number) {
 
 //! fine heights from the macro, rivers if live; surfaces only when final (end of stroke)
 // 2 m patches over the harbours, sent with the relief (heightpatch.txt)
-const heightPatches = () => (island ? [...zones.flatMap((zn) => (zn.harbour ? [harbourPatch(island!.heights, island!.grid, zn.harbour)] : [])), ...bridgeRampPatches(riverBridgePlans(), island.heights, island.grid)] : [])
+const heightPatches = () => (island ? [...zones.flatMap((zn) => (zn.harbour ? [harbourPatch(island!.heights, island!.grid, zn.harbour)] : [])), ...bridgeRampPatches(riverBridgePlans(), island.heights, island.grid),
+  // ditches, ponds and craters of the WW2 ensembles, 1 m
+  ...digPatches(islandHeightAt, island.grid, zones.flatMap((zn) => zn.dig ?? []))] : [])
 // river bridges of the current roads / waters (same gaps and widths as the export, waterAndRoads)
 function riverBridgePlans() {
   if (!island) return []
@@ -2919,9 +2922,11 @@ function seaCutBands<T extends { points: number[] }>(bands: T[]): T[] {
   const sea = coastSea()
   return sea ? bands.flatMap((b) => cutLineAtSea(b.points, sea, 4, 0).map((points) => ({ ...b, points }))) : bands
 }
+/** WW2 ensembles: ground of their own lanes, bare earth of the craters and dry ditches */
+const ensembleMasks = () => zones.flatMap((zn) => (zn.sub.startsWith('parcel:ww2') ? [...roadMasks(zn.roads), ...(zn.dig ? digMasks(zn.dig) : [])] : []))
 /** the mask body of every export (and of the preview's final masks, preview/finalMasks.ts) */
 function maskBody(surfaces: NonNullable<typeof island>['surfaces']) {
-  const lines = [...seaCutBands([...yardMasks(settled, 1, 'Grass_01', 'Dirt_01', roadClear()), ...desireMasks(), ...roadMasks(roadsOutOfWater(roads, roadShapes(roads), waters, LAKE_MASK_TRIM))]), ...waterMasks(waters), ...seaCutBands(roadMasks([...setLanes, ...setPaths])), ...buildingMasks(settled), ...seaCutBands([...powerCorridorMasks(mergePowerLines(powerLines), forestAreaTest()), ...poleDirtMasks(mergePowerLines(powerLines), num('tSeed'))]), ...parcelGround(), ...zones.filter((z) => z.kind === 'airfield').flatMap((z) => airfieldGroundMasks(z.shapes))]
+  const lines = [...seaCutBands([...yardMasks(settled, 1, 'Grass_01', 'Dirt_01', roadClear()), ...desireMasks(), ...roadMasks(roadsOutOfWater(roads, roadShapes(roads), waters, LAKE_MASK_TRIM))]), ...waterMasks(waters), ...seaCutBands(roadMasks([...setLanes, ...setPaths])), ...ensembleMasks(), ...buildingMasks(settled), ...seaCutBands([...powerCorridorMasks(mergePowerLines(powerLines), forestAreaTest()), ...poleDirtMasks(mergePowerLines(powerLines), num('tSeed'))]), ...parcelGround(), ...zones.filter((z) => z.kind === 'airfield').flatMap((z) => airfieldGroundMasks(z.shapes))]
   // `lines` first: the parcels leave them their place among the 4 surfaces of a block (shoulders give way anyway)
   return { terrainSize: num('tSize'), surfaces, colours: { ...island!.colours, ...ROAD_COLOURS }, roads: [...lines, ...seaCutBands(parcelEdgeMasks(areas)), ...parcelFillMasks(areas, lines.map((l) => ({ ...l, side: undefined })))] }
 }
@@ -5985,12 +5990,25 @@ function fillParcelList() {
   sel.innerHTML = `<option value="">${t('pl.random')}</option>` + (parcelsByCategory().get(cat as ParcelCategory) ?? []).map((c) => `<option value="${c.id}">${c.name} · ${Math.round(c.size.w)}×${Math.round(c.size.d)} m</option>`).join('')
   sel.value = [...sel.options].some((o) => o.value === keep) ? keep : ''
 }
+/** metres of water at a point (<= 0 dry): sea, lakes and rivers of the current map */
+function waterDepthAt() {
+  const g = island!.grid, inland = inlandWaterMask(g, waters), lakes = waters.filter((w) => w.type !== 'river' && w.pts.length >= 6)
+  return (x: number, z: number) => {
+    const c = Math.min(g.cols - 1, Math.max(0, Math.round((x - g.minX) / g.step))), r = Math.min(g.rows - 1, Math.max(0, Math.round((z - g.minZ) / g.step)))
+    return inland[r * g.cols + c] || lakes.some((w) => inPoly(x, z, w.pts)) ? 1 : 0.2 - islandHeightAt(x, z)
+  }
+}
 function placeLibraryParcel(id: string, x: number, z: number, yaw: number | null) {
   if (!island) return
   const c = allParcels().find((q) => q.id === id)
   if (!c) return
   const y = (yaw ?? (c.road === 'none' ? 0 : yawToRoad([...roads, ...existingRoads()], x, z) ?? 0)) + plRot
-  const zn = makeLibraryParcel(island.heights, island.grid, { id: nextZoneId(zones, 'site'), parcel: c, x, z, yaw: y, seed: num('plSeed') })
+  if (c.ensemble) {
+    const wet = wetShare(c, x, z, y, waterDepthAt())
+    if (wet > WET_MAX) return void (logEl.textContent = t('err.plWet', { name: c.name, p: Math.round(wet * 100) }))
+  }
+  const o = { id: nextZoneId(zones, 'site'), parcel: c, x, z, yaw: y, seed: num('plSeed') }
+  const zn = c.ensemble ? makeEnsemble(islandHeightAt, o) : makeLibraryParcel(island.heights, island.grid, o)
   plRot = 0
   if (!zn || !zn.entities.length) return void (logEl.textContent = t('err.zoneEmpty'))
   zones.push(zn)
@@ -6055,6 +6073,20 @@ async function loadWorkbenchParcels() {
   } catch { /* bridge off */ }
 }
 void loadWorkbenchParcels()
+// WW2 Normandy lots and ensembles shipped with the site (public/parcels), with their roads, ditches and craters
+async function loadEnsembles() {
+  try {
+    const base = import.meta.env.BASE_URL + 'parcels/'
+    const files = (await (await fetch(base + 'index.json')).json()) as string[]
+    const lists = await Promise.all(files.filter((f) => f.startsWith('ww2-')).map(async (f) => (await (await fetch(base + f)).json()) as EnsembleJson[] | { parcels: EnsembleJson[] }))
+    const got = lists.flatMap((l) => (Array.isArray(l) ? l : l.parcels)).map(ensembleToComposition).filter((c): c is NonNullable<typeof c> => !!c)
+    if (!addParcels(got)) return
+    const cs = $<HTMLSelectElement>('plCat')
+    for (const k of new Set(got.map((c) => c.category!))) if (![...cs.options].some((o) => o.value === k)) cs.insertAdjacentHTML('beforeend', `<option value="${k}">${t(('lib.pcat.' + k) as K)}</option>`)
+    fillParcelList()
+  } catch { /* parcels not shipped */ }
+}
+void loadEnsembles()
 $<HTMLButtonElement>('indSuggest').addEventListener('click', () => {
   if (!island) return void (logEl.textContent = t('log.genFirst'))
   const all = [...roads, ...existingRoads()]

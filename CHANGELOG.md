@@ -8,6 +8,12 @@ Versions stay below 1.0.0 while the tool is a work in progress.
 
 ## [Unreleased]
 
+### Added
+- Library parcels: the WW2 Normandy lots and ensembles can be placed by hand, with their own roads, ditches, ponds, streams and craters (dug in 1 m relief patches, bare earth painted). A dry ensemble that would stand in water is refused with a message.
+
+### Fixed
+- Stacked or sunk parcel objects keep their exact height on a slope when sent: only rocks are lowered into the ground.
+
 ### Changed
 - WW2 coast: each strongpoint now gets a closed trench ring with traverses, communication trenches, sandbags, wire and foxholes, open where a road crosses it. It replaces the single trench line, whose pieces were turned 90 degrees.
 - Real places: houses along a street now get a walled yard, sometimes shared by two or three houses, open on the street side, with fruit trees, hazel and a varied set of props. Walls stop at neighbouring buildings and never cross roads or water. "Send all" now also sends sidewalks, church squares and garden walls.

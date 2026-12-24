@@ -14,6 +14,7 @@ import { applyHarbour, type HarbourPlan } from './harbour'
 import { generateAirfield, flattenAirfield, type AirfieldSize, type AirfieldKind } from './airfield'
 import { parcelCorners, parcelTemplate } from '../library/parcelLib'
 import type { Composition } from '../library/schema'
+import type { ParcelDig } from './parcelDig'
 
 export type ZoneKind = 'industrial' | 'military' | 'airfield' | 'site' // site: structured Zone-tool fills (sitezones.ts)
 export interface ZoneItem {
@@ -47,6 +48,8 @@ export interface ZoneItem {
   site?: Box
   /** airfield: width of the embankment band in the site box (trees may stay on its outer part) */
   embank?: number
+  /** WW2 ensemble: ditches, ponds and craters, sent as 1 m height patches (parcelDig.ts digPatches) */
+  dig?: ParcelDig
 }
 
 const tag = (zid: string, id: string) => `${zid}_${id.replace(/[^A-Za-z0-9_]+/g, '_')}`
