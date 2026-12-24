@@ -20,7 +20,7 @@ const [x0, z0, x1, z1] = p.bounds, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, S = M
 const scene = new T.Scene(); scene.background = new T.Color('#c4d6e6')
 const mat = (c) => new T.MeshLambertMaterial({ color: c, side: T.DoubleSide })
 const add = (parent, geo, c, x = 0, y = 0, z = 0) => { const m = new T.Mesh(geo, mat(c)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m }
-const ground = add(scene, new T.PlaneGeometry(S * 4, S * 4), '#7f9a58', cx, 0, -cz); ground.rotation.x = -Math.PI / 2
+const ground = add(scene, new T.PlaneGeometry(S * 4, S * 4), p.cat === 'coast' ? '#cdbb92' : '#7f9a58', cx, 0, -cz); ground.rotation.x = -Math.PI / 2
 const flat = (pts, w, c, y) => pts.slice(1).forEach(([bx, bz], i) => {
   const [ax, az] = pts[i], L = Math.hypot(bx - ax, bz - az)
   const m = add(scene, new T.BoxGeometry(L, 0.04, w), c, (ax + bx) / 2, y, -(az + bz) / 2); m.rotation.y = Math.atan2(bz - az, bx - ax)
@@ -39,12 +39,12 @@ function gable(g, w, d, h, ox, oz) {
 }
 for (const i of p.items) {
   const n = i.p.split('/').pop(), [w, d, h, ox, oz] = dim.get(i.p.slice(1, 17)) ?? byName.get(n.replace(/_white\.et$/, '.et')) ?? [i.w, i.d, 1.5, 0, 0]
-  const g = new T.Group(); g.position.set(i.x, i.y ?? 0, -i.z); g.rotation.set(0, -i.yaw * Math.PI / 180, 0); scene.add(g)
+  const g = new T.Group(); g.position.set(i.x, i.y ?? 0, -i.z); g.rotation.set(-(i.pitch ?? 0) * Math.PI / 180, -i.yaw * Math.PI / 180, 0, 'YXZ'); scene.add(g)
   if (/^t_/.test(n)) { const r = Math.min(w, d) / 2 * 0.8; add(g, new T.CylinderGeometry(0.15, 0.25, h * 0.4, 7), '#5a4030', 0, h * 0.2); const c = add(g, new T.IcosahedronGeometry(1, 1), '#4f7a34', 0, h * 0.62); c.scale.set(r, h * 0.38, r) }
   else if (/^[bp]_/i.test(n)) { const c = add(g, new T.IcosahedronGeometry(1, 1), '#5f8a3c', 0, h * 0.45); c.scale.set(w / 2, h / 2, d / 2) }
   else if (/House|Barn|Church|Chapel|Villa|Shed|Hayloft/.test(i.p.replace(/^.*Structures/, '')) && w * d > 12 && !/Ruin|Wall|Pole/.test(n)) gable(g, w, d, h, ox, oz)
   else if (/Gate/.test(n)) for (const k of [-1, 1]) add(g, new T.BoxGeometry(0.7, 3, 0.7), '#a0563f', ox + k * (w / 2 - 0.35), 1.5, -oz)
-  else add(g, new T.BoxGeometry(w, h, d), /Wall/.test(n) ? '#a39c8d' : /Dirt/.test(n) ? '#7b6a45' : /Hay/.test(n) ? '#d8b64a' : /Powerline/.test(n) ? '#6b5a48' : '#8a6238', ox, h / 2, -oz)
+  else add(g, new T.BoxGeometry(w, h, d), /Wall/.test(n) ? '#a39c8d' : /Dirt/.test(n) ? '#7b6a45' : /Hay/.test(n) ? '#d8b64a' : /Powerline/.test(n) ? '#6b5a48' : '#8a6238', ox, /WoodLog/.test(n) ? 0 : h / 2, -oz)
 }
 scene.add(new T.AmbientLight('#fff', 1.1)); const sun = new T.DirectionalLight('#fff3dd', 2.2); sun.position.set(cx - S * .6, S, -cz + S * .5); sun.target.position.set(cx, 0, -cz); scene.add(sun, sun.target)
 sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, far: S * 4 }); sun.shadow.bias = -0.0008

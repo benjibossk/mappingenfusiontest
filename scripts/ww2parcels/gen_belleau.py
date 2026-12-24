@@ -890,6 +890,46 @@ def back_lot(seed):
     return b.done(['village', 'house', 'garden', 'back lot'])
 
 
+def log_ramp(b, x, z, yaw):
+    """sloping 6 m log, low end to the sea, high end 2.9 m up on two posts, a third post half way; the posts go deep in the sand"""
+    a = math.radians(yaw); at = lambda u, v: (x + u * math.cos(a) + v * math.sin(a), z - u * math.sin(a) + v * math.cos(a))
+    log = lambda u, v, y, pitch: b.add(b.r.choice(['asparagus', 'asparagus2']), *at(u, v), yaw, solid=False, y=y, pitch=pitch)
+    log(0, 0, 1.4, 30)   # positive pitch lowers the local +Z end, as SlopeAngles does in the plugin
+    log(-.36, -2.3, -.1, 90); log(.36, -2.3, -.1, 90); log(0, .3, -1.85, 90)
+
+
+def beach_belt(seed):
+    """150 m of tidal sand, +Z = sea: hedgehog groups near the shore, then stakes, then log ramps. Two 16 m lanes stay open for
+    landing craft. Belgian gates (the outermost line) have no vanilla prefab: left out, their strip is z 140-150."""
+    b = E('WW2 Beach obstacle belt - hedgehogs, stakes, log ramps', 'coast', seed)
+    r, lanes = b.r, (-31, 31)
+    free = lambda x, m: all(abs(x - c) > 8 + m for c in lanes)
+    # hedgehogs: staggered groups 5.5 m apart, never one straight continuous line
+    for z, spans in ((6, ((-60, -42), (-18, 4), (42, 60))), (17, ((-22, -4), (6, 22))), (29, ((-60, -46), (-12, 20), (44, 58))), (42, ((-22, 2), (12, 22), (48, 60)))):
+        for x0, x1 in spans:
+            x = x0
+            while x <= x1:
+                xx, zz = x + r.uniform(-.7, .7), z + r.uniform(-1.8, 1.8)
+                if free(xx, 1.5) and r.random() > .07: b.add('hedgehog', xx, zz, r.uniform(0, 359), clear=1.0)
+                x += 5.5
+    for x, z in ((-56, 17), (-50, 18), (-44, 16.5), (45, 17), (51, 18.5), (57, 16.5)): b.add('pyramid', x, z, r.uniform(0, 359))
+    # stakes: about 3 m out of the sand, leaning a little to the sea
+    for i, z in enumerate((76, 87)):
+        x = -59 + i * 3.3
+        while x <= 60:
+            xx = x + r.uniform(-.8, .8)
+            if free(xx, .6) and r.random() > .08:
+                b.add(r.choice(['asparagus', 'asparagus2']), xx, z + r.uniform(-1.5, 1.5), r.uniform(-12, 12), solid=False, pitch=-r.randint(72, 86))
+            x += 6.6
+    for i, z in enumerate((112, 128)):
+        x = -56 + i * 4.2
+        while x <= 58:
+            xx = x + r.uniform(-.8, .8)
+            if free(xx, 1.5) and r.random() > .1: log_ramp(b, xx, z + r.uniform(-1.5, 1.5), r.uniform(-7, 7))
+            x += 8.5
+    return b.done(['beach', 'obstacles', 'coast'])
+
+
 def long_barns(seed):
     """big closed farm: a 45 m and a 35 m range of stone barns end to end along a hard yard, manure heap in the middle"""
     b = E('WW2 Farm - long barns', 'village', seed)
@@ -1165,7 +1205,7 @@ def main():
            us_cemetery(170), *[orchard2(k, 171 + i) for i, k in enumerate(('large', 'press', 'wild'))],
            trench('WW2 Trench - squad loop', nets[6], ['loop']), trench('WW2 Trench - long line, 4 communication trenches', nets[7], ['loop']),
            trench('WW2 Trench - loop round a command post', nets[8], ['loop', 'command post'], lambda b: (b.add('net_tent', 0, 0), b.add('ammo', 7, -4), b.add('crates', -7, -4))),
-           long_barns(174), back_lot(175)]
+           long_barns(174), back_lot(175), beach_belt(176)]
     json.dump(out, open(OUT, 'w', encoding='utf8', newline='\n'), separators=(',', ':'))
     idx = os.path.join(os.path.dirname(OUT), 'index.json')
     names = json.load(open(idx, encoding='utf8'))
