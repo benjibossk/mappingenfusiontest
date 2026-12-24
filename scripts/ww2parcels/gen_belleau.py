@@ -6,7 +6,7 @@ usage: python scripts/ww2parcels/gen_belleau.py
 Streets are splines in the engine: a parcel carries them in `roads` [{surface, width, points}], which the site ignores
 for now; the objects are laid out around them.
 """
-import json, math, os, subprocess, sys
+import json, math, os, random, subprocess, sys
 import gen_json
 from gen_json import B, P
 
@@ -139,12 +139,20 @@ class E(B):
         ux, uz = (x1 - x0) / L, (z1 - z0) / L
         w, _, cx, _ = dims(P[keys[0]])
         step = {'wall8': 8, 'brick8': 8, 'wall4': 4, 'brick4': 4, 'stoneA': 4, 'fence8': 8, 'fence4': 4, 'picket': 2}.get(keys[0], w * (.68 if keys[0].startswith('bank') else .95))   # earth banks taper at both ends
-        n = max(1, round(L / step)); step = L / n
+        # masonry never opens up: one more piece rather than a gap, the surplus shared as overlap between the joints
+        tight = keys[0].startswith(('wall', 'brick', 'stone', 'fence', 'picket'))
+        n = max(1, math.ceil(L / step - .04) if tight else round(L / step))
+        rnd, old = self.r, max(1, round(L / step))
+        if n != old:   # draw what the plain count would have drawn, so that the rest of the parcel keeps its layout
+            for i in range(old):
+                if not any(a < (i + 1) * L / old - .3 and i * L / old + .3 < b for a, b in gaps): self.r.choice(keys)
+            rnd = random.Random(f'{x0:.1f} {z0:.1f} {x1:.1f} {z1:.1f}')
+        step = L / n
         yaw = round(math.degrees(math.atan2(-uz, ux)))
         for i in range(n):
             t = (i + .5) * step
             if any(a < t + step / 2 - .3 and t - step / 2 + .3 < b for a, b in gaps): continue
-            key = self.r.choice(keys)
+            key = rnd.choice(keys)
             cx = dims(P[key])[2]
             self.add(key, x0 + ux * (t - cx), z0 + uz * (t - cx), yaw, solid=False, over_road=over_road, y=y)
 
@@ -156,12 +164,21 @@ class E(B):
             self.add(self.r.choice(keys), x0 + (x1 - x0) * t + self.r.uniform(-jitter, jitter),
                      z0 + (z1 - z0) * t + self.r.uniform(-jitter, jitter), self.r.uniform(0, 359), y=y)
 
+    def thicken(self, x0, z0, x1, z1, gaps=()):
+        """tall shrubs between those of a hedge, which alone leave daylight in the game; own random draws, the parcel keeps its layout"""
+        keep, self.r = self.r, random.Random(f'{x0:.1f} {z0:.1f} {x1:.1f} {z1:.1f} hedge')
+        L = math.hypot(x1 - x0, z1 - z0); h = 1.3 / L if L > 4 else 0
+        self.greens(x0 + (x1 - x0) * h, z0 + (z1 - z0) * h, x1 - (x1 - x0) * h, z1 - (z1 - z0) * h, ['hazel', 'hazel', 'elder'], 2.6, .4, .8,
+                    [(a - h * L, c - h * L) for a, c in gaps])
+        self.r = keep
+
     def bocage(self, x0, z0, x1, z1, gaps=()):
         """Norman hedgerow: earth bank, thick bushes on it, a tree every 14 m or so"""
         self.line(['bankA', 'bankB', 'bankC'], x0, z0, x1, z1, gaps, solid=False)
         n = len(self.solid)
         self.greens(x0, z0, x1, z1, ['hazel', 'hazel', 'elder', 'rose', 'bramble'], 2.6, .7, .8, gaps)
         self.greens(x0, z0, x1, z1, ['hornbeam', 'poplar', 'hornbeam'], 14, 1.2, .8, gaps)
+        self.thicken(x0, z0, x1, z1, gaps)
         return n
 
     # ---- a walled lot on a street
@@ -921,11 +938,11 @@ def country_cross(seed):
     """crossroads out in the country: inn and its yard, forge, one cottage, the fourth corner left to a meadow and its calvary"""
     b = E('WW2 Crossroads - inn and forge', 'village', seed)
     b.road('dirt', 5, (-55, 0), (55, 0)); b.road('dirt', 4, (0, -50), (0, 50))
-    b.add('h_slate', 15, 13.5, 180); b.add('bench', 7.5, 7, 180); b.add('barn2', 30, 25, 180); b.add('cart', 19, 27, 80); b.add('trough', 24, 14, 90); b.add('pump', 24, 10)
+    b.add('h_slate', 15, 14.5, 180); b.add('bench', 7.5, 7, 180); b.add('barn2', 30, 28, 180); b.add('cart', 19, 27, 80); b.add('trough', 24, 14, 90); b.add('pump', 24, 10)
     b.line(STONE, 5, 24, 5, 40); b.line(STONE, 5, 40, 41, 40); b.line(STONE, 41, 40, 41, 6)
-    b.add('h_gable', -15, 13, 180); b.add('lean_to', -27, 12, 180); b.add('barrel', -23, 7.5); b.add('wheel', -30, 7.5, 0); b.add('woodpile', -34, 9, 0); b.add('plow', -33, 14, 40); b.add('bricks', -24, 18)
-    b.line(STONE, -40, 28, -6, 28); b.line(STONE, -40, 6, -40, 28)
-    b.add('veg', -12, 23.5); b.add('veg', -20, 23.5)
+    b.add('h_gable', -15, 15.5, 180); b.add('lean_to', -27, 12, 180); b.add('barrel', -23, 7.5); b.add('wheel', -30, 7.5, 0); b.add('woodpile', -34, 9, 0); b.add('plow', -33, 14, 40); b.add('bricks', -24, 18)
+    b.line(STONE, -40, 31, -6, 31); b.line(STONE, -40, 6, -40, 31)
+    b.add('veg', -12, 28.4); b.add('veg', -20, 28.4)
     b.add('h_white', 16, -13, 0); b.add('shed_s', 27, -22, 0); b.add('veg', 13, -24); b.add('veg', 13, -27); b.add('clothesline', 22, -24, 0)
     b.line(['picket'], 5, -6, 5, -32); b.line(['picket'], 5, -32, 34, -32); b.line(['picket'], 34, -32, 34, -6)
     for x, z in ((20, -29), (28, -28), (30, -14)): b.add('apple', x, z, b.r.uniform(0, 359))
@@ -940,9 +957,9 @@ def roadside(kind, seed):
     names = {'cottage': 'House - roadside cottage', 'gate': 'Road - hedges with field gates', 'copse': 'Road - copse on one side', 'meadow': 'Village - walled meadow'}
     b = E('WW2 ' + names[kind], 'village' if kind in ('cottage', 'meadow') else 'road', seed)
     if kind == 'cottage':
-        b.road('dirt', 4, (-20, 0), (20, 0)); b.road('gravel', 1.5, (0, 0), (0, 7))
-        b.add('h_grey', 0, 13.5, 180); b.add('lean_to', 11, 21, 180); b.add('woodpile', 6, 23, 0); b.add('well', -9.5, 9); b.add('bench', 4, 6.4, 180)
-        b.line(['picket'], -14, 4, -1.6, 4); b.line(['picket'], 1.6, 4, 14, 4)
+        b.road('dirt', 4, (-20, 0), (20, 0)); b.road('gravel', 1.5, (-7, 0), (-7, 6.4))   # the door of this house is at its left end
+        b.add('h_grey', 0, 13.5, 180); b.add('lean_to', 11, 21, 180); b.add('woodpile', 6, 23, 0); b.add('well', 11.4, 9); b.add('bench', 4, 6.4, 180)
+        b.line(['picket'], -14, 4, -8.2, 4); b.line(['picket'], -5.8, 4, 14, 4)
         for x in (-14, 14): b.line(['picket'], x, 4, x, 26); b.greens(x + (1.4 if x > 0 else -1.4), 26, x, 44, ['hazel', 'elder', 'rose'], 2.6, .5)
         for z in (26, 29, 32): b.add('veg', -8, z); b.add('potato', 5, z)
         for i in range(4): b.add('cabbage', -11.8 + i * 1.05, 23.2, b.r.uniform(0, 359))
@@ -1010,7 +1027,7 @@ def back_lot(seed):
     b.line(STONE, -14, -27, -14, 20, over_road=True); b.line(STONE, 14, 20, 14, -27, over_road=True)
     b.line(STONE, 14, 20, 3.4, 20); b.line(STONE, .6, 20, -14, 20)
     for x in (-15, 15):                                                       # sides: bank and bushes only, the tall trees stay at the back
-        b.line(['bankA', 'bankB', 'bankC'], x, 21.5, x, 35, solid=False); b.greens(x, 22, x, 34, ['hazel', 'elder', 'rose', 'bramble'], 2.6, .6, .8)
+        b.line(['bankA', 'bankB', 'bankC'], x, 21.5, x, 35, solid=False); b.greens(x, 22, x, 34, ['hazel', 'elder', 'rose', 'bramble'], 2.6, .6, .8); b.thicken(x, 22, x, 34)
     b.bocage(-15, 37, 15, 37, gaps=[(14.5, 19.5)])
     b.greens(-13, -29, 5, -29, ['rose', 'juniper'], 4.5, .3)
     b.poles(0, -32, 1, 0, -20, 20, 3.4)
