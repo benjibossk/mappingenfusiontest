@@ -942,7 +942,7 @@ def country_cross(seed):
     b.line(STONE, 5, 24, 5, 40); b.line(STONE, 5, 40, 41, 40); b.line(STONE, 41, 40, 41, 6)
     b.add('h_gable', -15, 15.5, 180); b.add('lean_to', -27, 12, 180); b.add('barrel', -23, 7.5); b.add('wheel', -30, 7.5, 0); b.add('woodpile', -34, 9, 0); b.add('plow', -33, 14, 40); b.add('bricks', -24, 18)
     b.line(STONE, -40, 31, -6, 31); b.line(STONE, -40, 6, -40, 31)
-    b.add('veg', -12, 28.4); b.add('veg', -20, 28.4)
+    b.add('veg', -31, 27); b.add('veg', -31, 23.5)
     b.add('h_white', 16, -13, 0); b.add('shed_s', 27, -22, 0); b.add('veg', 13, -24); b.add('veg', 13, -27); b.add('clothesline', 22, -24, 0)
     b.line(['picket'], 5, -6, 5, -32); b.line(['picket'], 5, -32, 34, -32); b.line(['picket'], 34, -32, 34, -6)
     for x, z in ((20, -29), (28, -28), (30, -14)): b.add('apple', x, z, b.r.uniform(0, 359))
@@ -958,7 +958,7 @@ def roadside(kind, seed):
     b = E('WW2 ' + names[kind], 'village' if kind in ('cottage', 'meadow') else 'road', seed)
     if kind == 'cottage':
         b.road('dirt', 4, (-20, 0), (20, 0)); b.road('gravel', 1.5, (-7, 0), (-7, 6.4))   # the door of this house is at its left end
-        b.add('h_grey', 0, 13.5, 180); b.add('lean_to', 11, 21, 180); b.add('woodpile', 6, 23, 0); b.add('well', 11.4, 9); b.add('bench', 4, 6.4, 180)
+        b.add('h_grey', 0, 13.5, 180); b.add('lean_to', 11, 21, 180); b.add('woodpile', 6, 23, 0); b.add('well', 11.7, 6); b.add('bench', 4, 6.4, 180)
         b.line(['picket'], -14, 4, -8.2, 4); b.line(['picket'], -5.8, 4, 14, 4)
         for x in (-14, 14): b.line(['picket'], x, 4, x, 26); b.greens(x + (1.4 if x > 0 else -1.4), 26, x, 44, ['hazel', 'elder', 'rose'], 2.6, .5)
         for z in (26, 29, 32): b.add('veg', -8, z); b.add('potato', 5, z)
