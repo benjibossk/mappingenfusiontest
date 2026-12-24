@@ -873,6 +873,34 @@ def village_tee(seed):
     return b.done(['village', 'junction'])
 
 
+def church_end(seed):
+    """end of a village street (joins at x=50): walled churchyard on +Z, presbytery side on -Z, field lane between the churchyard and the village"""
+    b = E('WW2 Village - church end', 'village', seed)
+    b.road('cobble', 6, (50, 0), (-50, 0)); b.road('dirt', 3, (41, 0), (41, 50), (51, 62), (51, 73)); b.road('gravel', 2.5, (0, 4.3), (0, 23))
+    b.lots.append([(-34, 5), (36, 5), (36, 62), (-34, 62)])
+    b.add('church', 0, 37, 180)
+    b.graves(-29, 16, -13, 52); b.graves(14, 16, 30, 52)
+    b.line(STONE, -33, 7, 35, 7, gaps=[(29, 37)])
+    b.line(STONE, 35, 7, 35, 60); b.line(STONE, 35, 60, -33, 60); b.line(STONE, -33, 60, -33, 7)
+    b.add('calvary', 7, 13, 180); b.add('calvary_s', 37.4, 5.2, 180)
+    for x, z in ((-30, 10.5), (31, 10.5), (-30, 56), (31, 56)): b.add('juniper', x, z)
+    for x in (-20, 20): b.add('hornbeam', x, 56, 0)
+    b.street(50, 0, -1, 0, 1, 3, 98, ['h_slate', 'h_long', 'h_grey'])
+    b.poles(50, 0, -1, 0, 6, 96, 4.4)
+    return b.done(['village', 'church', 'churchyard'])
+
+
+def field_lane(seed):
+    """end of a village street (joins at x=0): the street runs out into the fields, a hedged lane turns off round the back of the last lot"""
+    b = E('WW2 Road - field lane at a village end', 'road', seed)
+    b.road('cobble', 6, (0, 0), (44, 0)); b.road('dirt', 3, (8, 0), (8, 50), (-3, 62), (-3, 75))
+    b.bocage(13, 6.5, 13, 64); b.bocage(17, 6.5, 43, 6.5, [(8, 13)]); b.bocage(43, 10, 43, 64); b.bocage(4, -6.5, 43, -6.5)
+    for x in (20, 28, 36):
+        for z in (16, 25, 34, 43, 52): b.add('apple', x + b.r.uniform(-1, 1), z + b.r.uniform(-1, 1), b.r.uniform(0, 359))
+    b.add('calvary_s', 4.6, 5, 180); b.add('cart', 18, 58, 20)
+    return b.done(['road', 'lane', 'village edge', 'orchard'])
+
+
 def village_green(seed):
     """two roads round a long green planted with limes, houses on the outside only"""
     b = E('WW2 Village - long green', 'village', seed)
@@ -1279,7 +1307,7 @@ def main():
            trench('WW2 Trench - squad loop', nets[6], ['loop']), trench('WW2 Trench - long line, 4 communication trenches', nets[7], ['loop']),
            trench('WW2 Trench - loop round a command post', nets[8], ['loop', 'command post'], lambda b: (b.add('net_tent', 0, 0), b.add('ammo', 7, -4), b.add('crates', -7, -4))),
            long_barns(174), back_lot(175), beach_belt(176), beach_breach(177),
-           *[dunes(k, 178 + i) for i, k in enumerate(DUNES)]]
+           *[dunes(k, 178 + i) for i, k in enumerate(DUNES)], church_end(182), field_lane(183)]
     json.dump(out, open(OUT, 'w', encoding='utf8', newline='\n'), separators=(',', ':'))
     idx = os.path.join(os.path.dirname(OUT), 'index.json')
     names = json.load(open(idx, encoding='utf8'))
