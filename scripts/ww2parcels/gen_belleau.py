@@ -46,6 +46,7 @@ NEW = {
     'shelter': 'ShelterMilitary_E_01', 'shelter_l': 'ShelterMilitary_E_01_long',
     'bunker3': 'Bunker_01_3fp', 'bunker3c': 'Bunker_01_3fp_Camo', 'net_s': 'CamoNet_Small_US', 'net_ammo': 'CamoNet_AmmoCache_US',
     'net_tent': 'CamoNet_Tent_US', 'pup': 'TentSmallUS_01', 'ammo': 'EquipmentBoxWooden_Ammunition_01_US',
+    'barn3': 'Barn_E_03_closed', 'barn3o': 'Barn_E_03_open', 'gate_brick': 'BrickGate_01', 'henhouse': 'Henhouse_01', 'latrine': 'Latrine_01', 'milkcan': 'MilkCan_01', 'plow': 'PlowWreck_01', 'handcart': 'Cart_01',
     'barrel': 'BarrelFuel_01_closed_old', 'wire3': 'BarbedTape_01_Triple_noStake',
 }
 # plastered houses seen in Workbench: the closest vanilla ones to Norman render (the yellow and timber farmhouses are not)
@@ -854,6 +855,33 @@ def village_green(seed):
     return b.done(['village', 'green'])
 
 
+def long_barns(seed):
+    """big closed farm: a 45 m and a 35 m range of stone barns end to end along a hard yard, manure heap in the middle"""
+    b = E('WW2 Farm - long barns', 'village', seed)
+    b.road('dirt', 4, (-52, -32), (52, -32)); b.road('gravel', 4, (0, -32), (0, -13))
+    b.road('gravel', 7, (0, -13.5), (-6, -12.8), (-9.3, -9), (-9.3, 9), (-6, 12.8), (0, 13.5), (6, 12.8), (9.3, 9), (9.3, -9), (6, -12.8), (0, -13.5))
+    b.add('h_slate', 0, 25.5, 180)
+    # gable to gable, 0.2 m into each other so that no gap shows between two gables
+    for key, z in (('barn3', -13.2), ('barn3o', 4.4), ('barn2', 17.8)): b.add(key, -19, z + dims(P[key])[2], 90)
+    for key, z in (('barn3o', -9.2), ('barn3', 8.4)): b.add(key, 19, z - dims(P[key])[2], 270)
+    b.add('haypile', 0, -4, 20); b.add('haypile', .6, -.6, 200, solid=False); b.add('barrow', -2.2, 3, 60); b.add('trough', 2.6, 4.5, 0)
+    b.add('well', 14, 19.5); b.add('bucket', 12.8, 18.2); b.add('trough', 14.3, 3, 0); b.add('milkcan', 14.6, 6); b.add('milkcan', 14.5, 6.5)
+    b.add('woodpile', -26.6, 6, 0); b.add('cart', 14.6, -14, 80); b.add('handcart', 13.4, -20, 30); b.add('plow', -13.5, -19, 20); b.add('hayS', -26.5, -10); b.add('hayS', -26.3, -15.5, 70)
+    b.add('cart', -14.8, -3, 90); b.add('woodpile', -14.2, 7, 0); b.add('trough', -14.3, 1, 0); b.add('bucket', -14, 3.2); b.add('milkcan', 14.7, -2); b.add('cart', 14.8, 9, 90); b.add('woodpile', 14.2, -7, 0)
+    b.add('lean_to', 26, 10, 90); b.add('henhouse', 26, -2, 90); b.add('latrine', 21, 24, 180); b.add('clothesline', 23, 32, 0)
+    for z in (27.5, 31, 34.5): b.add('veg', -25, z); b.add('veg', -18.5, z)
+    b.add('gate_brick', 0, -26, 180, over_road=True)
+    b.line(STONE, -30, -26, 30, -26, gaps=[(28.5, 31.5)], over_road=True); b.line(STONE, 30, -26, 30, 38); b.line(STONE, 30, 38, -30, 38, gaps=[(8.5, 11.5)]); b.line(STONE, -30, 38, -30, -26)
+    for z in (46, 55, 64):
+        for x in range(-24, 28, 9):
+            if b.r.random() > .12: b.add('apple', x + b.r.uniform(-1, 1), z + b.r.uniform(-1, 1), b.r.uniform(0, 359))
+    b.bocage(-30, 40, -30, 70); b.bocage(-30, 72, 30, 72); b.bocage(30, 70, 30, 40)
+    b.greens(-28, -28.6, -6, -28.6, ['rose', 'elder', 'bramble'], 7); b.greens(6, -28.6, 28, -28.6, ['rose', 'bramble'], 8)
+    if b.skipped: print('long barns skipped', b.skipped)
+    b.poles(-50, -32, 1, 0, 6, 98, -3.6)
+    return b.done(['village', 'farm', 'long barns'])
+
+
 def farm(kind, seed):
     """four farm plans of the Cotentin: closed U court, long house, L-shaped court, farm held by the defenders"""
     names = {'court': 'U-shaped court', 'long': 'long house', 'ell': 'L-shaped court', 'held': 'defended'}
@@ -1101,7 +1129,8 @@ def main():
            *[position(k, 160 + i) for i, k in enumerate(('mortar', 'at', 'mg', 'cp', 'arty', 'dump', 'ell', 'aid'))],
            us_cemetery(170), *[orchard2(k, 171 + i) for i, k in enumerate(('large', 'press', 'wild'))],
            trench('WW2 Trench - squad loop', nets[6], ['loop']), trench('WW2 Trench - long line, 4 communication trenches', nets[7], ['loop']),
-           trench('WW2 Trench - loop round a command post', nets[8], ['loop', 'command post'], lambda b: (b.add('net_tent', 0, 0), b.add('ammo', 7, -4), b.add('crates', -7, -4)))]
+           trench('WW2 Trench - loop round a command post', nets[8], ['loop', 'command post'], lambda b: (b.add('net_tent', 0, 0), b.add('ammo', 7, -4), b.add('crates', -7, -4))),
+           long_barns(174)]
     json.dump(out, open(OUT, 'w', encoding='utf8', newline='\n'), separators=(',', ':'))
     idx = os.path.join(os.path.dirname(OUT), 'index.json')
     names = json.load(open(idx, encoding='utf8'))

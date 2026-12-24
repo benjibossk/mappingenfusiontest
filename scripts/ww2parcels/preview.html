@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Ensemble preview</title>
+<!-- 3D massing of one ensemble, real prefab dimensions, no Workbench needed. With the dev server running:
+     /scripts/ww2parcels/preview.html?name=WW2 Farm - long barns&view=street|air|yard|back
+     Volumes only: textures, doors, openings and how deep a foundation sits in the ground are NOT checked here. -->
+<style>body{margin:0;overflow:hidden;font:14px sans-serif}#t{position:fixed;left:10px;top:8px;background:#fffc;padding:4px 8px}</style>
+<div id="t"></div>
+<script type="module">
+import * as T from 'three'
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+const q = new URLSearchParams(location.search)
+const [list, cat] = await Promise.all(['/public/parcels/ww2-normandy-ensembles.json', '/library/prefabs-catalogue.json'].map((u) => fetch(u, { cache: 'no-store' }).then((r) => r.json())))
+const dim = new Map(cat.prefabs.filter((r) => r.g && r.d).map((r) => [r.g, r.d]))
+const p = list.find((x) => x.name === q.get('name'))
+document.getElementById('t').textContent = p ? `${p.name}: ${p.items.length} objects` : 'not found: ' + q.get('name')
+const [x0, z0, x1, z1] = p.bounds, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, S = Math.max(x1 - x0, z1 - z0)
+const scene = new T.Scene(); scene.background = new T.Color('#c4d6e6')
+const mat = (c) => new T.MeshLambertMaterial({ color: c, side: T.DoubleSide })
+const add = (parent, geo, c, x = 0, y = 0, z = 0) => { const m = new T.Mesh(geo, mat(c)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m }
+const ground = add(scene, new T.PlaneGeometry(S * 4, S * 4), '#7f9a58', cx, 0, -cz); ground.rotation.x = -Math.PI / 2
+const flat = (pts, w, c, y) => pts.slice(1).forEach(([bx, bz], i) => {
+  const [ax, az] = pts[i], L = Math.hypot(bx - ax, bz - az)
+  const m = add(scene, new T.BoxGeometry(L, 0.04, w), c, (ax + bx) / 2, y, -(az + bz) / 2); m.rotation.y = Math.atan2(bz - az, bx - ax)
+  for (const [x, z] of [pts[i], pts[i + 1]]) add(scene, new T.CylinderGeometry(w / 2, w / 2, 0.04, 20), c, x, y, -z)
+})
+for (const r of p.roads ?? []) flat(r.points, r.width, { dirt: '#a58a62', gravel: '#cbc2ad', cobble: '#9b9b98' }[r.surface], 0.03)
+for (const c of p.cuts ?? []) flat(c.points, c.width, '#5f7f8c', 0.05)
+for (const c of p.craters ?? []) add(scene, new T.CylinderGeometry(c.r, c.r, 0.05, 20), '#6b5234', c.x, 0.05, -c.z)
+/** gabled house: ridge along the long side, eaves at 55 % of the height */
+function gable(g, w, d, h, ox, oz) {
+  const e = h * 0.55, turn = d > w, L = turn ? d : w, D = turn ? w : d
+  const s = new T.Shape([[-D / 2, 0], [D / 2, 0], [D / 2, e], [0, h], [-D / 2, e]].map((v) => new T.Vector2(...v)))
+  const b = new T.Group(); b.position.set(ox, 0, -oz); if (!turn) b.rotation.y = Math.PI / 2; g.add(b)
+  add(b, new T.ExtrudeGeometry(s, { depth: L, bevelEnabled: false }), '#d9cfb8', 0, 0, -L / 2)
+  for (const k of [-1, 1]) { const m = add(b, new T.BoxGeometry(Math.hypot(D / 2, h - e) + 0.3, 0.15, L + 0.1), '#5a5f68', k * D / 4, (e + h) / 2 + 0.08, 0); m.rotation.z = -k * Math.atan2(h - e, D / 2) }
+}
+for (const i of p.items) {
+  const n = i.p.split('/').pop(), [w, d, h, ox, oz] = dim.get(i.p.slice(1, 17)) ?? [i.w, i.d, 1.5, 0, 0]
+  const g = new T.Group(); g.position.set(i.x, i.y ?? 0, -i.z); g.rotation.set(0, -i.yaw * Math.PI / 180, 0); scene.add(g)
+  if (/^t_/.test(n)) { const r = Math.min(w, d) / 2 * 0.8; add(g, new T.CylinderGeometry(0.15, 0.25, h * 0.4, 7), '#5a4030', 0, h * 0.2); const c = add(g, new T.IcosahedronGeometry(1, 1), '#4f7a34', 0, h * 0.62); c.scale.set(r, h * 0.38, r) }
+  else if (/^[bp]_/i.test(n)) { const c = add(g, new T.IcosahedronGeometry(1, 1), '#5f8a3c', 0, h * 0.45); c.scale.set(w / 2, h / 2, d / 2) }
+  else if (/House|Barn|Church|Chapel|Villa|Shed|Hayloft/.test(i.p.replace(/^.*Structures/, '')) && w * d > 12 && !/Ruin|Wall|Pole/.test(n)) gable(g, w, d, h, ox, oz)
+  else if (/Gate/.test(n)) for (const k of [-1, 1]) add(g, new T.BoxGeometry(0.7, 3, 0.7), '#a0563f', ox + k * (w / 2 - 0.35), 1.5, -oz)
+  else add(g, new T.BoxGeometry(w, h, d), /Wall/.test(n) ? '#a39c8d' : /Dirt/.test(n) ? '#7b6a45' : /Hay/.test(n) ? '#d8b64a' : /Powerline/.test(n) ? '#6b5a48' : '#8a6238', ox, h / 2, -oz)
+}
+scene.add(new T.AmbientLight('#fff', 1.1)); const sun = new T.DirectionalLight('#fff3dd', 2.2); sun.position.set(cx - S * .6, S, -cz + S * .5); sun.target.position.set(cx, 0, -cz); scene.add(sun, sun.target)
+sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, far: S * 4 }); sun.shadow.bias = -0.0008
+const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.shadowMap.enabled = true; r.setSize(innerWidth, innerHeight); document.body.append(r.domElement)
+const cam = new T.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 3000), o = new OrbitControls(cam, r.domElement)
+const V = { air: [cx + S * .55, S * .6, z0 - S * .35, cx, 0, cz - 6], street: [12, 1.7, z0 - 2, 0, 3, 0], yard: [-3, 1.7, -23, 2, 3, 20], back: [cx - S * .5, S * .45, z1 + S * .3, cx, 0, cz] }
+const v = V[q.get('view')] ?? V.air; cam.position.set(v[0], v[1], -v[2]); o.target.set(v[3], v[4], -v[5])
+r.setAnimationLoop(() => { o.update(); r.render(scene, cam) })
+</script>
