@@ -930,6 +930,50 @@ def beach_belt(seed):
     return b.done(['beach', 'obstacles', 'coast'])
 
 
+def beach_breach(seed):
+    """the same belt after the assault: a 46 m (50 yd) gap blown by the demolition teams, marked by poles; blown logs and pushed
+    hedgehogs lie along its edges, craters on both sides. +Z = sea. The middle 24 m stay free of objects and craters."""
+    b = E('WW2 Beach obstacle belt - breached, 46 m gap', 'coast', seed)
+    r, half = b.r, 23
+    logs = ['asparagus', 'asparagus2']
+    # craters first: standing obstacles keep off them
+    spots = [(-17, 40, 2.2), (16.5, 84, 2.4), (-16.5, 116, 2.5), (17, 18, 2), (-39, 30, 3.5), (44, 60, 4), (-47, 98, 3.5), (37, 121, 3), (-30, 62, 3), (54, 32, 2.5), (31, 101, 2.5)]
+    b.craters = [{'x': x, 'z': z, 'r': q} for x, z, q in spots]
+    clear = lambda x, z, m: all(math.hypot(x - cx, z - cz) > q * 1.3 + m for cx, cz, q in spots)
+    side = lambda x, m: abs(x) > half + 5 + m
+    for z, spans in ((6, ((-60, -40), (30, 60))), (17, ((-52, -30), (36, 52))), (29, ((-60, -46), (30, 58))), (42, ((-54, -30), (40, 60)))):
+        for x0, x1 in spans:
+            x = x0
+            while x <= x1:
+                xx, zz = x + r.uniform(-.7, .7), z + r.uniform(-1.8, 1.8)
+                if side(xx, 1) and clear(xx, zz, 1.5) and r.random() > .15: b.add('hedgehog', xx, zz, r.uniform(0, 359), clear=1.0)
+                x += 5.5
+    # hedgehogs dragged out of the gap, in loose heaps on its edges
+    for cx, cz in ((-25.5, 12), (25.5, 27), (-25.5, 46), (25.5, 44)):
+        for k in range(3): b.add('hedgehog', cx + r.uniform(-1.5, 1.5), cz + (k - 1) * 2.7 + r.uniform(-.3, .3), r.uniform(0, 359))
+    for i, z in enumerate((76, 87)):
+        x = -59 + i * 3.3
+        while x <= 60:
+            xx, zz = x + r.uniform(-.8, .8), z + r.uniform(-1.5, 1.5)
+            if side(xx, 0) and clear(xx, zz, 1) and r.random() > .2:
+                b.add(r.choice(logs), xx, zz, r.uniform(-12, 12), solid=False, pitch=-r.randint(66, 86))
+            elif 13 < abs(xx) < half and clear(xx, zz, .5): b.add(r.choice(logs), xx, zz, r.uniform(0, 359), solid=False, y=-2.5, pitch=88)   # stump, 0.5 m left
+            x += 6.6
+    for i, z in enumerate((112, 128)):
+        x = -56 + i * 4.2
+        while x <= 58:
+            xx, zz = x + r.uniform(-.8, .8), z + r.uniform(-1.5, 1.5)
+            if side(xx, 1) and clear(xx, zz, 3) and r.random() > .2: log_ramp(b, xx, zz, r.uniform(-7, 7))
+            x += 8.5
+    # blown logs lying flat, half sunk, roughly along the edges of the gap
+    for sx in (-1, 1):
+        for z in (70, 79, 90, 106, 114, 123, 131):
+            x, zz = sx * r.uniform(24, 26.5), z + r.uniform(-2, 2)
+            if clear(x, zz, 1): b.add(r.choice(logs), x, zz, r.uniform(-28, 28), y=.08, pitch=r.randint(-3, 3))
+        for z in range(4, 140, 22): b.add('snowpole', sx * (half - .8), z, 0)
+    return b.done(['beach', 'obstacles', 'coast', 'breach'])
+
+
 def long_barns(seed):
     """big closed farm: a 45 m and a 35 m range of stone barns end to end along a hard yard, manure heap in the middle"""
     b = E('WW2 Farm - long barns', 'village', seed)
@@ -1205,7 +1249,7 @@ def main():
            us_cemetery(170), *[orchard2(k, 171 + i) for i, k in enumerate(('large', 'press', 'wild'))],
            trench('WW2 Trench - squad loop', nets[6], ['loop']), trench('WW2 Trench - long line, 4 communication trenches', nets[7], ['loop']),
            trench('WW2 Trench - loop round a command post', nets[8], ['loop', 'command post'], lambda b: (b.add('net_tent', 0, 0), b.add('ammo', 7, -4), b.add('crates', -7, -4))),
-           long_barns(174), back_lot(175), beach_belt(176)]
+           long_barns(174), back_lot(175), beach_belt(176), beach_breach(177)]
     json.dump(out, open(OUT, 'w', encoding='utf8', newline='\n'), separators=(',', ':'))
     idx = os.path.join(os.path.dirname(OUT), 'index.json')
     names = json.load(open(idx, encoding='utf8'))
