@@ -39,7 +39,7 @@ export interface AssetPack {
 }
 
 /** one child of a composition, relative to the composition centre (model frame, +Z = street front) */
-export interface CompoItem { prefab: string; x: number; y: number; z: number; yaw: number; scale?: number; pitch?: number; roll?: number }
+export interface CompoItem { prefab: string; x: number; y: number; z: number; yaw: number; scale?: number; pitch?: number; roll?: number; /** building footprint: width, depth, centre x / z */ foot?: [number, number, number, number] }
 /** a ready-made parcel: a Workbench composition prefab (parent + children) flattened to items */
 export interface Composition {
   id: string

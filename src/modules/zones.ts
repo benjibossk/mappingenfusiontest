@@ -50,6 +50,8 @@ export interface ZoneItem {
   embank?: number
   /** WW2 ensemble: ditches, ponds and craters, sent as 1 m height patches (parcelDig.ts digPatches) */
   dig?: ParcelDig
+  /** WW2 ensemble: footprints of its buildings (flat X/Z x 4), the ground gets a pad under each */
+  feet?: number[][]
 }
 
 const tag = (zid: string, id: string) => `${zid}_${id.replace(/[^A-Za-z0-9_]+/g, '_')}`

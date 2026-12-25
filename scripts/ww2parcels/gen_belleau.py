@@ -6,7 +6,7 @@ usage: python scripts/ww2parcels/gen_belleau.py
 Streets are splines in the engine: a parcel carries them in `roads` [{surface, width, points}], which the site ignores
 for now; the objects are laid out around them.
 """
-import json, math, os, random, subprocess, sys
+import json, math, os, random, re, subprocess, sys
 import gen_json
 from gen_json import B, P
 
@@ -272,6 +272,7 @@ class E(B):
             w, d, cx, cz = dims(i['p'])
             if i.get('pitch') == 90: d = w   # a log stood upright
             i['w'], i['d'] = round(w, 1), round(d, 1)
+            if re.search('Houses/|Ruins/|Churches/|Barn/|Henhouse|Bunkers/|WaterMill', i['p']) and max(abs(cx), abs(cz)) >= .25: i['c'] = [round(cx, 1), round(cz, 1)]   # centre of the footprint
         o = super().done(['1944', 'normandy', 'belleau-style'] + tags)
         pts = [p for i in self.items for p in obb(i['p'], i['x'], i['z'], i['yaw'])] + [tuple(p) for r in self.roads for p in r['points']]
         o['bounds'] = [math.floor(min(p[0] for p in pts)) - 1, math.floor(min(p[1] for p in pts)) - 1,

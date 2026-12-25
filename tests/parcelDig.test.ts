@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { clearUnderParcel, digAt, digPatches, ensembleToComposition, makeEnsemble, wetShare, WET_MAX, type EnsembleJson } from '../src/modules/parcelDig'
 import { rebaseRocks } from '../src/modules/cliffRocks'
+import { applyPads } from '../src/modules/pads'
+import { buildingFootprints } from '../src/modules/worldgen'
 
 const load = (f: string) => JSON.parse(readFileSync(new URL(`../public/parcels/${f}.json`, import.meta.url), 'utf8')) as EnsembleJson[]
 const raw = [...load('ww2-normandy'), ...load('ww2-normandy-ensembles')]
@@ -91,4 +93,20 @@ test('hedges, fields and houses under an ensemble go, roads and the rest stay', 
   assert.equal(w.campaign.hedges.length, 3)
   for (const s of w.campaign.shapes as unknown as { points: number[] }[]) for (let i = 0; i < s.points.length; i += 2) assert.ok(Math.abs(s.points[i] - 500) > 30, 'hedge stops at the parcel edge')
   assert.ok(w.campaign.shapes.length === 2)
+})
+
+test('a house of an ensemble gets a pad: level ground under it on a 10 % slope, natural ground away from it', () => {
+  const c = ensembleToComposition({ name: 'WW2 pad', cat: 'village', bounds: [-20, -20, 20, 20], items: [
+    { p: '{0}Prefabs/Structures/Houses/Village/House_X.et', x: 2, z: 1, yaw: 90, w: 18, d: 10, c: [1, 0] },
+    { p: '{0}Prefabs/Structures/Walls/Stone/StoneWall_02/StoneWall_02_4m_v1.et', x: -15, z: -15, yaw: 0, w: 4, d: 0.5 }] })!
+  const zn = makeEnsemble(() => 50, { id: 'S', parcel: c, x: 100, z: 100, yaw: 0 })
+  assert.equal(zn.feet?.length, 1, 'the wall gets none')
+  const xs = zn.feet![0].filter((_, i) => i % 2 === 0), zs = zn.feet![0].filter((_, i) => i % 2)
+  assert.deepEqual([Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)].map(Math.round), [97, 107, 91, 109], 'turned with the house, centred on its footprint')
+  const g = { minX: 0, minZ: 0, step: 2, cols: 101, rows: 101 }, h: number[] = []
+  for (let r = 0; r < 101; r++) for (let q = 0; q < 101; q++) h.push(50 + q * 2 * 0.1)
+  applyPads(h, g, buildingFootprints([], [zn]))
+  const at = (x: number, z: number) => h[(z / 2) * 101 + x / 2]
+  assert.ok(Math.abs(at(98, 100) - at(106, 100)) < 0.01, 'level under the house')
+  assert.ok(Math.abs(at(20, 20) - 52) < 0.01, 'natural ground kept')
 })

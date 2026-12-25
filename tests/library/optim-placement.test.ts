@@ -51,6 +51,25 @@ test('slope tilt: fences / props follow the slope, buildings and trees stay upri
   assert.equal(withSlopeTilt([{ id: 'G', prefab: '{X}Prefabs/Props/Crate.et', x: 0, z: 0, yaw: 0 }], () => 5)[0].pitch, undefined)
 })
 
+test('slope tilt: a wall starts on the ground at its pivot and ends on the ground at its far end', () => {
+  const h = (x: number) => x * 0.1
+  const wall = '{X}Prefabs/Structures/Walls/Stone/StoneWall_02/StoneWall_02_4m_v1.et'
+  const tan = (d?: number) => Math.tan(((d ?? 0) * Math.PI) / 180)
+  for (const yaw of [0, 180]) { // along the slope, up then down
+    const [e] = withSlopeTilt([{ id: 'W', prefab: wall, x: 50, z: 0, yaw }], h)
+    const far = 50 + 4 * Math.cos((yaw * Math.PI) / 180)
+    assert.ok(Math.abs(h(50) - tan(e.roll) * 4 - h(far)) < 0.08, `yaw ${yaw}: roll ${e.roll}`)
+  }
+  // a break of slope at the pivot: only the ground under the wall counts
+  const bend = (x: number) => (x < 50 ? 0 : (x - 50) * 0.2)
+  assert.ok(Math.abs(Math.abs(withSlopeTilt([{ id: 'W', prefab: wall, x: 50, z: 0, yaw: 0 }], bend)[0].roll ?? 0) - 11.3) < 0.6)
+})
+
+test('slope tilt: pieces laid on the ground follow it', () => {
+  for (const n of ['Structures/Military/DirtCover_01/DirtCover_01_long.et', 'Props/Garden/VegetableBed_01.et', 'Structures/Military/TrenchOld_01.et', 'Structures/Cemeteries/Grave_01.et'])
+    assert.equal(alignsToSlope({ id: 'L', prefab: '{X}Prefabs/' + n }), true, n)
+})
+
 test('cliff rocks: steepest ranks only, kept off forbidden cells, cliffs face downhill, sunk, scree below', () => {
   // west half flat, east half a 50 deg wall rising eastwards
   const h = (x: number) => (x < 500 ? 10 : 10 + (x - 500) * 1.2)

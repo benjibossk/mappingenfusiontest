@@ -16,6 +16,7 @@ Versions stay below 1.0.0 while the tool is a work in progress.
 ### Fixed
 - Roads sent to the Workbench no longer raise "invalid segments" (red cross): neighbouring points are spaced evenly.
 - Parcels: walls, poles and props no longer stand on a road once its corners are rounded; a test checks every parcel.
+- Parcels on a slope: houses, barns, churches and bunkers get a level pad; banks, trenches, garden beds and rubble follow the ground; walls and fences run from ground to ground instead of floating at one end.
 - Village crossroads: the dirt side lanes end on the cobbled street instead of being drawn over it.
 - Stacked or sunk parcel objects keep their exact height on a slope when sent: only rocks are lowered into the ground.
 - Ground masks are no longer written over another map's files: the bridge refuses the export when the world named in the Terrain field is not the one open in the Workbench.
