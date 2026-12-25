@@ -21,7 +21,7 @@ export interface EnsembleJson {
   cat?: string
   tags?: string[]
   bounds: number[] // minX minZ maxX maxZ
-  items: { p: string; x: number; z: number; y?: number; yaw: number; pitch?: number; roll?: number }[]
+  items: { p: string; x: number; z: number; y?: number; yaw: number; pitch?: number; roll?: number; w?: number; d?: number; c?: number[] }[] // w, d, c: footprint and its centre
   roads?: { surface: string; width: number; points: number[][] }[]
   cuts?: { kind: CompoCut['kind']; width: number; depth: number; points: number[][] }[]
   craters?: { x: number; z: number; r: number }[]
@@ -29,6 +29,8 @@ export interface EnsembleJson {
 
 const CAT: Record<string, ParcelCategory> = { village: 'ww2village', trench: 'ww2trench', field: 'ww2field', road: 'ww2road', coast: 'ww2coast', beach: 'ww2coast', camp: 'ww2camp', military: 'ww2trench' }
 const r2 = (v: number) => Math.round(v * 100) / 100
+/** pieces that stand upright and need level ground under them; the rest of an ensemble follows the slope */
+const NEEDS_PAD = /Structures\/(Houses|Ruins\/.*_(Wall|Entry|Windows|Corner|Chimney|Entrance|End|Middle)\.et|Cultural\/(Churches|Fountains|Calvaries\/CalvaryLarge)|Agriculture\/(Barn|Henhouse)|Military\/(Bunkers|Camps\/TentUSSR))|WaterMill/i
 
 /** where the ensemble may stand: `sea` = beach and shore pieces, `marsh` = shallow water allowed, `dry` = the rest */
 export function groundNeed(cat: string | undefined, tags: string[] = []): NonNullable<Composition['stand']> {
@@ -44,7 +46,8 @@ export function ensembleToComposition(p: EnsembleJson): Composition | null {
   const lot = !CAT[p.cat ?? '']
   return {
     id: p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), name: p.name, size: { w: x1 - x0, d: z1 - z0 },
-    items: p.items.map((i) => ({ prefab: i.p, x: r2(i.x - cx), y: i.y ?? 0, z: r2(i.z - cz), yaw: i.yaw, ...(i.pitch || i.roll ? { pitch: i.pitch ?? 0, roll: i.roll ?? 0 } : {}) })),
+    items: p.items.map((i) => ({ prefab: i.p, x: r2(i.x - cx), y: i.y ?? 0, z: r2(i.z - cz), yaw: i.yaw, ...(i.pitch || i.roll ? { pitch: i.pitch ?? 0, roll: i.roll ?? 0 } : {}),
+      ...(i.w && i.d && Math.abs(i.y ?? 0) < 0.02 && NEEDS_PAD.test(i.p) ? { foot: [i.w, i.d, i.c?.[0] ?? 0, i.c?.[1] ?? 0] as [number, number, number, number] } : {}) })),
     biomes: ['ww2_normandy'], tags: p.tags ?? [], source: 'vanilla', author: 'reforger-mapper', licence: 'Bohemia-EULA',
     category: CAT[p.cat ?? ''] ?? 'ww2lot', road: lot ? 'front' : 'none', ensemble: true, stand: groundNeed(p.cat, p.tags),
     ...(p.roads?.length ? { roads: p.roads.map((r) => ({ surface: r.surface, width: r.width, pts: pts(r.points) })) } : {}),
@@ -179,9 +182,15 @@ export function makeEnsemble(at: (x: number, z: number) => number, o: { id: stri
     cuts: (c.cuts ?? []).map((q) => ({ ...q, pts: line(q.pts) })),
     craters: (c.craters ?? []).map((q) => { const [wx, wz] = toWorld(x, z, yaw, q.x, q.z); return { x: r2(wx), z: r2(wz), r: q.r } }),
   }
+  // footprints of the buildings: the ground is levelled under each of them (pads.ts), nowhere else
+  const feet = c.items.filter((i) => i.foot).map((i) => {
+    const [w, d, cx, cz] = i.foot!, [ox, oz] = toWorld(x, z, yaw, i.x, i.z)
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([a, b]) => toWorld(ox, oz, yaw + i.yaw, cx + (a * w) / 2, cz + (b * d) / 2).map(r2))
+  })
   const f = toWorld(x, z, yaw, 0, c.size.d / 2)
   return { id: o.id, kind: 'site', sub: `parcel:${c.id}`, x, z, yaw, seed: o.seed ?? 0, boxes: [{ corners: parcelCorners(c, x, z, yaw), role: 'area' }],
     shapes: [...roadShapes(roads), ...digWater(o.id, dig, at)], entities, flat: [], plat: [], roads, warnings: [c.name], access: f,
+    ...(feet.length ? { feet } : {}),
     ...(dig.cuts.length || dig.craters.length ? { dig } : {}) }
 }
 

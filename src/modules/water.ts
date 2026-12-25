@@ -1191,8 +1191,8 @@ export function riverBridges(gaps: { id: string; from: [number, number]; to: [nu
         const o = (j - (n - 1) / 2) * WOOD_LEN
         const id = `${base}_WOOD_${j}`
         deckIds.push(id)
-        // nose up along +Z = negative editor X angle (SlopeAngles convention)
-        out.push({ id, prefab: BRIDGE.wooden, x: r2(cx + wx * o), z: r2(cz + wz * o), yaw: wy, ycm: Math.round(lineY(o) * 100), ...(cd(tilt) ? { pitchcd: -cd(tilt) } : {}) })
+        // nose up along +Z = positive editor X angle (pitch), see slopeAlign.ts
+        out.push({ id, prefab: BRIDGE.wooden, x: r2(cx + wx * o), z: r2(cz + wz * o), yaw: wy, ycm: Math.round(lineY(o) * 100), ...(cd(tilt) ? { pitchcd: cd(tilt) } : {}) })
       }
       plans.push({ id: base, a: [g.from[0], g.from[1], hA], b: [g.to[0], g.to[1], hB], slope, capped, deckIds, half: h })
       return
@@ -1221,7 +1221,7 @@ export function riverBridges(gaps: { id: string; from: [number, number]; to: [nu
     // horizontal step so consecutive pieces meet end to end on the line (no gap, no kink)
     const c = Math.cos(Math.atan(slope))
     let s = (-total * c) / 2
-    // a deck rising along +X = negative editor Z angle (roll), SlopeAngles convention
+    // a deck rising along +X = negative editor Z angle (roll), see slopeAlign.ts
     const rollcd = -cd(tilt)
     pieces.forEach((p, j) => {
       const x = cx + ux * s, z = cz + uz * s

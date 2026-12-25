@@ -179,6 +179,7 @@ export class Cancelled extends Error { constructor() { super('cancelled') } }
 export function buildingFootprints(placed: { corners: number[] }[], zones: ZoneItem[]): number[][] {
   const out = placed.filter((q) => q.corners.length === 8).map((q) => q.corners)
   for (const z of zones) {
+    if (z.feet) out.push(...z.feet)
     if (z.kind !== 'industrial' && z.kind !== 'military') continue
     for (const b of z.boxes) if (b.corners.length === 8 && !/^(area|lot|pave)$/.test(b.role)) out.push(b.corners)
   }

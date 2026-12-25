@@ -14,7 +14,7 @@ Zone : Utah Beach, Sainte-Mère-Église, Merderet, juin 1944. Branches : `feat/r
 
 ## Suite, dans l'ordre
 1. Regarder dans Workbench, par lots, les villages et fermes corrigés, puis les routes, le bocage, les positions et la côte.
-2. Essayer les parcelles sur un terrain en pente : tout a été vu sur un monde plat.
+2. Done (25 December): parcels on sloping ground, world `Worlds/WW2SlopeTest.ent` (not in the repo). The trench edge that floated about 1 m now follows the slope, seen in 3D (the forward/backward tilt was sent with the wrong sign). Minor, left: gaps of a few cm under the wall base between two earth mounds.
 3. Regarder « Village - crossroads 5 » en 3D sur un monde plus grand que 256 m.
 4. Types encore absents : îlot de carrefour, berge avec roseaux, alignement d'arbres et de poteaux, broussailles de dune.
 5. Reprendre la carte 16 x 16 km. Le relief est envoyé, les objets non. Exporter de nouveau les masques avant tout import.

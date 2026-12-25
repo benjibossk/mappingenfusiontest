@@ -1818,7 +1818,7 @@ function recompose(final: boolean) {
   const wl = waters.length ? carveWater(island.heights, g, waters) : undefined
   if (zones.length) applyZones(island.heights, g, zones) // platforms / runway planes, before the road beds
   const padFoot = buildingFootprints(settled, zones)
-  const pads = padFoot.length ? applyPads(island.heights, g, padFoot, setLanes.map((l) => l.pts)) : null // building pads
+  const pads = padFoot.length ? applyPads(island.heights, g, padFoot, [...setLanes, ...zones.flatMap((z) => (z.feet ? z.roads : []))].map((l) => l.pts)) : null // building pads
   const beds = roads.length ? carveRoads(island.heights, g, roads, { water: wl }) : null
   if (beds) {
     const pre = import.meta.env.DEV ? island.heights.slice() : null
