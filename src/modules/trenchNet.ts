@@ -6,6 +6,7 @@
 
 import type { ProjectEntity } from '../project'
 import { rng, toWorld } from './gen-common'
+import { trenchBanks } from './trenchBanks'
 
 const TR = 'Prefabs/Structures/Military/Fortifications/Trenches/TrenchOld_01/TrenchOld_01_'
 const DC = 'Prefabs/Structures/Military/Fortifications/DirtCover_01/DirtCover_01_'
@@ -40,6 +41,8 @@ export interface TrenchNetOptions {
   free?: (x: number, z: number, r: number) => boolean
   /** id prefix */
   id: string
+  /** false: leave the hollow rims of the pieces open, the caller closes them (trenchBanks) */
+  banks?: boolean
 }
 
 const STEP = 6
@@ -198,5 +201,6 @@ export function makeTrenchNet(o: TrenchNetOptions): ProjectEntity[] {
       put(P.bagRound, sx, sz, yaw, 0)
     }
   }
+  if (o.banks !== false) for (const m of trenchBanks(out.map((e) => ({ p: e.prefab, x: e.x, z: e.z, yaw: e.yaw ?? 0 })), free)) put(m.p, m.x, m.z, m.yaw, 0)
   return out
 }

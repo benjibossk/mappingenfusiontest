@@ -268,6 +268,12 @@ class E(B):
         cut = [obb(i['p'], i['x'], i['z'], i['yaw'], -0.15) for i in self.items if 'TrenchOld' in i['p']]
         self.items = [i for n, i in enumerate(self.items) if not n or not ('DirtCover' in i['p'] or 'Sandbag_01_wall' in i['p'])
                       or not any(hit(obb(i['p'], i['x'], i['z'], i['yaw'], -0.15), t) for t in cut)]
+        if any('TrenchOld_01_6m_' in i['p'] for i in self.items):  # the pieces are hollow: a mound against every open rim
+            keep = self.lanes + [obb(i['p'], i['x'], i['z'], i['yaw'], -0.15) for i in self.items if re.search('Houses/|Ruins/|Churches/|Barn/|Bunkers/', i['p'])]
+            job = json.dumps({'bank': [{k: i[k] for k in ('p', 'x', 'z', 'yaw')} for i in self.items if 'TrenchOld' in i['p'] or 'DirtCover' in i['p']]})
+            for m in json.loads(subprocess.run(['node', os.path.join(HERE, 'trench_nets.mjs')], input=job, capture_output=True, text=True, check=True).stdout):
+                if not any(hit(obb(m['p'], m['x'], m['z'], m['yaw'], -0.6), q) for q in keep):
+                    self.items.append({'p': m['p'], 'x': m['x'], 'z': m['z'], 'y': 0, 'yaw': m['yaw'], 'pitch': 0, 'roll': 0})
         for i in self.items:
             w, d, cx, cz = dims(i['p'])
             if i.get('pitch') == 90: d = w   # a log stood upright
@@ -534,9 +540,10 @@ def radial(seed):
     for k in range(6):  # two sandbags between two trench mouths
         for t in (20, 40): b.put('sb_long_hi', 10 * math.sin(math.radians(60 * k + t)), 10 * math.cos(math.radians(60 * k + t)), 60 * k + t)
         a = 60 * k; r = 10.2; x, z = r * math.sin(math.radians(a)), r * math.cos(math.radians(a))
-        for i in range(b.r.randint(4, 6)):
-            ux, uz = math.sin(math.radians(a)), math.cos(math.radians(a))
-            b.put('tr_wood' if i % 3 else 'tr_bare', x + 3 * ux, z + 3 * uz, math.degrees(math.atan2(-uz, ux)))
+        n = b.r.randint(4, 6)
+        for i in range(n):
+            ux, uz = math.sin(math.radians(a)), math.cos(math.radians(a)); last = i == n - 1
+            b.put('tr_end' if last else 'tr_wood' if i % 3 else 'tr_bare', x + 3 * ux, z + 3 * uz, math.degrees(math.atan2(-uz, ux)) + (180 if last else 0))
             x += 6 * ux; z += 6 * uz; a += b.r.choice([-14, 0, 14])
     return b.done(['trench', 'german', 'strongpoint'])
 
