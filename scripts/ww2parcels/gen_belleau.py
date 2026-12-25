@@ -6,7 +6,7 @@ usage: python scripts/ww2parcels/gen_belleau.py
 Streets are splines in the engine: a parcel carries them in `roads` [{surface, width, points}], which the site ignores
 for now; the objects are laid out around them.
 """
-import json, math, os, subprocess, sys
+import json, math, os, random, subprocess, sys
 import gen_json
 from gen_json import B, P
 
@@ -46,6 +46,8 @@ NEW = {
     'shelter': 'ShelterMilitary_E_01', 'shelter_l': 'ShelterMilitary_E_01_long',
     'bunker3': 'Bunker_01_3fp', 'bunker3c': 'Bunker_01_3fp_Camo', 'net_s': 'CamoNet_Small_US', 'net_ammo': 'CamoNet_AmmoCache_US',
     'net_tent': 'CamoNet_Tent_US', 'pup': 'TentSmallUS_01', 'ammo': 'EquipmentBoxWooden_Ammunition_01_US',
+    'barn3': 'Barn_E_03_closed', 'barn3o': 'Barn_E_03_open', 'gate_brick': 'BrickGate_01', 'henhouse': 'Henhouse_01', 'latrine': 'Latrine_01', 'milkcan': 'MilkCan_01', 'plow': 'PlowWreck_01', 'handcart': 'Cart_01',
+    'picket': 'WoodenFence_03_2m', 'veg_s': 'VegetableBed_01_small', 'cabbage': 'CabbageCrop_01', 'shed_s': 'Shed_02_small', 'doghouse': 'DogHouse_01', 'bench': 'BenchWooden_01', 'ladder': 'LadderWooden_01',
     'barrel': 'BarrelFuel_01_closed_old', 'wire3': 'BarbedTape_01_Triple_noStake',
 }
 # plastered houses seen in Workbench: the closest vanilla ones to Norman render (the yellow and timber farmhouses are not)
@@ -136,13 +138,21 @@ class E(B):
         if L < 2: return
         ux, uz = (x1 - x0) / L, (z1 - z0) / L
         w, _, cx, _ = dims(P[keys[0]])
-        step = {'wall8': 8, 'brick8': 8, 'wall4': 4, 'brick4': 4, 'stoneA': 4, 'fence8': 8, 'fence4': 4}.get(keys[0], w * (.68 if keys[0].startswith('bank') else .95))   # earth banks taper at both ends
-        n = max(1, round(L / step)); step = L / n
+        step = {'wall8': 7.2, 'brick8': 8, 'wall4': 4, 'brick4': 4, 'stoneA': 4, 'fence8': 8, 'fence4': 4, 'picket': 2}.get(keys[0], w * (.68 if keys[0].startswith('bank') else .95))   # earth banks and the rough 8 m wall taper at both ends
+        # masonry never opens up: one more piece rather than a gap, the surplus shared as overlap between the joints
+        tight = keys[0].startswith(('wall', 'brick', 'stone', 'fence', 'picket'))
+        n = max(1, math.ceil(L / step - .04) if tight else round(L / step))
+        rnd, old = self.r, max(1, round(L / (8 if keys[0] == 'wall8' else step)))
+        if n != old:   # draw what the plain count would have drawn, so that the rest of the parcel keeps its layout
+            for i in range(old):
+                if not any(a < (i + 1) * L / old - .3 and i * L / old + .3 < b for a, b in gaps): self.r.choice(keys)
+            rnd = random.Random(f'{x0:.1f} {z0:.1f} {x1:.1f} {z1:.1f}')
+        step = L / n
         yaw = round(math.degrees(math.atan2(-uz, ux)))
         for i in range(n):
             t = (i + .5) * step
             if any(a < t + step / 2 - .3 and t - step / 2 + .3 < b for a, b in gaps): continue
-            key = self.r.choice(keys)
+            key = rnd.choice(keys)
             cx = dims(P[key])[2]
             self.add(key, x0 + ux * (t - cx), z0 + uz * (t - cx), yaw, solid=False, over_road=over_road, y=y)
 
@@ -154,12 +164,21 @@ class E(B):
             self.add(self.r.choice(keys), x0 + (x1 - x0) * t + self.r.uniform(-jitter, jitter),
                      z0 + (z1 - z0) * t + self.r.uniform(-jitter, jitter), self.r.uniform(0, 359), y=y)
 
+    def thicken(self, x0, z0, x1, z1, gaps=()):
+        """tall shrubs between those of a hedge, which alone leave daylight in the game; own random draws, the parcel keeps its layout"""
+        keep, self.r = self.r, random.Random(f'{x0:.1f} {z0:.1f} {x1:.1f} {z1:.1f} hedge')
+        L = math.hypot(x1 - x0, z1 - z0); h = 1.3 / L if L > 4 else 0
+        self.greens(x0 + (x1 - x0) * h, z0 + (z1 - z0) * h, x1 - (x1 - x0) * h, z1 - (z1 - z0) * h, ['hazel', 'hazel', 'elder'], 2.6, .4, .8,
+                    [(a - h * L, c - h * L) for a, c in gaps])
+        self.r = keep
+
     def bocage(self, x0, z0, x1, z1, gaps=()):
         """Norman hedgerow: earth bank, thick bushes on it, a tree every 14 m or so"""
         self.line(['bankA', 'bankB', 'bankC'], x0, z0, x1, z1, gaps, solid=False)
         n = len(self.solid)
         self.greens(x0, z0, x1, z1, ['hazel', 'hazel', 'elder', 'rose', 'bramble'], 2.6, .7, .8, gaps)
         self.greens(x0, z0, x1, z1, ['hornbeam', 'poplar', 'hornbeam'], 14, 1.2, .8, gaps)
+        self.thicken(x0, z0, x1, z1, gaps)
         return n
 
     # ---- a walled lot on a street
@@ -271,10 +290,14 @@ H2 = ['town2', 'h_grey', 'town3', 'h_gable', 'town1', 'vill1']
 def village_square():
     """market town centre: church on a walled green, cobbled main road, houses round the square"""
     b = E('WW2 Village - church square', 'village', 11)
-    b.road('cobble', 7, (-130, 0), (130, 0)); b.road('cobble', 5, (-36, 0), (-36, 78), (40, 78), (40, 0)); b.road('dirt', 4, (2, 0), (2, -110))
+    b.road('cobble', 7, (-130, 0), (130, 0)); b.road('cobble', 5, (-36, 0), (-36, 24), (-36, 48), (-36, 60), (-36, 70), (-33.7, 75.7), (-28, 78), (-18, 78), (2, 78), (22, 78), (32, 78), (37.7, 75.7), (40, 70), (40, 60), (40, 48), (40, 24), (40, 0)); b.road('dirt', 4, (2, 0), (2, -110))
     b.lots.append([(-33, 4), (37, 4), (37, 75), (-33, 75)])
     b.add('church', 2, 40, 180); b.graves(20, 30, 31, 60)
-    b.line(['stoneA', 'stoneB', 'stoneC'], -31, 72, 35, 72); b.line(['stoneA', 'stoneB'], -31, 30, -31, 72); b.line(['stoneA', 'stoneB'], 35, 26, 35, 72)
+    old = E('', 'village', 0); old.r = b.r                                    # square-cornered wall: only its draws are used, the houses stay where they were
+    old.line(['stoneA', 'stoneB', 'stoneC'], -31, 72, 35, 72); old.line(['stoneA', 'stoneB'], -31, 30, -31, 72); old.line(['stoneA', 'stoneB'], 35, 26, 35, 72)
+    keep, b.r = b.r, random.Random(5)                                         # the lane turns with an 8 m radius: the wall cuts its two corners
+    for x0, z0, x1, z1 in ((-31, 30, -31, 63), (-31, 63, -22, 72), (-22, 72, 26, 72), (26, 72, 35, 63), (35, 63, 35, 26)): b.line(['stoneA', 'stoneB'], x0, z0, x1, z1)
+    b.r = keep
     b.add('fountain', -18, 17); b.add('calvary', 22, 14, 180); b.add('pump', -26, 10, 180)
     for x in (-26, -16, 14, 28): b.add('hornbeam', x, 26, 0)
     for x in (-24, -14, 18): b.add('hornbeam', x, 66, 0)
@@ -289,7 +312,7 @@ def village_cross(v, seed, ruin=False):
     """crossroads village: cobbled main road, dirt side streets, pond green in one corner"""
     b = E('WW2 Village - crossroads %d%s' % (v, ' (shelled)' if ruin else ''), 'village', seed)
     k = [0, 9, -14][v % 3]
-    b.road('cobble', 6, (-125, -k), (0, 0), (125, k)); b.road('dirt', 4, (k, 110), (0, 0), (-k * .7, -110))
+    b.road('cobble', 6, (-125, -k), (0, 0), (125, k)); b.road('dirt', 4, (0, 0), (k, 110)); b.road('dirt', 4, (0, 0), (-k * .7, -110))  # two lanes that end on the street: one through lane was drawn over the cobbles
     kinds = lambda H: [h if not ruin or b.r.random() > .55 else 'ruin' for h in H * 2]
     green = v % 2 == 0
     b.add('calvary', *((9, 9) if green else (-9, 8)), 225 if green else 135)
@@ -315,7 +338,7 @@ def village_row(v, seed, ruin=False):
     """street village: one bending road, lots on both sides, fields behind"""
     b = E('WW2 Village - street row %d%s' % (v, ' (shelled)' if ruin else ''), 'village', seed)
     k = 16 if v == 1 else -22
-    b.road('cobble' if v == 1 else 'dirt', 5.5, (-110, 0), (0, k), (110, 0))
+    b.road('cobble' if v == 1 else 'dirt', 5.5, (-110, 0), (-70, k * 4 / 11), (-30, k * 8 / 11), (0, k), (30, k * 8 / 11), (70, k * 4 / 11), (110, 0))
     for (ox, oz, dx, dz) in ((-110, 0, 110, k), (0, k, 110, -k)):
         b.street(ox, oz, dx, dz, 1, 1, 109, ['ruin', 'town1', 'ruin', 'vill2'] if ruin else H1 if v == 1 else ['h_white', 'vill1', 'town1', 'h_gable'], width=(25, 31))
         b.street(ox, oz, dx, dz, -1, 1, 109, H2 if not ruin else ['ruin', 'vill1', 'ruin', 'empty'], width=(25, 31))
@@ -564,7 +587,36 @@ def dune(b, x0, x1, z, rows=3, gaps=()):
     for r in range(rows):
         zz = z - r * 5.5
         b.greens(x0, zz, x1, zz, ['marram', 'marram2', 'marram', 'bramble', 'marram', 'juniper'], 2.2, 1.3, gaps=gaps)
-    b.line(['bankA', 'bankB', 'bankC'], x0, z + 2.5, x1, z + 2.5, gaps=gaps)
+    # the banks stop 5 m short of both ends: they overhang, and the next parcel has its own trench or wire there
+    b.line(['bankA', 'bankB', 'bankC'], x0 + 5, z + 2.5, x1 - 5, z + 2.5, gaps=[(a - 5, c - 5) for a, c in gaps])
+
+
+DUNES = {'cart track': (52, 18), 'fortified': (52, 23), 'small, back track': (20, 16), 'small': (19, 16)}      # half width, half depth
+
+
+def dunes(kind, seed):
+    """dune field between the seawall (+Z) and the marsh: marram in broken ridges parallel to the shore, bare hollows, scrub on the land side"""
+    b = E('WW2 Dunes - %s' % kind, 'coast', seed)
+    r, (hw, hd) = b.r, DUNES[kind]
+    if kind == 'cart track': b.road('dirt', 3, (0, 22), (-2, 8), (-12, -8), (-30, -16), (-53, -17))
+    if kind == 'small, back track': b.road('dirt', 3, (22, -17), (-27, -17))
+    spots = {'cart track': [(24, 4, 3), (-34, 8, 2.5)], 'fortified': [(-14, 12, 3), (38, -6, 3.5), (20, 15, 2)]}.get(kind, [])
+    b.craters = [{'x': x, 'z': z, 'r': q} for x, z, q in spots]
+    clear = lambda x, z: all(math.hypot(x - cx, z - cz) > q * 1.3 + .8 for cx, cz, q in spots)
+    if kind == 'fortified':
+        pit(b, -34, 6); pit(b, 8, 2); b.add('barrow', 9, -9, 20)
+        tape(b, -50, 20, 50, 20, [(46, 54)]); tape(b, -50, -20, 50, -20, [(46, 54)], key='tape_low')
+    z = hd - 3
+    while z > -hd + 2:
+        land = z < -hd * .3                                      # scrub only grows behind the first ridges
+        phase, x = r.uniform(0, 6.3), -hw + 1
+        while x < hw - 1:
+            if math.sin(x / 7.5 + phase) + .5 * math.sin(x / 3.1 + 2 * phase) > -.35:      # the rest is a blow-out: bare sand
+                xx, zz = x + r.uniform(-.5, .5), z + 1.5 * math.sin(x / 9 + phase) + r.uniform(-.8, .8)
+                if clear(xx, zz): b.add(r.choice(['marram', 'marram2', 'marram', 'marram2', 'juniper', 'bramble'] if land else ['marram', 'marram2']), xx, zz, r.uniform(0, 359), solid=False)
+            x += 1.9
+        z -= 5
+    return b.done(['dune', 'coast'])
 
 
 def pit(b, x, z):
@@ -842,16 +894,260 @@ def village_tee(seed):
     return b.done(['village', 'junction'])
 
 
+def church_end(seed):
+    """end of a village street (joins at x=50): walled churchyard on +Z, presbytery side on -Z, field lane between the churchyard and the village"""
+    b = E('WW2 Village - church end', 'village', seed)
+    b.road('cobble', 6, (50, 0), (-50, 0)); b.road('dirt', 3, (41, 0), (41, 50), (51, 62), (51, 73)); b.road('gravel', 2.5, (0, 4.3), (0, 23))
+    b.lots.append([(-34, 5), (36, 5), (36, 62), (-34, 62)])
+    b.add('church', 0, 37, 180)
+    b.graves(-29, 16, -13, 52); b.graves(14, 16, 30, 52)
+    b.line(STONE, -33, 7, 35, 7, gaps=[(29, 37)])
+    b.line(STONE, 35, 7, 35, 60); b.line(STONE, 35, 60, -33, 60); b.line(STONE, -33, 60, -33, 7)
+    b.add('calvary', 7, 13, 180); b.add('calvary_s', 37.4, 5.2, 180)
+    for x, z in ((-30, 10.5), (31, 10.5), (-30, 56), (31, 56)): b.add('juniper', x, z)
+    for x in (-20, 20): b.add('hornbeam', x, 56, 0)
+    b.street(50, 0, -1, 0, 1, 3, 98, ['h_slate', 'h_long', 'h_grey'], width=(28, 36))
+    b.poles(50, 0, -1, 0, 6, 96, 4.4)
+    return b.done(['village', 'church', 'churchyard'])
+
+
+def field_lane(seed):
+    """end of a village street (joins at x=0): the street runs out into the fields, a hedged lane turns off round the back of the last lot"""
+    b = E('WW2 Road - field lane at a village end', 'road', seed)
+    b.road('cobble', 6, (0, 0), (44, 0)); b.road('dirt', 3, (8, 0), (8, 50), (-3, 62), (-3, 75))
+    b.bocage(13, 6.5, 13, 64); b.bocage(17, 6.5, 43, 6.5, [(8, 13)]); b.bocage(43, 10, 43, 64); b.bocage(4, -6.5, 43, -6.5)
+    for x in (20, 28, 36):
+        for z in (16, 25, 34, 43, 52): b.add('apple', x + b.r.uniform(-1, 1), z + b.r.uniform(-1, 1), b.r.uniform(0, 359))
+    b.add('calvary_s', 4.6, 5, 180); b.add('cart', 18, 58, 20)
+    return b.done(['road', 'lane', 'village edge', 'orchard'])
+
+
+def lone_farm(seed):
+    """farm standing back in the fields: the road is only the guide axis, a 45 m drive between hedges leads to the yard"""
+    b = E('WW2 Farm - isolated, end of a drive', 'village', seed)
+    b.road('dirt', 4, (-45, 0), (45, 0)); b.road('gravel', 3, (0, 0), (0, 47), (3, 56), (3, 66))
+    for x in (-5.2, 5.2): b.bocage(x, 6, x, 42)
+    b.add('h_long', 1, 82, 180); b.add('barn3', -20, 66, 90); b.add('barn3o', 24, 66, 270); b.add('shed', -17, 84, 180)
+    b.add('haypile', -8, 62, 20); b.add('barrow', -7, 66, 60); b.add('well', 12, 73); b.add('bucket', 10.8, 72); b.add('trough', 15, 58, 90)
+    b.add('cart', 13, 65, 15); b.add('woodpile', -11, 75, 0); b.add('plow', -13, 52, 30); b.add('milkcan', 11, 76.5); b.add('henhouse', 20, 82, 180); b.add('latrine', 25, 88, 180)
+    b.bocage(-32, 45, -7, 45); b.bocage(9, 45, 34, 45); b.bocage(34, 47, 34, 116); b.bocage(-32, 47, -32, 116); b.bocage(-30, 118, 32, 118, [(28, 33)])
+    for z in (92, 95): b.add('veg', -12, z); b.add('veg', -5, z)
+    for x in (-24, -14, -4, 6, 16, 26):
+        for z in (102, 111): b.add('apple', x + b.r.uniform(-1, 1), z + b.r.uniform(-1, 1), b.r.uniform(0, 359))
+    if b.skipped: print('lone farm skipped', b.skipped)
+    return b.done(['farm', 'isolated', 'drive'])
+
+
+def country_cross(seed):
+    """crossroads out in the country: inn and its yard, forge, one cottage, the fourth corner left to a meadow and its calvary"""
+    b = E('WW2 Crossroads - inn and forge', 'village', seed)
+    b.road('dirt', 5, (-55, 0), (55, 0)); b.road('dirt', 4, (0, -50), (0, 50))
+    b.add('h_slate', 15, 14.5, 180); b.add('bench', 7.5, 7, 180); b.add('barn2', 30, 28, 180); b.add('cart', 19, 27, 80); b.add('trough', 24, 14, 90); b.add('pump', 24, 10)
+    b.line(STONE, 5, 24, 5, 40); b.line(STONE, 5, 40, 41, 40); b.line(STONE, 41, 40, 41, 6)
+    b.add('h_gable', -15, 15.5, 180); b.add('lean_to', -27, 12, 180); b.add('barrel', -23, 7.5); b.add('wheel', -30, 7.5, 0); b.add('woodpile', -34, 9, 0); b.add('plow', -33, 14, 40); b.add('bricks', -24, 18)
+    b.line(STONE, -40, 31, -6, 31); b.line(STONE, -40, 6, -40, 31)
+    b.add('veg', -31, 27); b.add('veg', -31, 23.5)
+    b.add('h_white', 16, -13, 0); b.add('shed_s', 27, -22, 0); b.add('veg', 13, -24); b.add('veg', 13, -27); b.add('clothesline', 22, -24, 0)
+    b.line(['picket'], 5, -6, 5, -32); b.line(['picket'], 5, -32, 34, -32); b.line(['picket'], 34, -32, 34, -6)
+    for x, z in ((20, -29), (28, -28), (30, -14)): b.add('apple', x, z, b.r.uniform(0, 359))
+    b.add('calvary', -6.5, -7, 45); b.bocage(-10, -6.5, -52, -6.5, [(20, 24)]); b.bocage(-6, -12, -6, -48)
+    b.poles(-55, 0, 1, 0, 6, 104, -3.6)
+    if b.skipped: print('country cross skipped', b.skipped)
+    return b.done(['crossroads', 'inn', 'forge'])
+
+
+def roadside(kind, seed):
+    """small fillers along a country road; the road is only the guide axis"""
+    names = {'cottage': 'House - roadside cottage', 'gate': 'Road - hedges with field gates', 'copse': 'Road - copse on one side', 'meadow': 'Village - walled meadow'}
+    b = E('WW2 ' + names[kind], 'village' if kind in ('cottage', 'meadow') else 'road', seed)
+    if kind == 'cottage':
+        b.road('dirt', 4, (-20, 0), (20, 0)); b.road('gravel', 1.5, (-7, 0), (-7, 6.4))   # the door of this house is at its left end
+        b.add('h_grey', 0, 13.5, 180); b.add('lean_to', 11, 21, 180); b.add('woodpile', 6, 23, 0); b.add('well', 11.7, 6); b.add('bench', 4, 6.4, 180)
+        b.line(['picket'], -14, 4, -8.2, 4); b.line(['picket'], -5.8, 4, 14, 4)
+        for x in (-14, 14): b.line(['picket'], x, 4, x, 26); b.greens(x + (1.4 if x > 0 else -1.4), 26, x, 44, ['hazel', 'elder', 'rose'], 2.6, .5)
+        for z in (26, 29, 32): b.add('veg', -8, z); b.add('potato', 5, z)
+        for i in range(4): b.add('cabbage', -11.8 + i * 1.05, 23.2, b.r.uniform(0, 359))
+        b.add('henhouse', 10, 37, 270); b.add('latrine', -11, 37, 90)
+        for x, z in ((-5, 38), (2, 39), (-2, 34.6)): b.add('apple', x, z, b.r.uniform(0, 359))
+        b.greens(-13, 45, 13, 45, ['hazel', 'elder', 'bramble'], 2.4, .5)
+    elif kind == 'gate':
+        b.road('dirt', 4, (-55, 0), (55, 0))
+        b.bocage(-54, 6, 54, 6, [(26, 31), (80, 85)]); b.bocage(-54, -6, 54, -6, [(52, 57)])
+        b.add('trough', -31, 11, 90); b.add('haypile', 36, 13, 30); b.add('cart', 22, 12, 10); b.add('hayS', 8, -13); b.add('hayS', 13, -14.5, 60); b.add('woodpile', -12, -9.5, 90)
+    elif kind == 'copse':
+        b.road('dirt', 4, (-45, 0), (45, 0))
+        for i in range(150):
+            x, z = b.r.uniform(-40, 40), b.r.uniform(8, 46)
+            if (x / 41) ** 2 + ((z - 26) / 21) ** 2 > 1: continue
+            if all(math.hypot(x - i2['x'], z - i2['z']) > 4.6 for i2 in b.items): b.add(b.r.choice(['hornbeam', 'hornbeam', 'poplar', 'hornbeam', 'hazel']), x, z, b.r.uniform(0, 359))
+        for i in range(46):
+            a = i / 46 * 2 * math.pi; b.add(b.r.choice(['hazel', 'elder', 'rose', 'bramble']), 42 * math.cos(a), 26 + 20.5 * math.sin(a), b.r.uniform(0, 359))
+        b.add('woodpile', -16, 4.2, 90); b.add('woodpile', -11, 4.2, 90)
+    else:
+        b.road('cobble', 5, (-32, 0), (32, 0))
+        b.line(STONE, -28, 5, 28, 5, gaps=[(26, 30)]); b.line(STONE, 28, 5, 28, 48); b.line(STONE, 28, 48, -28, 48, gaps=[(40, 44)]); b.line(STONE, -28, 48, -28, 5)
+        for x, z in ((-20, 14), (19, 17), (-14, 38), (16, 40)): b.add('hornbeam', x, z, b.r.uniform(0, 359))
+        b.add('trough', 8.5, 10, 90); b.add('pump', 5.5, 10); b.add('shed', -20, 27, 90); b.add('haypile', -12, 25, 40); b.add('calvary_s', -6, 3.8, 180)
+        b.greens(-26, 46, 8, 46, ['elder', 'bramble', 'rose'], 5, .5)
+    if b.skipped: print(kind, 'skipped', b.skipped)
+    return b.done(['road', kind])
+
+
 def village_green(seed):
     """two roads round a long green planted with limes, houses on the outside only"""
     b = E('WW2 Village - long green', 'village', seed)
-    b.road('dirt', 5, (-105, 0), (-55, 14), (55, 14), (105, 0)); b.road('dirt', 5, (-105, 0), (-55, -14), (55, -14), (105, 0))
+    b.road('dirt', 5, (-105, 0), (-55, 14), (-25, 14), (25, 14), (55, 14), (105, 0)); b.road('dirt', 5, (-105, 0), (-55, -14), (-25, -14), (25, -14), (55, -14), (105, 0))
     for x in range(-48, 49, 12):
         if abs(x) > 6: b.put('lime', x, 7, b.r.uniform(0, 359)); b.put('lime', x, -7, b.r.uniform(0, 359))
     b.add('calvary', -36, 0, 90); b.add('well', 0, 0); b.add('trough', 6, 2, 0); b.add('fountain', 34, 0)
     b.street(-55, 14, 110, 0, 1, 0, 110, H1, width=(25, 30)); b.street(-55, -14, 110, 0, -1, 0, 110, H2, width=(25, 30))
     b.poles(-55, 14, 110, 0, 4, 106, 3.8)
     return b.done(['village', 'green'])
+
+
+def back_lot(seed):
+    """one village house and what lies behind it: cart passage, work yard, fenced kitchen garden, small orchard"""
+    b = E('WW2 House - back lot', 'village', seed)
+    b.road('dirt', 4, (-30, -32), (30, -32))
+    b.road('gravel', 3, (10.2, -32), (10.2, -23), (10.2, -15), (8, -10.5), (1, -8.5))      # cart passage beside the house, into the yard
+    b.road('dirt', 1.2, (1.4, -7.5), (2, -1.5), (2, 23))                                   # garden path
+    b.add('h_white', -3.2, -21, 180)
+    # work yard, everything against a wall or the house, the middle left free
+    b.add('well', -9.5, -9.5); b.add('bucket', -8, -9); b.add('trough', -12.9, -11.6)
+    b.add('bench', -1, -15.2, 0); b.add('doghouse', -5.4, -14.4, 0); b.add('barrel', -11.6, -15.2)
+    b.add('lean_to', 12.2, -6, 270); b.add('handcart', 9.6, -5.2, 15); b.add('woodpile', -12.6, -5.6, 0)
+    b.add('clothesline', -8.5, -4.2, 90); b.add('clothesline', -3.5, -4.2, 90); b.add('laundry', -6, -3.7, 20)
+    # kitchen garden behind a picket fence, gate on the path
+    b.line(['picket'], -13.4, -1.5, .6, -1.5); b.line(['picket'], 3.4, -1.5, 13.4, -1.5)
+    for z in (1.4, 4.8, 8.2): b.add('veg', -9.6, z); b.add('veg', -3, z)
+    for z in (1, 2.6, 4.2, 5.8): b.add('potato', 8, z)
+    for z in (8, 9.2, 10.4):
+        for i in range(8): b.add('cabbage', 4.2 + i * 1.05, z, b.r.uniform(0, 359))
+    b.add('veg_s', -1.6, 11.6); b.add('barrow', -4.6, 11.8, 70)
+    b.add('henhouse', -12.6, 14.5, 90); b.add('latrine', -8.6, 17.6, 180); b.add('shed_s', 11.6, 15.4, 270); b.add('barrel', 9.4, 13.4)
+    # orchard, hedge at the back with a way out to the fields
+    for x, z in ((-9, 23), (-2.5, 24), (6, 22.5), (9.5, 30), (-6, 30), (2, 30.5)): b.add('apple', x, z, b.r.uniform(0, 359))
+    b.add('hayS', 10.8, 24.2)
+    b.line(STONE, -14, -27, -14, 20, over_road=True); b.line(STONE, 14, 20, 14, -27, over_road=True)
+    b.line(STONE, 14, 20, 3.4, 20); b.line(STONE, .6, 20, -14, 20)
+    for x in (-15, 15):                                                       # sides: bank and bushes only, the tall trees stay at the back
+        b.line(['bankA', 'bankB', 'bankC'], x, 21.5, x, 35, solid=False); b.greens(x, 22, x, 34, ['hazel', 'elder', 'rose', 'bramble'], 2.6, .6, .8); b.thicken(x, 22, x, 34)
+    b.bocage(-15, 37, 15, 37, gaps=[(14.5, 19.5)])
+    b.greens(-13, -29, 5, -29, ['rose', 'juniper'], 4.5, .3)
+    b.poles(0, -32, 1, 0, -20, 20, 3.4)
+    if b.skipped: print('back lot skipped', b.skipped)
+    return b.done(['village', 'house', 'garden', 'back lot'])
+
+
+def log_ramp(b, x, z, yaw):
+    """sloping 6 m log, low end to the sea, high end 2.9 m up on two posts, a third post half way; the posts go deep in the sand"""
+    a = math.radians(yaw); at = lambda u, v: (x + u * math.cos(a) + v * math.sin(a), z - u * math.sin(a) + v * math.cos(a))
+    log = lambda u, v, y, pitch: b.add(b.r.choice(['asparagus', 'asparagus2']), *at(u, v), yaw, solid=False, y=y, pitch=pitch)
+    log(0, 0, 1.4, 30)   # positive pitch lowers the local +Z end, as SlopeAngles does in the plugin
+    log(-.36, -2.3, -.1, 90); log(.36, -2.3, -.1, 90); log(0, .3, -1.85, 90)
+
+
+def beach_belt(seed):
+    """150 m of tidal sand, +Z = sea: hedgehog groups near the shore, then stakes, then log ramps. Two 16 m lanes stay open for
+    landing craft. Belgian gates (the outermost line) have no vanilla prefab: left out, their strip is z 140-150."""
+    b = E('WW2 Beach obstacle belt - hedgehogs, stakes, log ramps', 'coast', seed)
+    r, lanes = b.r, (-31, 31)
+    free = lambda x, m: all(abs(x - c) > 8 + m for c in lanes)
+    # hedgehogs: staggered groups 5.5 m apart, never one straight continuous line
+    for z, spans in ((6, ((-60, -42), (-18, 4), (42, 60))), (17, ((-22, -4), (6, 22))), (29, ((-60, -46), (-12, 20), (44, 58))), (42, ((-22, 2), (12, 22), (48, 60)))):
+        for x0, x1 in spans:
+            x = x0
+            while x <= x1:
+                xx, zz = x + r.uniform(-.7, .7), z + r.uniform(-1.8, 1.8)
+                if free(xx, 1.5) and r.random() > .07: b.add('hedgehog', xx, zz, r.uniform(0, 359), clear=1.0)
+                x += 5.5
+    for x, z in ((-56, 17), (-50, 18), (-44, 16.5), (45, 17), (51, 18.5), (57, 16.5)): b.add('pyramid', x, z, r.uniform(0, 359))
+    # stakes: about 3 m out of the sand, leaning a little to the sea
+    for i, z in enumerate((76, 87)):
+        x = -59 + i * 3.3
+        while x <= 60:
+            xx = x + r.uniform(-.8, .8)
+            if free(xx, .6) and r.random() > .08:
+                b.add(r.choice(['asparagus', 'asparagus2']), xx, z + r.uniform(-1.5, 1.5), r.uniform(-12, 12), solid=False, pitch=-r.randint(72, 86))
+            x += 6.6
+    for i, z in enumerate((112, 128)):
+        x = -56 + i * 4.2
+        while x <= 58:
+            xx = x + r.uniform(-.8, .8)
+            if free(xx, 1.5) and r.random() > .1: log_ramp(b, xx, z + r.uniform(-1.5, 1.5), r.uniform(-7, 7))
+            x += 8.5
+    return b.done(['beach', 'obstacles', 'coast'])
+
+
+def beach_breach(seed):
+    """the same belt after the assault: a 46 m (50 yd) gap blown by the demolition teams, marked by poles; blown logs and pushed
+    hedgehogs lie along its edges, craters on both sides. +Z = sea. The middle 24 m stay free of objects and craters."""
+    b = E('WW2 Beach obstacle belt - breached, 46 m gap', 'coast', seed)
+    r, half = b.r, 23
+    logs = ['asparagus', 'asparagus2']
+    # craters first: standing obstacles keep off them
+    spots = [(-17, 40, 2.2), (16.5, 84, 2.4), (-16.5, 116, 2.5), (17, 18, 2), (-39, 30, 3.5), (44, 60, 4), (-47, 98, 3.5), (37, 121, 3), (-30, 62, 3), (54, 32, 2.5), (31, 101, 2.5)]
+    b.craters = [{'x': x, 'z': z, 'r': q} for x, z, q in spots]
+    clear = lambda x, z, m: all(math.hypot(x - cx, z - cz) > q * 1.3 + m for cx, cz, q in spots)
+    side = lambda x, m: abs(x) > half + 5 + m
+    for z, spans in ((6, ((-60, -40), (30, 60))), (17, ((-52, -30), (36, 52))), (29, ((-60, -46), (30, 58))), (42, ((-54, -30), (40, 60)))):
+        for x0, x1 in spans:
+            x = x0
+            while x <= x1:
+                xx, zz = x + r.uniform(-.7, .7), z + r.uniform(-1.8, 1.8)
+                if side(xx, 1) and clear(xx, zz, 1.5) and r.random() > .15: b.add('hedgehog', xx, zz, r.uniform(0, 359), clear=1.0)
+                x += 5.5
+    # hedgehogs dragged out of the gap, in loose heaps on its edges
+    for cx, cz in ((-25.5, 12), (25.5, 27), (-25.5, 46), (25.5, 44)):
+        for k in range(3): b.add('hedgehog', cx + r.uniform(-1.5, 1.5), cz + (k - 1) * 2.7 + r.uniform(-.3, .3), r.uniform(0, 359))
+    for i, z in enumerate((76, 87)):
+        x = -59 + i * 3.3
+        while x <= 60:
+            xx, zz = x + r.uniform(-.8, .8), z + r.uniform(-1.5, 1.5)
+            if side(xx, 0) and clear(xx, zz, 1) and r.random() > .2:
+                b.add(r.choice(logs), xx, zz, r.uniform(-12, 12), solid=False, pitch=-r.randint(66, 86))
+            elif 13 < abs(xx) < half and clear(xx, zz, .5): b.add(r.choice(logs), xx, zz, r.uniform(0, 359), solid=False, y=-2.5, pitch=88)   # stump, 0.5 m left
+            x += 6.6
+    for i, z in enumerate((112, 128)):
+        x = -56 + i * 4.2
+        while x <= 58:
+            xx, zz = x + r.uniform(-.8, .8), z + r.uniform(-1.5, 1.5)
+            if side(xx, 1) and clear(xx, zz, 3) and r.random() > .2: log_ramp(b, xx, zz, r.uniform(-7, 7))
+            x += 8.5
+    # blown logs lying flat, half sunk, roughly along the edges of the gap
+    for sx in (-1, 1):
+        for z in (70, 79, 90, 106, 114, 123, 131):
+            x, zz = sx * r.uniform(24, 26.5), z + r.uniform(-2, 2)
+            if clear(x, zz, 1): b.add(r.choice(logs), x, zz, r.uniform(-28, 28), y=.08, pitch=r.randint(-3, 3))
+        for z in range(4, 140, 22): b.add('snowpole', sx * (half - .8), z, 0)
+    return b.done(['beach', 'obstacles', 'coast', 'breach'])
+
+
+def long_barns(seed):
+    """big closed farm: a 45 m and a 35 m range of stone barns end to end along a hard yard, manure heap in the middle"""
+    b = E('WW2 Farm - long barns', 'village', seed)
+    b.road('dirt', 4, (-52, -32), (52, -32)); b.road('gravel', 4, (0, -32), (0, -13))
+    b.road('gravel', 7, (0, -13.5), (-6, -12.8), (-9.3, -9), (-9.3, 9), (-6, 12.8), (0, 13.5), (6, 12.8), (9.3, 9), (9.3, -9), (6, -12.8), (0, -13.5))
+    b.add('h_slate', 0, 25.5, 180)
+    # gable to gable, 0.2 m into each other so that no gap shows between two gables
+    for key, z in (('barn3', -13.2), ('barn3o', 4.4), ('barn2', 17.8)): b.add(key, -19, z + dims(P[key])[2], 90)
+    for key, z in (('barn3o', -9.2), ('barn3', 8.4)): b.add(key, 19, z - dims(P[key])[2], 270)
+    b.add('haypile', 0, -4, 20); b.add('haypile', .6, -.6, 200, solid=False); b.add('barrow', -2.2, 3, 60); b.add('trough', 2.6, 4.5, 0)
+    b.add('well', 14, 19.5); b.add('bucket', 12.8, 18.2); b.add('trough', 14.3, 3, 0); b.add('milkcan', 14.6, 6); b.add('milkcan', 14.5, 6.5)
+    b.add('woodpile', -26.6, 6, 0); b.add('cart', 14.6, -14, 80); b.add('handcart', 13.4, -20, 30); b.add('plow', -13.5, -19, 20); b.add('hayS', -26.5, -10); b.add('hayS', -26.3, -15.5, 70)
+    b.add('cart', -14.8, -3, 90); b.add('woodpile', -14.2, 7, 0); b.add('trough', -14.3, 1, 0); b.add('bucket', -14, 3.2); b.add('milkcan', 14.7, -2); b.add('cart', 14.8, 9, 90); b.add('woodpile', 14.2, -7, 0)
+    b.add('lean_to', 26, 10, 90); b.add('henhouse', 26, -2, 90); b.add('latrine', 21, 24, 180); b.add('clothesline', 23, 32, 0)
+    for z in (27.5, 31, 34.5): b.add('veg', -25, z); b.add('veg', -18.5, z)
+    b.add('gate_brick', 0, -26, 180, over_road=True)
+    b.line(STONE, -30, -26, 30, -26, gaps=[(28.5, 31.5)], over_road=True); b.line(STONE, 30, -26, 30, 38); b.line(STONE, 30, 38, -30, 38, gaps=[(8.5, 11.5)]); b.line(STONE, -30, 38, -30, -26)
+    for z in (46, 55, 64):
+        for x in range(-24, 28, 9):
+            if b.r.random() > .12: b.add('apple', x + b.r.uniform(-1, 1), z + b.r.uniform(-1, 1), b.r.uniform(0, 359))
+    b.bocage(-30, 40, -30, 70); b.bocage(-30, 72, 30, 72); b.bocage(30, 70, 30, 40)
+    b.greens(-28, -28.6, -6, -28.6, ['rose', 'elder', 'bramble'], 7); b.greens(6, -28.6, 28, -28.6, ['rose', 'bramble'], 8)
+    if b.skipped: print('long barns skipped', b.skipped)
+    b.poles(-50, -32, 1, 0, 6, 98, -3.6)
+    return b.done(['village', 'farm', 'long barns'])
 
 
 def farm(kind, seed):
@@ -882,7 +1178,7 @@ def farm(kind, seed):
     else:
         b.add('h_slate', -2, 17, 180); b.add('barn_old', -22, -3, 90); b.add('shed', 22, 4, 270)
         b.add('well', 8, 3); b.add('trough', -13, 2, 90); b.add('haypile', 13, -9); b.add('cart', -8, -17, 90); b.add('barrow', 9, -17, 0)
-        for x in (-26, -16, -7, 7, 16, 26): b.add('sb_round', x, -21, 0)
+        for x in (-26, -16, -7, 7, 16, 26): b.add('sb_round', x, -24, 180)   # against the wall, curve towards the road
         for x in (-7, 7): b.add('knife_rest', x, -29, 0, over_road=True)
         b.add('net_s', 0, 38); b.add('ammo', -10, 34); b.add('crates', 9, 33); b.put('wire3', -36, 0, 0); b.put('wire3', 36, 0, 0)
         b.craters = [{'x': -38, 'z': -10, 'r': 2.5}, {'x': 14, 'z': -40, 'r': 3}, {'x': 40, 'z': 18, 'r': 2}]
@@ -1101,7 +1397,10 @@ def main():
            *[position(k, 160 + i) for i, k in enumerate(('mortar', 'at', 'mg', 'cp', 'arty', 'dump', 'ell', 'aid'))],
            us_cemetery(170), *[orchard2(k, 171 + i) for i, k in enumerate(('large', 'press', 'wild'))],
            trench('WW2 Trench - squad loop', nets[6], ['loop']), trench('WW2 Trench - long line, 4 communication trenches', nets[7], ['loop']),
-           trench('WW2 Trench - loop round a command post', nets[8], ['loop', 'command post'], lambda b: (b.add('net_tent', 0, 0), b.add('ammo', 7, -4), b.add('crates', -7, -4)))]
+           trench('WW2 Trench - loop round a command post', nets[8], ['loop', 'command post'], lambda b: (b.add('net_tent', 0, 0), b.add('ammo', 7, -4), b.add('crates', -7, -4))),
+           long_barns(174), back_lot(175), beach_belt(176), beach_breach(177),
+           *[dunes(k, 178 + i) for i, k in enumerate(DUNES)], church_end(182), field_lane(183),
+           lone_farm(184), country_cross(185), *[roadside(k, 186 + i) for i, k in enumerate(('cottage', 'gate', 'copse', 'meadow'))]]
     json.dump(out, open(OUT, 'w', encoding='utf8', newline='\n'), separators=(',', ':'))
     idx = os.path.join(os.path.dirname(OUT), 'index.json')
     names = json.load(open(idx, encoding='utf8'))

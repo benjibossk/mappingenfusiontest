@@ -117,6 +117,8 @@ export function rebaseRocks<T extends ProjectEntity>(es: T[], groundAt: (x: numb
     const { grel, ...rest } = e
     const out = rest as T
     let ycm = Math.round(groundAt(e.x, e.z) * 100 + grel)
+    // stacked or sunk props of a parcel keep their exact offset, only rocks are lowered into the slope
+    if (!rockKind(e.prefab) && !DY.has(e.prefab)) { out.ycm = ycm || -1; return out }
     const over = (ycm / 100 - (DY.get(e.prefab) ?? 0)) - footGround(e, groundAt)
     if (over > 0.5) ycm -= Math.round((over - 0.5) * 100)
     out.ycm = ycm || -1

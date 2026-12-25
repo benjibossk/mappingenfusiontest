@@ -60,10 +60,21 @@ export interface Composition {
   road?: 'front' | 'none'
   /** where it was harvested: [map, x, z] */
   where?: (string | number)[]
+  /** WW2 ensemble (modules/parcelDig.ts): item y = offset from the ground, footprint never levelled */
+  ensemble?: boolean
+  /** what it may stand on: 'sea' = shore pieces, 'marsh' = shallow water at its edge, 'dry' = land only */
+  stand?: 'dry' | 'marsh' | 'sea'
+  roads?: { surface: string; width: number; pts: number[] }[]
+  cuts?: CompoCut[]
+  craters?: { x: number; z: number; r: number }[]
 }
 
+/** ditch / stream / pond of a WW2 ensemble: `width` at ground level, flat X/Z line */
+export interface CompoCut { kind: 'ditch' | 'stream' | 'pond'; width: number; depth: number; pts: number[] }
+
 export type ParcelCategory = 'garden' | 'farm' | 'cemetery' | 'industrial' | 'fuel' | 'roadside' | 'allotment' | 'sport' | 'harbour' | 'custom'
-export const PARCEL_CATEGORIES: ParcelCategory[] = ['garden', 'farm', 'cemetery', 'industrial', 'fuel', 'roadside', 'allotment', 'sport', 'harbour', 'custom']
+  | 'ww2village' | 'ww2lot' | 'ww2trench' | 'ww2field' | 'ww2road' | 'ww2coast' | 'ww2camp'
+export const PARCEL_CATEGORIES: ParcelCategory[] = ['garden', 'farm', 'cemetery', 'industrial', 'fuel', 'roadside', 'allotment', 'sport', 'harbour', 'custom', 'ww2village', 'ww2lot', 'ww2trench', 'ww2field', 'ww2road', 'ww2coast', 'ww2camp']
 
 export const GUID_RE = /^\{[0-9A-F]{16}\}[^\s{}]+\.et$/
 const ADDON_RE = /^[0-9A-F]{16}$/

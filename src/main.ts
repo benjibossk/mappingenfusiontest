@@ -184,6 +184,10 @@ import { desirePaths, type MaskBand } from './modules/desirePaths'
 import { coarseParcels, parcelEdgeMasks, parcelFillMasks } from './modules/parcelEdges'
 import { settleVillages, type VillageParcel, type VillageVariant } from './modules/village'
 import { addParcels, allParcels, parcelCorners, parcelsByCategory, pickParcel, savedToComposition, suggestParcelSpots, yawToRoad, type ParcelCategory, type SavedParcel } from './library/parcelLib'
+import { dropOnRoads, fitToRoads, followsRoad, suggestRoadSpots, type RoadFit } from './modules/parcelRoads'
+import { ensembleSolids, gable } from './modules/parcel3d'
+import type { Composition } from './library/schema'
+import { digMasks, digPatches, ensembleToComposition, makeEnsemble, clearUnderParcel, wetShare, WET_MAX, type EnsembleJson } from './modules/parcelDig'
 import { applyZones, makeAirfield, makeIndustrial, makeLibraryParcel, makeMilitary, nextZoneId, zoneBlocked, zoneDisc, type ZoneItem, type ZoneKind } from './modules/zones'
 import { rpPlacesOf } from './modules/rpPlaces'
 import { makeWw2CoastAnySide } from './modules/ww2Coast'
@@ -1769,7 +1773,9 @@ function paintSink(x: number, z: number, v: number) {
 
 //! fine heights from the macro, rivers if live; surfaces only when final (end of stroke)
 // 2 m patches over the harbours, sent with the relief (heightpatch.txt)
-const heightPatches = () => (island ? [...zones.flatMap((zn) => (zn.harbour ? [harbourPatch(island!.heights, island!.grid, zn.harbour)] : [])), ...bridgeRampPatches(riverBridgePlans(), island.heights, island.grid)] : [])
+const heightPatches = () => (island ? [...zones.flatMap((zn) => (zn.harbour ? [harbourPatch(island!.heights, island!.grid, zn.harbour)] : [])), ...bridgeRampPatches(riverBridgePlans(), island.heights, island.grid),
+  // ditches, ponds and craters of the WW2 ensembles, 1 m
+  ...digPatches(islandHeightAt, island.grid, zones.flatMap((zn) => zn.dig ?? []))] : [])
 // river bridges of the current roads / waters (same gaps and widths as the export, waterAndRoads)
 function riverBridgePlans() {
   if (!island) return []
@@ -2919,9 +2925,11 @@ function seaCutBands<T extends { points: number[] }>(bands: T[]): T[] {
   const sea = coastSea()
   return sea ? bands.flatMap((b) => cutLineAtSea(b.points, sea, 4, 0).map((points) => ({ ...b, points }))) : bands
 }
+/** WW2 ensembles: ground of their own lanes, bare earth of the craters and dry ditches */
+const ensembleMasks = () => zones.flatMap((zn) => (zn.sub.startsWith('parcel:ww2') ? [...roadMasks(zn.roads), ...(zn.dig ? digMasks(zn.dig) : [])] : []))
 /** the mask body of every export (and of the preview's final masks, preview/finalMasks.ts) */
 function maskBody(surfaces: NonNullable<typeof island>['surfaces']) {
-  const lines = [...seaCutBands([...yardMasks(settled, 1, 'Grass_01', 'Dirt_01', roadClear()), ...desireMasks(), ...roadMasks(roadsOutOfWater(roads, roadShapes(roads), waters, LAKE_MASK_TRIM))]), ...waterMasks(waters), ...seaCutBands(roadMasks([...setLanes, ...setPaths])), ...buildingMasks(settled), ...seaCutBands([...powerCorridorMasks(mergePowerLines(powerLines), forestAreaTest()), ...poleDirtMasks(mergePowerLines(powerLines), num('tSeed'))]), ...parcelGround(), ...zones.filter((z) => z.kind === 'airfield').flatMap((z) => airfieldGroundMasks(z.shapes))]
+  const lines = [...seaCutBands([...yardMasks(settled, 1, 'Grass_01', 'Dirt_01', roadClear()), ...desireMasks(), ...roadMasks(roadsOutOfWater(roads, roadShapes(roads), waters, LAKE_MASK_TRIM))]), ...waterMasks(waters), ...seaCutBands(roadMasks([...setLanes, ...setPaths])), ...ensembleMasks(), ...buildingMasks(settled), ...seaCutBands([...powerCorridorMasks(mergePowerLines(powerLines), forestAreaTest()), ...poleDirtMasks(mergePowerLines(powerLines), num('tSeed'))]), ...parcelGround(), ...zones.filter((z) => z.kind === 'airfield').flatMap((z) => airfieldGroundMasks(z.shapes))]
   // `lines` first: the parcels leave them their place among the 4 surfaces of a block (shoulders give way anyway)
   return { terrainSize: num('tSize'), surfaces, colours: { ...island!.colours, ...ROAD_COLOURS }, roads: [...lines, ...seaCutBands(parcelEdgeMasks(areas)), ...parcelFillMasks(areas, lines.map((l) => ({ ...l, side: undefined })))] }
 }
@@ -5985,10 +5993,19 @@ function fillParcelList() {
   sel.innerHTML = `<option value="">${t('pl.random')}</option>` + (parcelsByCategory().get(cat as ParcelCategory) ?? []).map((c) => `<option value="${c.id}">${c.name} · ${Math.round(c.size.w)}×${Math.round(c.size.d)} m</option>`).join('')
   sel.value = [...sel.options].some((o) => o.value === keep) ? keep : ''
 }
+/** metres of water at a point (<= 0 dry): sea, lakes and rivers of the current map */
+function waterDepthAt() {
+  const g = island!.grid, inland = inlandWaterMask(g, waters), lakes = waters.filter((w) => w.type !== 'river' && w.pts.length >= 6)
+  return (x: number, z: number) => {
+    const c = Math.min(g.cols - 1, Math.max(0, Math.round((x - g.minX) / g.step))), r = Math.min(g.rows - 1, Math.max(0, Math.round((z - g.minZ) / g.step)))
+    return inland[r * g.cols + c] || lakes.some((w) => inPoly(x, z, w.pts)) ? 1 : 0.2 - islandHeightAt(x, z)
+  }
+}
 function placeLibraryParcel(id: string, x: number, z: number, yaw: number | null) {
   if (!island) return
   const c = allParcels().find((q) => q.id === id)
   if (!c) return
+  if (c.ensemble) return placeEnsemble(c, x, z)
   const y = (yaw ?? (c.road === 'none' ? 0 : yawToRoad([...roads, ...existingRoads()], x, z) ?? 0)) + plRot
   const zn = makeLibraryParcel(island.heights, island.grid, { id: nextZoneId(zones, 'site'), parcel: c, x, z, yaw: y, seed: num('plSeed') })
   plRot = 0
@@ -5996,6 +6013,35 @@ function placeLibraryParcel(id: string, x: number, z: number, yaw: number | null
   zones.push(zn)
   recompose(true); setInfo(); zoneInfo(); refreshSteps()
   logEl.textContent = t('log.plPlaced', { name: c.name, n: zn.entities.length })
+}
+/** the roads parcels adapt to: survey, drawn and game world; the same array as long as nothing changed (sampled once) */
+let plNet: { sig: string; list: Road[] } = { sig: '', list: [] }
+function realRoads(): Road[] {
+  const list = [...roads, ...existingRoads(), ...setLanes].filter((r) => r.pts.length >= 4)
+  const sig = list.length + ':' + list.reduce((s, r) => (s * 31 + r.pts.length + r.pts[0] * 7 + r.pts[r.pts.length - 1] + (r.width ?? 0)) % 1e9, 7)
+  if (sig !== plNet.sig) plNet = { sig, list }
+  return plNet.list
+}
+/** an ensemble at a point: along the real road when it follows one, else beside it. Beach pieces bring their track
+ *  where no road was traced (a cart ramp is on no map). */
+function fitEnsemble(c: Composition, x: number, z: number): RoadFit {
+  const net = realRoads(), f = fitToRoads(c, net, x, z, Math.round(plRot / 180) % 2 === 1)
+  if (f && (f.ok || c.stand !== 'sea')) return f
+  return dropOnRoads(c, net, x, z, (c.stand === 'sea' ? 0 : yawToRoad(net, x, z) ?? 0) + plRot)
+}
+function placeEnsemble(c: Composition, x: number, z: number) {
+  if (!island) return
+  const f = fitEnsemble(c, x, z)
+  if (!f.ok) return void (logEl.textContent = t(('err.plRoad.' + f.why) as K, { name: c.name }))
+  const wet = wetShare(f.parcel, f.x, f.z, f.yaw, waterDepthAt())
+  if (wet > WET_MAX) return void (logEl.textContent = t('err.plWet', { name: c.name, p: Math.round(wet * 100) }))
+  const zn = makeEnsemble(islandHeightAt, { id: nextZoneId(zones, 'site'), parcel: f.parcel, x: f.x, z: f.z, yaw: f.yaw, seed: num('plSeed') })
+  plRot = 0
+  if (!zn || !zn.entities.length) return void (logEl.textContent = t('err.zoneEmpty'))
+  clearUnderParcel(clearWorld(), zn); ripaSig = ripaSigOf()
+  zones.push(zn)
+  recompose(true); setInfo(); zoneInfo(); refreshSteps()
+  logEl.textContent = t('log.plPlaced', { name: c.name, n: zn.entities.length }) + (f.dropped ? ' · ' + t('log.plDropped', { n: f.dropped }) : '')
 }
 $<HTMLSelectElement>('plCat').addEventListener('change', fillParcelList)
 fillParcelList()
@@ -6011,7 +6057,8 @@ $<HTMLButtonElement>('plSuggest').addEventListener('click', () => {
   const c = plChosen()
   if (!c) return void (logEl.textContent = t('err.zoneEmpty'))
   const blocked = [...settled.map((b) => ({ x: b.x, z: b.z, r: 8 })), ...siteDiscs(10), ...zones.map(zoneDisc)]
-  const spots = suggestParcelSpots(c, { roads: [...roads, ...existingRoads()], blocked, ok: (x, z) => groundAt(x, z) > 0.5, n: 5 })
+  const spots = followsRoad(c) ? suggestRoadSpots(c, realRoads(), { blocked: [...siteDiscs(-20), ...zones.map(zoneDisc)], ok: (x, z) => groundAt(x, z) > 0.5, n: 5 })
+    : suggestParcelSpots(c, { roads: [...roads, ...existingRoads()], blocked, ok: (x, z) => groundAt(x, z) > 0.5, n: 5 })
   plRot = 0
   startPick('site', 'parcel:' + c.id, spots)
 })
@@ -6021,7 +6068,8 @@ $<HTMLButtonElement>('plClear').addEventListener('click', () => {
 })
 document.addEventListener('keydown', (e) => {
   if (!zonePick?.sub.startsWith('parcel:') || (e.key !== 'r' && e.key !== 'R')) return
-  plRot = (plRot + (e.shiftKey ? 90 : 15)) % 360
+  const pc = allParcels().find((q) => 'parcel:' + q.id === zonePick!.sub)
+  plRot = pc && followsRoad(pc) ? (plRot ? 0 : 180) : (plRot + (e.shiftKey ? 90 : 15)) % 360 // along a road: only the other way round
   logEl.textContent = t('log.plRot', { a: plRot })
   draw()
 })
@@ -6031,6 +6079,15 @@ function drawParcelGhost() {
   const c = allParcels().find((q) => 'parcel:' + q.id === zonePick!.sub)
   if (!c) return
   const [x, z] = cursorWorld
+  if (c.ensemble) {
+    const f = fitEnsemble(c, x, z), cs = f.ok ? f.outline : parcelCorners(c, x, z, 0)
+    ctx.beginPath()
+    for (let i = 0; i < cs.length; i += 2) ctx.lineTo(...toScreen(cs[i], cs[i + 1]))
+    ctx.closePath()
+    ctx.fillStyle = f.ok ? '#9bc25b44' : '#d0503033'; ctx.fill()
+    ctx.strokeStyle = f.ok ? '#9bc25b' : '#d05030'; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1
+    return
+  }
   const yaw = (c.road === 'none' ? 0 : yawToRoad([...roads, ...existingRoads()], x, z) ?? 0) + plRot
   const cs = parcelCorners(c, x, z, yaw)
   ctx.beginPath()
@@ -6055,6 +6112,20 @@ async function loadWorkbenchParcels() {
   } catch { /* bridge off */ }
 }
 void loadWorkbenchParcels()
+// WW2 Normandy lots and ensembles shipped with the site (public/parcels), with their roads, ditches and craters
+async function loadEnsembles() {
+  try {
+    const base = import.meta.env.BASE_URL + 'parcels/'
+    const files = (await (await fetch(base + 'index.json')).json()) as string[]
+    const lists = await Promise.all(files.filter((f) => f.startsWith('ww2-')).map(async (f) => (await (await fetch(base + f)).json()) as EnsembleJson[] | { parcels: EnsembleJson[] }))
+    const got = lists.flatMap((l) => (Array.isArray(l) ? l : l.parcels)).map(ensembleToComposition).filter((c): c is NonNullable<typeof c> => !!c)
+    if (!addParcels(got)) return
+    const cs = $<HTMLSelectElement>('plCat')
+    for (const k of new Set(got.map((c) => c.category!))) if (![...cs.options].some((o) => o.value === k)) cs.insertAdjacentHTML('beforeend', `<option value="${k}">${t(('lib.pcat.' + k) as K)}</option>`)
+    fillParcelList()
+  } catch { /* parcels not shipped */ }
+}
+void loadEnsembles()
 $<HTMLButtonElement>('indSuggest').addEventListener('click', () => {
   if (!island) return void (logEl.textContent = t('log.genFirst'))
   const all = [...roads, ...existingRoads()]
@@ -6620,6 +6691,8 @@ function drapeLater() {
   clearTimeout(drapeTimer)
   drapeTimer = window.setTimeout(() => v3d?.refreshDrape(), 1200)
 }
+const joinF32 = (a: Float32Array, b: number[]) => { const o = new Float32Array(a.length + b.length); o.set(a); o.set(b, a.length); return o }
+const joinU8 = (a: Uint8Array, b: number[]) => { const o = new Uint8Array(a.length + b.length); o.set(a); o.set(b, a.length); return o }
 const btn3d = $<HTMLButtonElement>('btn3d')
 btn3d.addEventListener('click', () => void (async () => {
   if (v3d) return v3d.close()
@@ -6629,16 +6702,18 @@ btn3d.addEventListener('click', () => void (async () => {
     busyStage(t('v3d.load'))
     const mod: View3DMod = await import('./view3d')
     const buildings = [
-      ...settled.map((b) => box3d(b.corners, prefabDims(b.prefab)?.h || BLD_H[b.cat] || 6)), // real height (catalogue dims) when known
+      ...settled.map((b) => gable(box3d(b.corners, prefabDims(b.prefab)?.h || BLD_H[b.cat] || 6))), // real height (catalogue dims) when known
       ...powerStations.map((q) => ({ cx: q.x, cz: q.z, w: q.w, d: q.d, h: q.h, yaw: q.yaw })), // transformer stations (powergrid.ts)
       ...zones.flatMap((z) => z.boxes.filter((b) => !FLAT_ROLES.has(b.role) && (z.kind === 'site' ? b.corners.length === 8 && (b.h ?? 0) >= 0.2 : b.corners.length >= 8)).map((b) => box3d(b.corners, b.h ?? (/hangar|tower/i.test(b.role) ? 12 : 7)))),
     ]
     const lakes = waters.filter((w) => w.type !== 'river' && w.pts.length >= 6).map((w) => w.pts)
-    const trees = withRiparianTrees(forestTrees())
+    const own = ensembleSolids(zones), wood = withRiparianTrees(forestTrees())
+    const trees = { pts: joinF32(wood.pts, own.trees), needle: joinU8(wood.needle, own.kinds) }
+    buildings.push(...own.houses)
     const logBoxes = areas.flatMap((a) => (a.logs ?? []).map((l) => { const y = (l.yaw * Math.PI) / 180; return { cx: l.x, cz: l.z, w: 6, d: 3, h: 1.4, yaw: Math.atan2(Math.cos(y), Math.sin(y)) } }))
     const br = bridgeParts(worldBridges, (x, z) => heightAt(hm, x, z))
     v3d = await mod.open3d(map.parentElement!, {
-      hm, sea: 0, buildings, props: logBoxes, trees: trees.pts, treeNeedle: trees.needle, walls: wallLines(), treeTint: treeTint(currentBiome), lakes,
+      hm, sea: 0, buildings, props: [...logBoxes, ...own.props], trees: trees.pts, treeNeedle: trees.needle, walls: [...wallLines(), ...own.walls], treeTint: treeTint(currentBiome), lakes,
       bridges: br.boxes, bridgeY: br.top,
       power: powerLines.map((l) => ({ poles: l.poles, h: POLE_H[l.kind] })),
       outside: outsideFor(hm) ?? undefined,

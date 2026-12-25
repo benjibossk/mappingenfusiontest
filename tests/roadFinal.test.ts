@@ -40,3 +40,13 @@ test('random wiggly roads come out clean', () => {
     assert.deepEqual(roadGeometryIssues(out).map((i) => `${i.kind} ${i.value.toFixed(3)} w${w.toFixed(1)}`), [], `road ${n}`)
   }
 })
+
+test('a gentle curve gets even legs, not short and long ones in turn', () => {
+  const pts: number[] = []
+  for (let x = -110; x <= 110; x += 11) pts.push(x, 16 * (1 - (x / 110) ** 2))
+  const sh = finalizeRoadShape(road(pts, 5.5)), P = sh.points, d: number[] = []
+  for (let i = 2; i < P.length; i += 2) d.push(Math.hypot(P[i] - P[i - 2], P[i + 1] - P[i - 1]))
+  assert.deepEqual(roadGeometryIssues(sh), [])
+  assert.ok(Math.max(...d) <= 5.01, `longest ${Math.max(...d)}`)
+  for (let i = 1; i < d.length; i++) assert.ok(Math.max(d[i] / d[i - 1], d[i - 1] / d[i]) < 1.3, `${d[i - 1]} then ${d[i]}`)
+})

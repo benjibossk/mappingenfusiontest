@@ -171,6 +171,14 @@ export function densifyStraight(flat: number[], width = 6, spacing = ROAD_LIFT_S
   const out: P2[] = [P[0]]
   for (let i = 0; i + 1 < P.length; i++) {
     const a = P[i], b = P[i + 1], L = d2(a, b)
+    // gentle corners at both ends: equal legs. Keeping minSeg clear of each corner here gave 3 / 5 / 3 m legs all
+    // along a smooth curve
+    const m = Math.ceil(L / spacing)
+    if (m > 1 && L / m >= Math.max(need[i], need[i + 1], minSeg)) {
+      for (let k = 1; k < m; k++) out.push([a[0] + ((b[0] - a[0]) * k) / m, a[1] + ((b[1] - a[1]) * k) / m])
+      out.push(b)
+      continue
+    }
     const s0 = Math.max(need[i], minSeg), s1 = L - Math.max(need[i + 1], minSeg)
     if (s1 - s0 > Math.max(spacing, minSeg)) {
       let n = Math.ceil((s1 - s0) / spacing)
