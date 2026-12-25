@@ -312,7 +312,7 @@ def village_cross(v, seed, ruin=False):
     """crossroads village: cobbled main road, dirt side streets, pond green in one corner"""
     b = E('WW2 Village - crossroads %d%s' % (v, ' (shelled)' if ruin else ''), 'village', seed)
     k = [0, 9, -14][v % 3]
-    b.road('cobble', 6, (-125, -k), (0, 0), (125, k)); b.road('dirt', 4, (k, 110), (0, 0), (-k * .7, -110))
+    b.road('cobble', 6, (-125, -k), (0, 0), (125, k)); b.road('dirt', 4, (0, 0), (k, 110)); b.road('dirt', 4, (0, 0), (-k * .7, -110))  # two lanes that end on the street: one through lane was drawn over the cobbles
     kinds = lambda H: [h if not ruin or b.r.random() > .55 else 'ruin' for h in H * 2]
     green = v % 2 == 0
     b.add('calvary', *((9, 9) if green else (-9, 8)), 225 if green else 135)
