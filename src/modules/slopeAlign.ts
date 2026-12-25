@@ -1,7 +1,8 @@
 // Slope alignment of small props and fences (VANILLA_PLACEMENT_OPTIM.md §1): vanilla aligns small props and
 // fence pieces to the terrain normal, buildings stay upright (buried foundation). Pitch/roll are measured on
-// the heightmap along the prefab's own axes, same convention as SlopeAngles() in MG_ApplyProjectPlugin.c
-// (editor X/Z angles turn the other way than MatrixToAngles: hence the minus signs).
+// the heightmap along the prefab's own axes, in the editor convention
+// of the game (vanilla writes Math3D.MatrixToAngles straight into "angles"): a positive pitch RAISES the +Z end, a
+// positive roll LOWERS the +X end. Hence plus for the pitch and minus for the roll.
 
 import type { ProjectEntity } from '../project'
 
@@ -29,7 +30,7 @@ export function slopeTilt(heightAt: (x: number, z: number) => number, x: number,
   const sF = (heightAt(x + fx * d, z + fz * d) - heightAt(x - fx * d, z - fz * d)) / (2 * d)
   const sR = (heightAt(x + fz * d, z - fx * d) - heightAt(x - fz * d, z + fx * d)) / (2 * d)
   const cap = (v: number) => Math.max(-MAX_TILT, Math.min(MAX_TILT, Math.round(v))) || 0
-  return [cap(-Math.atan(sF) * 180 / Math.PI), cap(-Math.atan(sR) * 180 / Math.PI)]
+  return [cap(Math.atan(sF) * 180 / Math.PI), cap(-Math.atan(sR) * 180 / Math.PI)]
 }
 
 /** length of a wall / fence piece whose origin stands at one END (nearly all vanilla ones, catalogue bounds): it runs

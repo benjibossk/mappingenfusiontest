@@ -33,7 +33,7 @@ test('slope tilt: fences / props follow the slope, buildings and trees stay upri
   assert.equal(alignsToSlope({ id: 'B', prefab: '{X}Prefabs/Props/Crate.et', ycm: 500 }), false)
   // facing east (yaw 90): the slope is along the prefab's forward axis -> pitch only
   const [p, r] = slopeTilt(h, 0, 0, 90)
-  assert.equal(p, -11)
+  assert.equal(p, 11) // positive pitch raises the front, which is uphill here
   assert.equal(r, 0)
   // facing north: the slope is sideways -> roll only
   const [p2, r2] = slopeTilt(h, 0, 0, 0)
@@ -44,11 +44,24 @@ test('slope tilt: fences / props follow the slope, buildings and trees stay upri
     { id: 'H', prefab: '{X}Prefabs/Structures/Houses/House_01.et', x: 0, z: 0, yaw: 90 },
     { id: 'G', prefab: '{X}Prefabs/Props/Crate.et', x: 0, z: 0, yaw: 0 },
   ], h)
-  assert.equal(es[0].pitch, -11)
+  assert.equal(es[0].pitch, 11)
   assert.equal(es[1].pitch, undefined)
   // flat ground: nothing written
   assert.equal(es[2].roll, -11)
   assert.equal(withSlopeTilt([{ id: 'G', prefab: '{X}Prefabs/Props/Crate.et', x: 0, z: 0, yaw: 0 }], () => 5)[0].pitch, undefined)
+})
+
+test('slope tilt: every corner of a tilted piece lands on a plane slope, whatever its yaw (engine rotation)', () => {
+  // Math3D.AnglesToMatrix("70 15 45") in the game: right 0.414 -0.683 -0.602, forward 0.908 0.259 0.330 (yaw pitch roll);
+  // so the height of a local point is z * sin(pitch) - x * sin(roll) * cos(pitch)
+  const h = (x: number, z: number) => x * 0.14 + z * 0.05, rad = Math.PI / 180
+  for (let yaw = 0; yaw < 360; yaw += 15) {
+    const [p, r] = slopeTilt(h, 0, 0, yaw), s = Math.sin(yaw * rad), c = Math.cos(yaw * rad)
+    for (const [lx, lz] of [[3, 3], [3, -3], [-3, 3], [-3, -3]]) {
+      const y = lz * Math.sin(p * rad) - lx * Math.sin(r * rad) * Math.cos(p * rad)
+      assert.ok(Math.abs(y - h(lx * c + lz * s, lz * c - lx * s)) < 0.08, `yaw ${yaw}`)
+    }
+  }
 })
 
 test('slope tilt: a wall starts on the ground at its pivot and ends on the ground at its far end', () => {

@@ -17,6 +17,7 @@ Versions stay below 1.0.0 while the tool is a work in progress.
 - Roads sent to the Workbench no longer raise "invalid segments" (red cross): neighbouring points are spaced evenly.
 - Parcels: walls, poles and props no longer stand on a road once its corners are rounded; a test checks every parcel.
 - Parcels on a slope: houses, barns, churches and bunkers get a level pad; banks, trenches, garden beds and rubble follow the ground; walls and fences run from ground to ground instead of floating at one end.
+- Tilt on a slope: the forward tilt (pitch) was sent with the wrong sign, so trenches, banks and props facing up or down the slope leaned the wrong way, one side in the air and the other buried. Also fixed for beach banks (plugin) and wooden bridge decks.
 - Trenches: the vanilla trench pieces are hollow shells whose outer edge stops above the ground; earth mounds now close every open side, in the parcels and in the trenches generated on the coast.
 - Village crossroads: the dirt side lanes end on the cobbled street instead of being drawn over it.
 - Stacked or sunk parcel objects keep their exact height on a slope when sent: only rocks are lowered into the ground.

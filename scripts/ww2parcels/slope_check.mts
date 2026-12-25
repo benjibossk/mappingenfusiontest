@@ -42,7 +42,7 @@ for (const pct of grades.length ? grades : [5, 10, 15]) {
       for (const lx of [-it.w / 2, 0, it.w / 2]) for (const lz of [-it.d / 2, 0, it.d / 2]) {
         const px = lx + ox, pz = lz + oz
         const ground = at(q.x + px * co + pz * s, q.z - px * s + pz * co)
-        const base = y0 - tp * pz - tr * px // SlopeAngles convention
+        const base = y0 + tp * pz - tr * px // editor convention, see slopeAlign.ts
         if (Math.abs(base - ground) > Math.abs(gap)) gap = base - ground
       }
       const m = kinds.get(name) ?? { n: 0, bad: 0, max: 0, where: '' }
