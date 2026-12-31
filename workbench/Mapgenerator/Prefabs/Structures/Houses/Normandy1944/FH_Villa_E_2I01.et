@@ -1,0 +1,397 @@
+SCR_DestructibleBuildingEntity : "{5094A4257B7F4FB4}Prefabs/Structures/Houses/Villa/Villa_E_2I01/Villa_E_2I01_Base.et" {
+ ID "F0DBA538AC2A0552"
+ SlotBoneMappings {
+  SlotBoneMappingObject "{50C69D6C57CDCA50}" {
+   BonePrefix "socket_door_int_left_01"
+   Prefab "{851DA78219A892E0}Prefabs/Structures/BuildingParts/Doors/DoorSet_Village_E_02_L_INT_ST_B.et"
+  }
+  SlotBoneMappingObject "{50C6CB9E0B6CDC44}" {
+   BonePrefix "socket_door_int_right_01"
+  }
+  SlotBoneMappingObject "{5622A976D3E0E036}" {
+   BonePrefix "socket_door_int_left_02"
+   Prefab "{851DA78219A892E0}Prefabs/Structures/BuildingParts/Doors/DoorSet_Village_E_02_L_INT_ST_B.et"
+  }
+  SlotBoneMappingObject "{5622A976D220C457}" {
+   BonePrefix "socket_door_int_left_03"
+   Prefab "{864BABBFAC109FD9}Prefabs/Structures/BuildingParts/Doors/DoorSet_Village_E_02_L_INT_COV_B.et"
+  }
+  SlotBoneMappingObject "{5622A976534A31F5}" {
+   BonePrefix "socket_door_int_right_02"
+   Prefab "{84B29428EEF881F0}Prefabs/Structures/BuildingParts/Doors/DoorSet_Village_E_02_R_INT_ST_B.et"
+  }
+  SlotBoneMappingObject "{5622A97653B678AA}" {
+   BonePrefix "socket_door_int_right_04"
+   Prefab "{AEF9151F8899FA53}Prefabs/Structures/BuildingParts/Doors/DoorSet_Village_E_02_R_INT_ST_M1.et"
+  }
+ }
+ {
+  GenericEntity : "{15E05DD94334C164}Prefabs/Structures/BuildingParts/Doors/DoorSet_Villa_E_A_RIGHT_EXT_B.et" {
+   ID "591CCDF14EA7103B"
+   components {
+    Hierarchy "{612AE78C85563E26}" {
+     PivotID "socket_door_ext_wide_left_01"
+    }
+   }
+  }
+  GenericEntity : "{6089F217072136C3}Prefabs/Structures/Houses/Normandy1944/FH_Villa_E_2I01_furniture_01.et" {
+   ID "58549C7CA7438FEB"
+   coords 0 0 0
+  }
+  $grp Building : "{39FDCEC3771CC9AC}Prefabs/Structures/BuildingParts/Windows/Win_Villa_E_A/Win_Villa_E_A_130x182_22_B.et" {
+   {
+    ID "5622A975337C500D"
+    components {
+     Hierarchy "{5622A97533760E8C}" {
+      Enabled 1
+      PivotID "socket_win_130x182_01"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+   {
+    ID "5622A975337C5529"
+    components {
+     Hierarchy "{5622A975337D356C}" {
+      Enabled 1
+      PivotID "socket_win_bars_130x182_02"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+   {
+    ID "5622A975337C5536"
+    components {
+     Hierarchy "{5622A975337D52D8}" {
+      Enabled 1
+      PivotID "socket_win_bars_130x182_01"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+   {
+    ID "5622A975337C5710"
+    components {
+     Hierarchy "{5622A9753379C632}" {
+      Enabled 1
+      PivotID "socket_win_130x182_04"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+   {
+    ID "5622A975337C57D8"
+    components {
+     Hierarchy "{5622A975337616CE}" {
+      Enabled 1
+      PivotID "socket_win_130x182_02"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+   {
+    ID "5622A975337C57F4"
+    components {
+     Hierarchy "{5622A9753379FEBD}" {
+      Enabled 1
+      PivotID "socket_win_130x182_03"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+  }
+  $grp StaticModelEntity : "{69A8FFE5527CB776}Prefabs/Structures/BuildingParts/Entry/Entry_Direct_01.et" {
+   {
+    ID "5622A975337C5587"
+    components {
+     Hierarchy "{5488F0388A297CDE}" {
+      Enabled 1
+      PivotID "socket_entry_flat_01"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+   {
+    ID "5622A975337C5593"
+    components {
+     Hierarchy "{5488F0388A297CDE}" {
+      Enabled 1
+      PivotID "socket_entry_03"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+   {
+    ID "5622A975337C5640"
+    components {
+     Hierarchy "{5488F0388A297CDE}" {
+      Enabled 1
+      PivotID "socket_entry_01"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+   {
+    ID "5622A975337C567B"
+    components {
+     Hierarchy "{5488F0388A297CDE}" {
+      Enabled 1
+      PivotID "socket_entry_02"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+  }
+  GenericEntity : "{6B88E0A355E9B94A}Prefabs/Structures/BuildingParts/Doors/DoorSet_Village_E_02_R_INT_COV_B.et" {
+   ID "5622A975337C5624"
+   components {
+    Hierarchy "{612AE78C85563E26}" {
+     Enabled 1
+     PivotID "socket_door_int_right_01"
+     AutoTransform 1
+    }
+   }
+   coords 0 0 0
+  }
+  GenericEntity : "{79F622DEBB73D581}Prefabs/Structures/BuildingParts/Doors/DoorSet_Village_E_01_L_EXT_COV_B_brown.et" {
+   ID "5622A975337C561A"
+   components {
+    Hierarchy "{612AE78C85563E26}" {
+     Enabled 1
+     PivotID "socket_door_ext_left_01"
+     AutoTransform 1
+    }
+   }
+   coords 0 0 0
+  }
+  $grp Building : "{7A896A0090B7EBFE}Prefabs/Structures/BuildingParts/Windows/Win_Villa_E_A/Win_Villa_E_A_70x47_1_B.et" {
+   {
+    ID "5622A975337C5683"
+    components {
+     Hierarchy "{5622A9753378BC71}" {
+      Enabled 1
+      PivotID "socket_win_70x47_02"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+   {
+    ID "5622A975337C56AD"
+    components {
+     Hierarchy "{5622A975337885D0}" {
+      Enabled 1
+      PivotID "socket_win_70x47_04"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+   {
+    ID "5622A975337C56BB"
+    components {
+     Hierarchy "{5622A97533788882}" {
+      Enabled 1
+      PivotID "socket_win_70x47_03"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+   {
+    ID "5622A975337C5764"
+    components {
+     Hierarchy "{5622A9753378A70D}" {
+      Enabled 1
+      PivotID "socket_win_70x47_01"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+  }
+  GenericEntity : "{84B29428EEF881F0}Prefabs/Structures/BuildingParts/Doors/DoorSet_Village_E_02_R_INT_ST_B.et" {
+   ID "5622A975337C5569"
+   components {
+    Hierarchy "{612AE78C85563E26}" {
+     Enabled 1
+     PivotID "socket_door_int_right_02"
+     AutoTransform 1
+    }
+   }
+   coords 0 0 0
+  }
+  $grp GenericEntity : "{851DA78219A892E0}Prefabs/Structures/BuildingParts/Doors/DoorSet_Village_E_02_L_INT_ST_B.et" {
+   {
+    ID "5622A975337C5543"
+    components {
+     Hierarchy "{612AE78C85563E26}" {
+      Enabled 1
+      PivotID "socket_door_int_left_02"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+   {
+    ID "5622A975337C5632"
+    components {
+     Hierarchy "{612AE78C85563E26}" {
+      Enabled 1
+      PivotID "socket_door_int_left_01"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+  }
+  GenericEntity : "{864BABBFAC109FD9}Prefabs/Structures/BuildingParts/Doors/DoorSet_Village_E_02_L_INT_COV_B.et" {
+   ID "5622A975337C5576"
+   components {
+    Hierarchy "{612AE78C85563E26}" {
+     Enabled 1
+     PivotID "socket_door_int_left_03"
+     AutoTransform 1
+    }
+   }
+   coords 0 0 0
+  }
+  $grp Building : "{909AF727690115AC}Prefabs/Structures/BuildingParts/Windows/Win_Villa_E_A/Win_Villa_E_A_195x182_33_B.et" {
+   {
+    ID "5622A975337C55E4"
+    components {
+     Hierarchy "{5622A975337D8177}" {
+      Enabled 1
+      PivotID "socket_win_bars_195x182_02"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+   {
+    ID "5622A975337C55F2"
+    components {
+     Hierarchy "{5622A975337DD32F}" {
+      Enabled 1
+      PivotID "socket_win_bars_195x182_01"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+   {
+    ID "5622A975337C570A"
+    components {
+     Hierarchy "{5622A9753379907F}" {
+      Enabled 1
+      PivotID "socket_win_195x182_01"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+   {
+    ID "5622A975337C573C"
+    components {
+     Hierarchy "{5622A97533794A07}" {
+      Enabled 1
+      PivotID "socket_win_195x182_02"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+   {
+    ID "5622A975337C575A"
+    components {
+     Hierarchy "{5622A97533792C26}" {
+      Enabled 1
+      PivotID "socket_win_195x182_03"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+  }
+  StaticModelEntity : "{AE73676ABA995907}Prefabs/Structures/BuildingParts/Entry/Entry_Block_Platform_01_3x12.et" {
+   ID "5622A975337C55D8"
+   components {
+    Hierarchy "{5488F0388A297CDE}" {
+     Enabled 1
+     PivotID "socket_entry_flat_01"
+     AutoTransform 1
+    }
+   }
+   coords 0 0 0
+  }
+  GenericEntity : "{AEF9151F8899FA53}Prefabs/Structures/BuildingParts/Doors/DoorSet_Village_E_02_R_INT_ST_M1.et" {
+   ID "5622A975337C549D"
+   components {
+    Hierarchy "{612AE78C85563E26}" {
+     Enabled 1
+     PivotID "socket_door_int_right_04"
+     AutoTransform 1
+    }
+   }
+   coords 0 0 0
+  }
+  $grp Building : "{B3DACAE8AEF1B3C6}Prefabs/Structures/BuildingParts/Windows/Win_Villa_E_A/Win_Villa_E_A_130x72_2_B.et" {
+   {
+    ID "5622A975337C551D"
+    components {
+     Hierarchy "{5622A975337D7343}" {
+      Enabled 1
+      PivotID "socket_win_bars_130x72_01"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+   {
+    ID "5622A975337C574C"
+    components {
+     Hierarchy "{5622A9753378FD77}" {
+      Enabled 1
+      PivotID "socket_win_130x72_01"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+  }
+  $grp Building : "{C5B87C3269D526BC}Prefabs/Structures/BuildingParts/Windows/Win_Villa_E_A/Win_Villa_E_A_195x100_3_B.et" {
+   {
+    ID "5622A975337C56C4"
+    components {
+     Hierarchy "{5622A9753378477D}" {
+      Enabled 1
+      PivotID "socket_win_195x100_01"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+   {
+    ID "5622A975337C56FD"
+    components {
+     Hierarchy "{5622A97533782C95}" {
+      Enabled 1
+      PivotID "socket_win_195x100_02"
+      AutoTransform 1
+     }
+    }
+    coords 0 0 0
+   }
+  }
+ }
+}

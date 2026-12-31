@@ -1,0 +1,70 @@
+SCR_DestructibleBuildingEntity : "{58A839659867372C}Prefabs/Structures/Houses/Village/House_Village_E_1L02/House_Village_E_1L02_Base.et" {
+ ID "3A2A66C27EC82A64"
+ {
+  Building {
+   ID "55868127901DAE69"
+   components {
+    MeshObject "{5104B6C51D848E87}" {
+     Materials {
+      MaterialAssignClass "{56B2C848004C4EFA}" {
+       SourceMaterial "Assets/Structures/BuildingsParts/Windows/Data/window_white"
+       AssignedMaterial "{672CB9AEBD07594B}Assets/Structures/BuildingsParts/Windows/Data/window_white_INT.emat"
+      }
+     }
+    }
+   }
+   {
+    GenericEntity {
+     ID "56B2C848447A76F5"
+     components {
+      MeshObject "{51C4DA208DB0E200}" {
+       Materials {
+        MaterialAssignClass "{56B2CC2F9F6E89CB}" {
+         SourceMaterial "11__Defaultasdasd"
+         AssignedMaterial "{95C204D12167FDDE}Assets/Structures/BuildingsParts/Windows/Data/window_glass_INT.emat"
+        }
+       }
+      }
+     }
+    }
+    GenericEntity {
+     ID "56B2C848447A776A"
+     components {
+      MeshObject "{51C4DA208DB0E200}" {
+       Materials {
+        MaterialAssignClass "{56B2CC2FA1B5B9A8}" {
+         SourceMaterial "11__Defaultasdasd"
+         AssignedMaterial "{95C204D12167FDDE}Assets/Structures/BuildingsParts/Windows/Data/window_glass_INT.emat"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+  $grp StaticModelEntity : "{18E3F1942F2C8509}Prefabs/Structures/BuildingParts/Entry/Entry_Slope_Platform_01.et" {
+   {
+    ID "5E1CCCA103A67204"
+    components {
+     Hierarchy "{5488F0388A297CDE}" {
+      PivotID "socket_door_double_03"
+     }
+    }
+    angles 0 180 0
+   }
+   {
+    ID "5E1CCCA103A672D7"
+    components {
+     Hierarchy "{5488F0388A297CDE}" {
+      PivotID "socket_door_double_02"
+     }
+    }
+    angles 0 180 0
+   }
+  }
+  GenericEntity : "{97EA8BAB82078BBE}Prefabs/Structures/Houses/Normandy1944/FH_House_Village_E_1L02_furniture_01.et" {
+   ID "5B1A94656668E89C"
+   coords 0 0 0
+  }
+ }
+}

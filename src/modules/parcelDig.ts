@@ -167,6 +167,29 @@ export function wetShare(c: Composition, x: number, z: number, yaw: number, dept
 /** above this share the parcel is refused (one bush on the shore is not a reason) */
 export const WET_MAX = 0.02
 
+/** A fork where three or more roads only END on the same node shows a hole of about 3 m in the engine: the widest one is
+ * drawn 6 m further, onto the road that turns least. Drawing only: the parcel's own roads keep their shared node. */
+export function joinForks(roads: Road[]): Road[] {
+  const ends = roads.flatMap((r, k) => {
+    const p = r.pts, n = p.length
+    return n < 4 ? [] : [{ k, last: false, at: [p[0], p[1]], to: [p[2], p[3]] }, { k, last: true, at: [p[n - 2], p[n - 1]], to: [p[n - 4], p[n - 3]] }]
+  })
+  const out = roads.map((r) => ({ ...r, pts: [...r.pts] })), seen = new Set<number>()
+  ends.forEach((e, i) => {
+    if (seen.has(i)) return
+    const node = ends.map((q, j) => ({ ...q, j })).filter((q) => Math.hypot(q.at[0] - e.at[0], q.at[1] - e.at[1]) < 0.5)
+    node.forEach((q) => seen.add(q.j))
+    if (node.length < 3) return
+    const main = node.reduce((a, b) => ((roads[b.k].width ?? 0) > (roads[a.k].width ?? 0) ? b : a))
+    const dir = (q: typeof main) => { const x = q.to[0] - q.at[0], z = q.to[1] - q.at[1], l = Math.hypot(x, z) || 1; return [x / l, z / l] }
+    const m = dir(main), on = node.filter((q) => q.k !== main.k).map(dir).sort((a, b) => a[0] * m[0] + a[1] * m[1] - (b[0] * m[0] + b[1] * m[1]))[0]
+    if (!on) return
+    const add = [r2(main.at[0] + on[0] * 6), r2(main.at[1] + on[1] * 6)]
+    if (main.last) out[main.k].pts.push(...add); else out[main.k].pts.unshift(...add)
+  })
+  return out
+}
+
 /** the zone of an ensemble placed at (x, z), its +Z turned to `yaw`; `at` = natural ground */
 export function makeEnsemble(at: (x: number, z: number) => number, o: { id: string; parcel: Composition; x: number; z: number; yaw: number; seed?: number }): ZoneItem {
   const { parcel: c, x, z, yaw } = o
@@ -189,7 +212,7 @@ export function makeEnsemble(at: (x: number, z: number) => number, o: { id: stri
   })
   const f = toWorld(x, z, yaw, 0, c.size.d / 2)
   return { id: o.id, kind: 'site', sub: `parcel:${c.id}`, x, z, yaw, seed: o.seed ?? 0, boxes: [{ corners: parcelCorners(c, x, z, yaw), role: 'area' }],
-    shapes: [...roadShapes(roads), ...digWater(o.id, dig, at)], entities, flat: [], plat: [], roads, warnings: [c.name], access: f,
+    shapes: [...roadShapes(joinForks(roads)), ...digWater(o.id, dig, at)], entities, flat: [], plat: [], roads, warnings: [c.name], access: f,
     ...(feet.length ? { feet } : {}),
     ...(dig.cuts.length || dig.craters.length ? { dig } : {}) }
 }

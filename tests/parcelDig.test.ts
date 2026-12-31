@@ -110,3 +110,13 @@ test('a house of an ensemble gets a pad: level ground under it on a 10 % slope, 
   assert.ok(Math.abs(at(98, 100) - at(106, 100)) < 0.01, 'level under the house')
   assert.ok(Math.abs(at(20, 20) - 52) < 0.01, 'natural ground kept')
 })
+
+test('a fork made of three road ends is drawn without a hole', async () => {
+  const { joinForks } = await import('../src/modules/parcelDig.ts')
+  const r = (id: string, pts: number[], width: number) => ({ id, type: 'dirt', pts, width }) as any
+  const fork = [r('a', [-55, 0, 0, 0], 5), r('b', [0, 0, 50, 26], 4), r('c', [0, 0, 50, -26], 4)], out = joinForks(fork)
+  assert.equal(out[0].pts.length, 6); assert.ok(Math.abs(Math.hypot(out[0].pts[4], out[0].pts[5]) - 6) < 0.02)
+  assert.deepEqual([fork[0].pts.length, out[1].pts, out[2].pts], [4, fork[1].pts, fork[2].pts])
+  const tee = [r('a', [-55, 0, 0, 0, 55, 0], 5), r('b', [0, 0, 0, 50], 4)]
+  assert.deepEqual(joinForks(tee).map((q) => q.pts), tee.map((q) => q.pts))
+})
