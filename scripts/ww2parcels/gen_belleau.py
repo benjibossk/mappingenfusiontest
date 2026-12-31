@@ -184,8 +184,8 @@ class E(B):
         return n
 
     # ---- a walled lot on a street
-    def lot(self, ox, oz, dx, dz, side, u0, u1, depth, kind, setback=16.5, wall=('stoneA', 'stoneB', 'stoneC'), front=5.5):
-        """street through (ox,oz) along (dx,dz); the lot is on `side` (+1 left / -1 right) between u0 and u1"""
+    def lot(self, ox, oz, dx, dz, side, u0, u1, depth, kind, setback=16.5, wall=('stoneA', 'stoneB', 'stoneC'), front=5.5, shared=False):
+        """street through (ox,oz) along (dx,dz); the lot is on `side` (+1 left / -1 right) between u0 and u1; shared = the wall at u0 is the neighbour's"""
         L = math.hypot(dx, dz); dx, dz = dx / L, dz / L
         vx, vz = -dz * side, dx * side
         W = lambda u, v: (ox + dx * u + vx * v, oz + dz * u + vz * v)
@@ -219,7 +219,7 @@ class E(B):
         elif kind != 'empty':
             put(kind, mid, max(setback, front + dims(P[kind])[1] / 2 + dims(P[kind])[3] + .8), lean)
         # walls on the sides and at the back, open to the street
-        self.line(list(wall), *W(u0, front + 1), *W(u0, back), solid=False)
+        if not shared: self.line(list(wall), *W(u0, front + 1), *W(u0, back), solid=False)
         self.line(list(wall), *W(u0, back), *W(u1, back), solid=False)
         self.line(list(wall), *W(u1, back), *W(u1, front + 1), solid=False)
         # yard: shed or barn at the back, clutter against the walls, garden rows, a few fruit trees
@@ -361,7 +361,7 @@ def hamlet(v, seed, ruin=False):
     b = E('WW2 Hamlet %d%s' % (v, ' (shelled)' if ruin else ''), 'village', seed)
     s = 1 if v == 1 else -1
     b.road('dirt', 4, (-85, 0), (0, 0), (60, 45 * s))
-    b.lot(0, 0, -1, 0, -s, 6, 44, 52, 'ruin' if ruin else 'h_long'); b.lot(0, 0, -1, 0, -s, 46, 80, 40, 'vill2')
+    b.lot(0, 0, -1, 0, -s, 6, 44, 52, 'ruin' if ruin else 'h_long'); b.lot(0, 0, -1, 0, -s, 44, 80, 40, 'vill2', shared=True)
     b.lot(0, 0, -1, 0, s, 24, 62, 50, 'h_white', wall=('fence4',)); b.lot(0, 0, 60, 45 * s, -s, 26, 60, 44, 'ruin' if ruin else 'vill1')
     b.add('well', 4, 6 * s); b.add('calvary_s', -6, -5 * s, 0 if s > 0 else 180)
     b.poles(-85, 0, 1, 0, 6, 80, 3.4 * s)
@@ -1210,7 +1210,7 @@ def farm(kind, seed):
     return b.done(['village', 'farm', kind])
 
 
-FIELDS = {'small': ('small pasture', 28, 22, [(4, 10)]), 'strip': ('long strip', 80, 18, []), 'wheat': ('shocks after harvest', 55, 38, []),
+FIELDS = {'small': ('small pasture', 28, 22, [(4, 10)]), 'strip': ('long strip', 80, 18, []), 'haycocks': ('haycocks after mowing', 55, 38, []),
           'pasture': ('pasture with shade trees', 48, 42, [(40, 46)]), 'potato': ('potatoes and beet', 34, 30, []), 'hay': ('haystacks', 50, 32, [(12, 18)]),
           'held': ('defended by foxholes and MG corners', 58, 40, []), 'double': ('two closes, shared hedge', 64, 26, [(20, 26)])}
 
@@ -1223,7 +1223,7 @@ def close(kind, seed):
     if kind == 'small': b.add('trough', -w + 6, -4, 90); b.add('hornbeam', 10, 8); b.add('lean_to', -12, d - 7, 180)
     if kind == 'strip':
         for x in range(-70, 71, 14): b.add('apple', x + b.r.uniform(-1, 1), 6, b.r.uniform(0, 359))
-    if kind == 'wheat':
+    if kind == 'haycocks':
         for x in range(-44, 45, 11):
             for z in range(-26, 27, 13): b.add('hayS', x + b.r.uniform(-1.5, 1.5), z + b.r.uniform(-1.5, 1.5), b.r.uniform(0, 359))
     if kind == 'pasture':
