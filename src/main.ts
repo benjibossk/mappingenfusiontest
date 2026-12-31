@@ -4585,7 +4585,7 @@ function parcelShapes(): ProjectShape[] {
   return all.flatMap((a, j) => kept[j].map((pts, n) => ({ id: kept[j].length > 1 ? `${a.id}_${n + 1}` : a.id, kind: 'polyline' as const, closed: false, points: densify(pts).map((v) => Math.round(v * 100) / 100), generator: a.f.guid })))
 }
 function applyRealPlace(r: RealPlace) {
-  let bSkipped = 0
+  let bSkipped = 0, bMerged = 0
   useWorld(r.world, !r.shape)
   if (!r.shape) $<HTMLInputElement>('rLive').checked = false
   // the real relief sets the height scale; the sea level is already in the heights
@@ -4652,7 +4652,7 @@ function applyRealPlace(r: RealPlace) {
         for (const [row, line] of [h, offsetLine(h, 1.6)].entries()) result!.shapes.push({ id: `${src}_Hedge_${result!.shapes.length}${row ? 'b' : ''}`, kind: 'spline', closed: false, points: line.flat().map((v) => Math.round(v * 100) / 100), generator: row ? GENERATORS.hedgeCorylus01 : hedgeGen(h), ...hedgeParams(row) })
       })
     }
-    if (o.buildings.length) { const b = osmBuildings(o.buildings, undefined, roads); settled = b.placed.filter((p) => p.corners.every((_, i) => i % 2 === 1 || dry(p.corners[i], p.corners[i + 1]))); bSkipped = b.skipped + b.placed.length - settled.length; setInfo() 
+    if (o.buildings.length) { const b = osmBuildings(o.buildings, undefined, roads, new Set(o.churches)); settled = b.placed.filter((p) => p.corners.every((_, i) => i % 2 === 1 || dry(p.corners[i], p.corners[i + 1]))); bSkipped = b.skipped + b.placed.length - settled.length; bMerged = b.merged; setInfo() 
       // shared walled lots around the real houses (realLots.ts), once the buildings are final
       const lots = () => { const l = realLots(settled, roads, { biome: currentBiome, seed: num('tSeed'), dry, hedges: result?.hedges }); setGardens = l.gardens; setParcels = l.parcels; setCovered = l.covered }
       // WW2 parcels instead of the plain buildings where one fits (farmyard, town house, church square)
@@ -4694,7 +4694,7 @@ function applyRealPlace(r: RealPlace) {
     name: r.name, km: ((g.cols - 1) * g.step / 1000).toFixed(2), step: g.step.toFixed(2),
     roads: o?.roads.length ?? 0, waters: (o?.rivers.length ?? 0) + (o?.lakes.length ?? 0), forests: o?.forests.length ?? 0,
     fields: o?.fields.length ?? 0, sites: o?.sites.length ?? 0,
-  }) + (r.adapted ? '\n' + t('log.adapted', { f0: r.adapted.before.forests, f1: r.adapted.after.forests, r0: r.adapted.before.roads, r1: r.adapted.after.roads, b0: r.adapted.before.buildings, b1: r.adapted.after.buildings }) : '') + (o?.buildings.length ? '\n' + t('log.realBld', { n: o.buildings.length - bSkipped, skip: bSkipped }) : '') + (ex ? '\n' + t('log.realImport', { res: ex.zones.filter((z) => z.kind === 'residential').length, ind: ex.zones.filter((z) => z.kind === 'industrial').length, pw: ex.power.length, sub: ex.substations.length }) : '') + (r.warn ? '\n' + r.warn : '') + String.fromCharCode(10) + t('log.realNext') + (credits.length ? '\n' + t('log.credits', { list: credits.join(' · ') }) : '')
+  }) + (r.adapted ? '\n' + t('log.adapted', { f0: r.adapted.before.forests, f1: r.adapted.after.forests, r0: r.adapted.before.roads, r1: r.adapted.after.roads, b0: r.adapted.before.buildings, b1: r.adapted.after.buildings }) : '') + (o?.buildings.length ? '\n' + t('log.realBld', { n: settled.length, skip: bSkipped, merged: bMerged }) : '') + (ex ? '\n' + t('log.realImport', { res: ex.zones.filter((z) => z.kind === 'residential').length, ind: ex.zones.filter((z) => z.kind === 'industrial').length, pw: ex.power.length, sub: ex.substations.length }) : '') + (r.warn ? '\n' + r.warn : '') + String.fromCharCode(10) + t('log.realNext') + (credits.length ? '\n' + t('log.credits', { list: credits.join(' · ') }) : '')
   toast(t('busy.done', { label: t('welcome.real'), s: '' }).replace(/ \(\s*s\)/, ''))
   coachAfter('real')
 }
