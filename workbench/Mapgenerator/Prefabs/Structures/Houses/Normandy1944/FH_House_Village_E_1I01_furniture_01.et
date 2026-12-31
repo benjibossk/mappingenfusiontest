@@ -1,0 +1,316 @@
+GenericEntity : "{28411B0C79460DF8}Prefabs/Structures/Core/BuildingFurniture_base.et" {
+ ID "56A8CBB92342240A"
+ {
+  $grp SCR_PrefabSpawnPoint {
+   {
+    ID "5AF2BE3A09011A00"
+    coords -2.671 0.337 -4.22
+   }
+   {
+    ID "5AF2BE3A09011A3C"
+    coords 1.33 0.443 -2.37
+   }
+   {
+    ID "5AF2BE3A0901B33A"
+    coords 1.215 1.258 3.732
+   }
+  }
+  GenericEntity : "{0164749D6EAA4518}Prefabs/Props/Furniture/Bed_01.et" {
+   ID "5AF2BE3A0901B3CA"
+   coords 2.833 0.33 -1.645
+  }
+  GenericEntity : "{03DE957D8161212B}Prefabs/Props/Civilian/Notebook_01_Open.et" {
+   ID "5AF2BE3A0901B3DF"
+   coords 0.229 1.244 5.517
+   angles 0 -81.161 0
+  }
+  GenericEntity : "{1AB7A2C69A30391D}Prefabs/Props/Furniture/CoatRack_01.et" {
+   ID "5AF2BE3A0901B3ED"
+   coords 3.206 0.337 5.425
+  }
+  $grp GenericEntity : "{1C20BA47C3F9CFF4}Prefabs/Structures/BuildingParts/Eletrical/SocketElectrical_01.et" {
+   {
+    ID "5AF2BE3A09009F93"
+    coords 0.173 0.722 3.177
+   }
+   {
+    ID "5AF2BE3A09009FCE"
+    coords -0.469 0.586 -5.468
+   }
+   {
+    ID "5AF2BE3A09009FE3"
+    coords 3.622 0.545 -0.661
+    angles 0 -90 0
+   }
+   {
+    ID "5AF2BE3A0901B75A"
+    coords -0.129 0.669 -0.013
+   }
+  }
+  GenericEntity : "{1ED9E780B8829B78}Prefabs/Props/Furniture/Cupboard_01/Cupboard_01_A.et" {
+   ID "5AF2BE3A0901B3FB"
+   coords 1.248 0.337 -5.388
+  }
+  GenericEntity : "{2ED930A7BA4156F5}Prefabs/Props/Furniture/MirrorBathroom_01.et" {
+   ID "5AF2BE3A0901B38A"
+   coords 0.559 1.758 -0.014
+  }
+  GenericEntity : "{32A8909F76A32A71}Prefabs/Props/Decorations/Paintings/PaintingBig_02_V5.et" {
+   ID "5AF2BE3A0901B3A7"
+   coords -0.123 2.191 3.228
+  }
+  GenericEntity : "{34F74A7DBAD46974}Prefabs/Props/Furniture/LightWall_01.et" {
+   ID "5AF2BE3A0901B3B7"
+   coords -1.192 3.072 1.561
+   angles 0 90 0
+  }
+  GenericEntity : "{4107C4893DF2D0D7}Prefabs/Props/Furniture/Chair_02/Chair_02_red.et" {
+   ID "5AF2BE3A0901B45A"
+   coords -3.263 0.337 -4.759
+   angles 0 -180 0
+  }
+  $grp GenericEntity : "{419B0092C31F07C2}Prefabs/Props/Furniture/CurtainsWindow_01/CurtainsWindow_01_V2_big_folded_V3.et" {
+   {
+    ID "5AF2BE3A0901B415"
+    coords -3.792 1.916 -2.946
+    angles 0 90 0
+   }
+   {
+    ID "5AF2BE3A0901B475"
+    coords 3.54 1.868 -2.884
+    angles 0 -90 0
+   }
+  }
+  GenericEntity : "{4549BE7A1D414EDA}Prefabs/Props/Furniture/PlantRoom_01.et" {
+   ID "5AF2BE3A0901B43D"
+   coords 1.75 0.337 -5.127
+   scale 1.32
+  }
+  GenericEntity : "{49012FE1DEF653EE}Prefabs/Props/Furniture/Sink_01.et" {
+   ID "5AF2BE3A0901B4C0"
+   coords 0.578 0.545 -0.013
+  }
+  GenericEntity : "{4A91907093866B99}Prefabs/Structures/BuildingParts/Misc/ShowerDrain_01.et" {
+   ID "5AF2BE3A09009E0F"
+   coords 1.5 0.337 1.476
+  }
+  GenericEntity : "{4BE33BD4C315C615}Prefabs/Props/Civilian/Ashtray_01_Full_base.et" {
+   ID "5AF2BE3A0901B4DF"
+   coords 0.534 1.244 5.613
+   angles 0 0 0
+  }
+  GenericEntity : "{5EFCA47FCA67A55F}Prefabs/Props/Decorations/Paintings/PaintingBig_02_V6.et" {
+   ID "5AF2BE3A0901B4ED"
+   coords 1.986 1.984 -5.427
+  }
+  GenericEntity : "{64CE411B2F4A7773}Prefabs/Structures/BuildingParts/Misc/ChimneyPlug_01.et" {
+   ID "5AF2BE3A09009FD8"
+   coords -1.606 2.457 -0.507
+   angles 0 -90 0
+  }
+  GenericEntity : "{6FC9E85153AE41B1}Prefabs/Props/Civilian/WoodKindling_Crate_01.et" {
+   ID "5AF2BE3A0901B4FC"
+   coords 0.078 0.337 5.446
+   angles 0 0 0
+  }
+  $grp GenericEntity : "{81629CC060EFF293}Prefabs/Structures/BuildingParts/Heating/RadiatorCastIron_01/RadiatorCastIron_01_130.et" {
+   {
+    ID "5AF2BE3A0901B490"
+    coords -3.809 0.95 1.436
+    angles 0 90 0
+   }
+   {
+    ID "5AF2BE3A0901B4AD"
+    coords -3.865 0.959 -2.833
+    angles 0 90 0
+   }
+   {
+    ID "5AF2BE3A0901B4BB"
+    coords 3.622 0.959 -2.896
+    angles 0 -90 0
+   }
+  }
+  $grp GenericEntity : "{85FC23A6E1F49BBE}Prefabs/Structures/BuildingParts/Eletrical/LightSwitch_02.et" {
+   {
+    ID "5AF2BE3A0901B546"
+    coords -1.182 1.641 0.72
+    angles 0 90 0
+   }
+   {
+    ID "5AF2BE3A0901B549"
+    coords -3.506 1.692 -0.024
+   }
+   {
+    ID "5AF2BE3A0901B554"
+    coords -3.878 1.649 3.323
+    angles 0 90 0
+   }
+   {
+    ID "5AF2BE3A0901B561"
+    coords -3.543 1.648 -0.224
+    angles 0 -180 0
+   }
+   {
+    ID "5AF2BE3A0901B57F"
+    coords 3.622 1.666 5.1
+    angles 0 -90 0
+   }
+  }
+  GenericEntity : "{8987B3EE79A24A44}Prefabs/Structures/BuildingParts/Heating/StoveColumn_01_brown.et" {
+   ID "5AF2BE3A0901B501"
+   coords -1.23 0.338 5.742
+   angles 0 180 0
+  }
+  GenericEntity : "{910424AC5CABE800}Prefabs/Props/Garbage/Bins/BinInterior_01_red.et" {
+   ID "5AF2BE3A0901B510"
+   coords -3.615 0.343 5.515
+   scale 0.77
+  }
+  GenericEntity : "{913D8EF8E32E2367}Prefabs/Props/Garbage/Bins/BinInterior_01_base.et" {
+   ID "5AF2BE3A0901B52E"
+   coords -0.904 0.338 0.244
+   scale 0.83
+  }
+  $grp GenericEntity : "{97CCD43778D034CF}Prefabs/Props/Furniture/LightCeiling_01.et" {
+   {
+    ID "5AF2BE3A0901B536"
+    coords -2.476 3.346 3.698
+   }
+   {
+    ID "5AF2BE3A0901B53A"
+    coords -0.089 3.346 -3.026
+   }
+  }
+  GenericEntity : "{9FE49438E0414334}Prefabs/Props/Furniture/Sofa_01.et" {
+   ID "5AF2BE3A0901B5C2"
+   coords 0.625 0.337 -0.775
+   angles 0 -180 0
+  }
+  GenericEntity : "{A319C11D446D88B3}Prefabs/Props/Furniture/Dresser_01.et" {
+   ID "5AF2BE3A0901B5D5"
+   coords 2.382 0.337 3.17
+  }
+  GenericEntity : "{A7E2685F2EC63A0D}Prefabs/Structures/BuildingParts/Heating/RadiatorCastIron_01/RadiatorCastIron_01_65.et" {
+   ID "5AF2BE3A0901B5E1"
+   coords 1.98 1.071 -0.014
+  }
+  $grp GenericEntity : "{A84A73E9D9D4B20E}Prefabs/Props/Furniture/Shelf_01.et" {
+   {
+    ID "5AF2BE3A0901B58B"
+    coords 3.539 1.843 -1.036
+    angles 0 -90 0
+   }
+   {
+    ID "5AF2BE3A0901B5FE"
+    coords -0.505 1.777 0.07
+   }
+  }
+  GenericEntity : "{ABE2F09DE90C218A}Prefabs/Props/Furniture/LampInterior_02/LampInterior_02_Yellow.et" {
+   ID "5AF2BE3A0901B599"
+   coords 2.066 0.337 -1.039
+   angles 0 -146.515 0
+  }
+  GenericEntity : "{AC98FF880BD0F2C2}Prefabs/Props/Furniture/Chair_01/Chair_01_base.et" {
+   ID "5AF2BE3A0901B596"
+   coords 0.746 0.337 5.256
+   angles 0 -90 0
+  }
+  GenericEntity : "{B538C88E57AE853D}Prefabs/Props/Civilian/Stove_02.et" {
+   ID "5AF2BE3A0901B5A3"
+   coords -2.069 0.325 5.442
+   angles 0 -180 0
+  }
+  GenericEntity : "{C260F0E07274ACA1}Prefabs/Props/Furniture/Boiler_01.et" {
+   ID "5AF2BE3A0901B5B0"
+   coords 3.612 2.334 0.444
+   angles 0 -90 0
+  }
+  GenericEntity : "{CBADF2BB9A4BD3DD}Prefabs/Props/Decorations/Paintings/PaintingBig_01_V9.et" {
+   ID "5AF2BE3A0901B64E"
+   coords 0.581 2.137 -0.233
+   angles 0 -180 0
+  }
+  GenericEntity : "{CC26426052C1D1E6}Prefabs/Props/Furniture/PlantRoom_02.et" {
+   ID "5AF2BE3A0901B65B"
+   coords -1.028 0.356 3.436
+  }
+  GenericEntity : "{D0BD7A55306FC46B}Prefabs/Props/Furniture/Faucet_01/Faucet_01.et" {
+   ID "5AF2BE3A0901B657"
+   coords 0.577 1.617 -0.014
+  }
+  GenericEntity : "{D416ECE78FF7078E}Prefabs/Props/Furniture/TableSmall_01/TableSmall_01_LightWood.et" {
+   ID "5AF2BE3A0901B665"
+   coords 2.105 0.338 2.608
+  }
+  GenericEntity : "{D51E223FD6EDB039}Prefabs/Props/Furniture/ClockWall_01.et" {
+   ID "5AF2BE3A0901B671"
+   coords 0.457 2.271 -5.468
+  }
+  GenericEntity : "{D5266A9E1E25BEB5}Prefabs/Props/Furniture/Bathtub_02.et" {
+   ID "5AF2BE3A0901B60F"
+   coords 2.996 0.338 1.858
+   angles 0 180 0
+  }
+  GenericEntity : "{D62A80FF7E61B2FA}Prefabs/Props/Furniture/LightTable_01.et" {
+   ID "5AF2BE3A0901B61C"
+   coords -3.688 1.243 -5.258
+   angles 0 29.583 0
+  }
+  GenericEntity : "{DAD9EE3FEBDEE5D9}Prefabs/Structures/BuildingParts/Misc/GrateInt_01.et" {
+   ID "5AF2BE3A0901B768"
+   coords -0.89 3.055 -0.023
+  }
+  GenericEntity : "{DAFA84A74B550694}Prefabs/Structures/BuildingParts/Heating/RadiatorCastIron_01/RadiatorCastIron_01_95.et" {
+   ID "5AF2BE3A0901B628"
+   coords 1.636 0.947 5.787
+   angles 0 -180 0
+  }
+  GenericEntity : "{DB56577F30DE9129}Prefabs/Props/Furniture/Table_02.et" {
+   ID "5AF2BE3A0901B625"
+   coords 0.14 0.337 5.258
+  }
+  GenericEntity : "{DD07AE4E1B3E5EE2}Prefabs/Props/Furniture/FirstAidBox_01.et" {
+   ID "5AF2BE3A0901B631"
+   coords 1.566 1.88 3.241
+  }
+  GenericEntity : "{DEE73EC3DF43A836}Prefabs/Props/Furniture/Shower_01_addon.et" {
+   ID "5AF2BE3A0901B6C0"
+   coords 3.002 1.402 2.966
+   angles 0 -180 0
+  }
+  $grp GenericEntity : "{E2BFBFBC88C5A700}Prefabs/Props/Furniture/CurtainsWindow_01/CurtainsWindow_01_small_V2.et" {
+   {
+    ID "5AF2BE3A0901B6EF"
+    coords 1.576 1.82 5.699
+    angles 0 180 0
+   }
+   {
+    ID "5AF2BE3A0901B6F7"
+    coords -3.792 1.844 1.443
+    angles 0 90 0
+   }
+  }
+  GenericEntity : "{E3382F292BA2A27D}Prefabs/Props/Furniture/TableCoffee_01.et" {
+   ID "5AF2BE3A0901B685"
+   coords 0.518 0.337 -1.914
+  }
+  GenericEntity : "{F49E9F098C6069AD}Prefabs/Props/Furniture/Toilet_01.et" {
+   ID "5AF2BE3A0901B694"
+   coords 0.751 0.337 2.952
+   angles 0 -180 0
+  }
+  GenericEntity : "{F77F7F847CC6455F}Prefabs/Props/Furniture/Bookshelf_01/Bookshelf_01.et" {
+   ID "5AF2BE3A0901B6A2"
+   coords 3.607 0.337 -3.963
+   angles 0 -90 0
+  }
+  GenericEntity : "{FA2806411E2B8AE7}Prefabs/Props/Furniture/Desk_01_Base.et" {
+   ID "5AF2BE3A0901B6B0"
+   coords -2.13 0.337 -5.431
+  }
+  GenericEntity : "{FD47FF9699A52E82}Prefabs/Props/Furniture/Wardrobe_01.et" {
+   ID "5AF2BE3A0901B74E"
+   coords -0.627 0.346 -5.408
+  }
+ }
+}

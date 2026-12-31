@@ -7,7 +7,7 @@ Streets are splines in the engine: a parcel carries them in `roads` [{surface, w
 for now; the objects are laid out around them.
 """
 import json, math, os, random, re, subprocess, sys
-import gen_json
+import fh_houses, gen_json
 from gen_json import B, P
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -64,10 +64,12 @@ if missing: sys.exit('not in the catalogue: ' + ', '.join(missing))
 P.update({k: CAT[v] for k, v in NEW.items()})
 TR = 'Prefabs/Structures/Military/Fortifications/Trenches/TrenchOld_01/TrenchOld_01_'
 P.update(tr_wood='{918E6FC14B162369}' + TR + '6m_wood.et', tr_bare='{56DC80CF8932FC9A}' + TR + '6m_bare.et',
-         tr_end='{349214338129EA51}' + TR + '6m_wood_end.et', tr_roof='{B369D66D87013A7A}' + TR + 'roof_4m.et')
+         tr_end='{349214338129EA51}' + TR + '6m_wood_end.et', tr_roof='{B369D66D87013A7A}' + TR + 'roof_4m.et',
+         tr_earth='{046689B4F2BC7B24}' + TR + 'roof_4m_forest.et',
+         sb_face='{BE16EE8FAA315FE2}Prefabs/Props/Military/Sandbags/Sandbag_01_long_high_burlap.et')
 KEY = {v: k for k, v in P.items()}
 TREES = {'apple', 'poplar', 'hornbeam', 'hazel', 'elder', 'reed', 'marram', 'marram2', 'willow', 'willow2', 'alder', 'juniper', 'rose', 'bramble'}
-FALLBACK = {'tr_wood': (6, 3), 'tr_bare': (6, 3), 'tr_end': (6, 3), 'tr_roof': (4, 3)}
+FALLBACK = {'tr_wood': (6, 3), 'tr_bare': (6, 3), 'tr_end': (6, 3), 'tr_roof': (4, 3), 'tr_earth': (4, 3)}
 
 
 def dims(path):
@@ -266,7 +268,7 @@ class E(B):
     def done(self, tags):
         # a bank or a sandbag wall never sits across a trench
         cut = [obb(i['p'], i['x'], i['z'], i['yaw'], -0.15) for i in self.items if 'TrenchOld' in i['p']]
-        self.items = [i for n, i in enumerate(self.items) if not n or not ('DirtCover' in i['p'] or 'Sandbag_01_wall' in i['p'])
+        self.items = [i for n, i in enumerate(self.items) if not n or i.pop('keep', 0) or not ('DirtCover' in i['p'] or 'Sandbag_01_wall' in i['p'])
                       or not any(hit(obb(i['p'], i['x'], i['z'], i['yaw'], -0.15), t) for t in cut)]
         if any('TrenchOld_01_6m_' in i['p'] for i in self.items):  # the pieces are hollow: a mound against every open rim
             keep = self.lanes + [obb(i['p'], i['x'], i['z'], i['yaw'], -0.15) for i in self.items if re.search('Houses/|Ruins/|Churches/|Barn/|Bunkers/', i['p'])]
@@ -484,10 +486,21 @@ def casemate(b, x, z):
 
 
 def earth_shelter(b, x, z, yaw=0, key='shelter'):
-    """vaulted store with earth against both flanks, door on +Z before turning"""
-    b.add(key, x, z, yaw)
-    c, n = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
-    for s in (-1, 1): b.put('bankC', x + s * 6.6 * c, z - s * 6.6 * n, yaw + 90)
+    """log dugout: 12 m of timbered trench under two earth roofs, way in on +Z before turning; done() adds the mounds.
+    key 'shelter_l' = two dugouts side by side"""
+    if key == 'shelter_l':
+        c, n = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        for s in (-4.5, 4.5): earth_shelter(b, x + s * c, z - s * n, yaw)
+        return
+    rx, rz = -math.sin(math.radians(yaw)), -math.cos(math.radians(yaw))   # towards the closed end
+    a = -math.degrees(math.atan2(rz, rx))
+    for k, t in (('tr_end', 3), ('tr_wood', -3), ('tr_earth', 3), ('tr_earth', -.9)):
+        b.put(k, x + t * rx, z + t * rz, a); b.items[-1]['yaw'] = a % 360
+        b.solid.append(obb(P[k], x + t * rx, z + t * rz, a, .8))   # room for the mounds
+    for t in (-6.1, 6.1):   # the earth sides are hollow: a mound and a low sandbag wall in each of the four open ends
+        for s in (-2.3, 2.3):
+            b.put('bankS', x + t * rx - s * rz, z + t * rz + s * rx, yaw); b.items[-1]['keep'] = True
+            b.put('sb_face', x + t * .985 * rx - s * rz, z + t * .985 * rz + s * rx, yaw); b.items[-1]['keep'] = True   # sandbag facing closes the top of the hole
 
 
 def camp(b, x0, z0, x1, z1, stores, bushes):
@@ -1410,6 +1423,7 @@ def main():
            *[dunes(k, 178 + i) for i, k in enumerate(DUNES)], church_end(182), field_lane(183),
            lone_farm(184), country_cross(185), *[roadside(k, 186 + i) for i, k in enumerate(('cottage', 'gate', 'copse', 'meadow'))]]
     json.dump(out, open(OUT, 'w', encoding='utf8', newline='\n'), separators=(',', ':'))
+    print(fh_houses.swap_file(OUT), 'houses swapped for their 1944 copy')
     idx = os.path.join(os.path.dirname(OUT), 'index.json')
     names = json.load(open(idx, encoding='utf8'))
     if os.path.basename(OUT) not in names:
