@@ -544,7 +544,7 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
             if (hf.length || rf.length) credits.push(CREDITS.ignBocage)
           } catch (err) { warn = `${warn ? warn + ' ' : ''}IGN bocage: ${(err as Error).message}` }
         }
-        if (adapt) adapted = adaptForGame(osm, { ...ADAPT_DEFAULTS, minForest: o.minForest, maxBuildings: buildingCap(ar.size) })
+        if (adapt) adapted = adaptForGame(osm, { ...ADAPT_DEFAULTS, minForest: o.minForest, maxBuildings: buildingCap(ar.size), ...(o.era1944 ? { perCellHouses: 10 } : {}) })
         else if (wcForests.length) adapted = adaptForGame(osm, { ...ADAPT_DEFAULTS, minForest: o.minForest, minRoad: 0, perCell: 1e9, maxBuildings: 1e9 })
         credits.push(OSM_ATTRIBUTION)
       }

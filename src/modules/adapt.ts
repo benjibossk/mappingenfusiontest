@@ -17,6 +17,7 @@ export interface AdaptOptions {
   minForest: number // m², after welding
   minRoad: number // m, minor road pieces shorter than this are dropped
   perCell: number // buildings per 40 m square
+  perCellHouses?: number // same limit for houses only (default perCell): a 1944 street is a closed front
   maxBuildings: number
 }
 export const ADAPT_DEFAULTS: AdaptOptions = { gap: 25, minForest: 20000, minRoad: 40, perCell: 3, maxBuildings: 2500 }
@@ -31,7 +32,7 @@ export function adaptForGame(o: OsmResult, a: AdaptOptions = ADAPT_DEFAULTS) {
   const before = { forests: o.forests.length, roads: o.roads.length, buildings: o.buildings.length }
   o.forests = weldForests(o.forests, a)
   o.roads = o.roads.filter((r) => !MINOR.has(r.type) || length(r.pts) >= a.minRoad)
-  o.buildings = thinBuildings(o.buildings, a)
+  o.buildings = thinBuildings(o.buildings, a, new Set(o.churches))
   return { before, after: { forests: o.forests.length, roads: o.roads.length, buildings: o.buildings.length } }
 }
 
@@ -96,7 +97,8 @@ const HOUSE_MIN = 50, HOUSE_MAX = 1000 // m², house to church / farm range
 const NEAR = 100, VILLAGE = 5 // at least VILLAGE other houses within NEAR m = village or hamlet
 const VILLAGE_SHARE = 0.8 // of the cap at first, so isolated farms are not all dropped
 
-export function thinBuildings(bs: number[][], a: AdaptOptions): number[][] {
+/** always: rings that are never dropped (churches) */
+export function thinBuildings(bs: number[][], a: AdaptOptions, always = new Set<number[]>()): number[][] {
   const all = bs.map((p) => ({ p, a: area(p), x: 0, z: 0, rank: 0 }))
   const grid = new Map<string, typeof all>()
   const isHouse = (b: { a: number }) => b.a >= HOUSE_MIN && b.a <= HOUSE_MAX
@@ -110,6 +112,7 @@ export function thinBuildings(bs: number[][], a: AdaptOptions): number[][] {
   }
   // 0 village house, 1 isolated house or farm, 2 big shed, 3 hut
   for (const b of all) {
+    if (always.has(b.p)) { b.rank = -1; continue }
     if (!isHouse(b)) { b.rank = b.a > HOUSE_MAX ? 2 : 3; continue }
     const cx = Math.floor(b.x / NEAR), cz = Math.floor(b.z / NEAR)
     let n = -1 // itself
@@ -119,14 +122,15 @@ export function thinBuildings(bs: number[][], a: AdaptOptions): number[][] {
   all.sort((u, v) => u.rank - v.rank || v.a - u.a)
   const cells = new Map<string, number>()
   const kept = all.filter((b) => {
+    if (b.rank < 0) return true
     const key = `${Math.floor(b.x / 40)},${Math.floor(b.z / 40)}`
     const n = cells.get(key) ?? 0
-    if (n >= a.perCell) return false
+    if (n >= (b.rank < 2 ? a.perCellHouses ?? a.perCell : a.perCell)) return false
     cells.set(key, n + 1)
     return true
   })
   if (kept.length <= a.maxBuildings) return kept.map((b) => b.p)
-  const village = kept.filter((b) => b.rank === 0), rest = kept.filter((b) => b.rank !== 0)
+  const village = kept.filter((b) => b.rank <= 0), rest = kept.filter((b) => b.rank > 0)
   const nRest = Math.min(rest.length, Math.max(a.maxBuildings - village.length, Math.round(a.maxBuildings * (1 - VILLAGE_SHARE))))
   return [...village.slice(0, a.maxBuildings - nRest), ...rest.slice(0, nRest)].map((b) => b.p)
 }
