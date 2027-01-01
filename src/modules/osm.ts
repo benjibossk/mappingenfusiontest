@@ -3,6 +3,7 @@
 // share-alike apply to a map built from it). Fetched from the public Overpass API, or read from a file
 // saved from it (Overpass JSON).
 
+import { inside } from './settlements'
 import * as turf from '@turf/turf'
 import type { Feature, LineString, MultiLineString, MultiPolygon, Polygon } from 'geojson'
 import type { RoadType } from './roads'
@@ -230,7 +231,7 @@ export function osmToMap(data: unknown, toLocal: (lon: number, lat: number) => P
     } else if (rule.layer === 'river') {
       if (!el.geometry) continue
       const w = Number.parseFloat(t.width ?? '')
-      group(riverParts, String(w > 1 && w < 200 ? w : p.width!), loc(el.geometry))
+      group(riverParts, `${w > 1 && w < 200 ? w : p.width!}|${w > 1 && w < 200 ? 1 : ''}`, loc(el.geometry))
     } else if (rule.layer === 'lake') {
       for (const r of polys(wayRings())) if (area(r) > p.minArea!) out.lakes.push(ringPts(r, p.tolerance!))
     } else if (rule.layer === 'wetland') {
@@ -263,11 +264,41 @@ export function osmToMap(data: unknown, toLocal: (lon: number, lat: number) => P
       if (s.length >= 2) out.roads.push({ type: type as RoadType, pts: flat(s), ...(w ? { width: Number(w) } : {}), ...(br ? { bridge: true } : {}), ...(rl ? { rail: true } : {}) })
     }
   }
-  for (const [w, ls] of riverParts) {
+  const surveyed = new Set<object>() // rivers whose width is in the data
+  for (const [k, ls] of riverParts) {
+    const [w, known] = k.split('|')
     for (const l of merge(ls)) for (const p of lines(l)) {
       const s = simplify(p, 3)
-      if (s.length >= 2) out.rivers.push({ pts: flat(s), width: Number(w) })
+      if (s.length < 2) continue
+      const r = { pts: flat(s), width: Number(w) }
+      out.rivers.push(r)
+      if (known) surveyed.add(r)
     }
   }
+  out.lakes = riverSurfaces(out.lakes, out.rivers, (r) => surveyed.has(r))
   return out
+}
+
+/** The water surface of a river is mapped as an area on top of its line. Kept as a lake it would be one level sheet over
+ *  kilometres of sloping valley, and cut the roads far from the banks: the line carries it, at the width of the area
+ *  (unless its width is surveyed). Returns the real lakes. */
+export function riverSurfaces(lakes: number[][], rivers: { pts: number[]; width: number }[], known: (r: object) => boolean = () => false): number[][] {
+  return lakes.filter((a) => {
+    let twice = 0, round = 0
+    for (let i = 0, j = a.length - 2; i < a.length; j = i, i += 2) { twice += a[j] * a[i + 1] - a[i] * a[j + 1]; round += Math.hypot(a[i] - a[j], a[i + 1] - a[j + 1]) }
+    const long = round / 2, wide = Math.abs(twice) / 2 / long
+    if (wide > 80 || long < 6 * wide) return true // a pond or a lake, not a ribbon
+    const on = rivers.map((r) => {
+      let all = 0, within = 0
+      for (let i = 2; i < r.pts.length; i += 2) {
+        const dx = r.pts[i] - r.pts[i - 2], dz = r.pts[i + 1] - r.pts[i - 1], L = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(L / 10))
+        all += L
+        for (let k = 0; k < n; k++) if (inside(a, r.pts[i - 2] + (dx * (k + 0.5)) / n, r.pts[i - 1] + (dz * (k + 0.5)) / n)) within += L / n
+      }
+      return { r, all, within }
+    })
+    if (on.reduce((v, o) => v + o.within, 0) < 0.6 * long) return true
+    for (const o of on) if (o.within > 0.5 * o.all && !known(o.r)) o.r.width = Math.max(o.r.width, Math.round(wide * 10) / 10)
+    return false
+  })
 }
