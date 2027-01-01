@@ -31,6 +31,7 @@ export interface Water {
   wetEdge?: boolean // river: ground under the water up to the traced edge (map from a picture), banks start outside
   level?: number // lake: fixed water level (dam reservoir, dam.ts); absent = from the shore
   widths?: number[] // river: traced width (m) at each control point (map from a picture); roads cut over the widest
+  softBank?: boolean // river with wetEdge: the bank is a slope through the water line, not a step (river traced on the photo)
   onRiver?: boolean // lake: a swelling of a picture river, its level set to the river's (carveWater)
 }
 
@@ -358,24 +359,28 @@ export function carveWater(heights: number[], grid: Grid, waters: Water[]): Wate
             const baseDepth = w.wetEdge ? pictureRiverDepth(w.depth, half) : w.depth
             const depth = joined ? baseDepth : baseDepth * Math.min(1, (along + tt * segLen) / ramp)
             let v: number
+            // a step of 1.5 m between two cells drew the water line as a saw (2 m grid): the ground crosses the water
+            // level at the traced edge, on a slope of two cells on each side
+            const soft = w.softBank && w.wetEdge ? Math.min(2 * step, half / 2) : 0
+            const rise = soft ? Math.min(1, Math.abs(d - half) / soft) : 1
             if (d <= half) {
               // flat bed to 40 %, then up to just under the water at the traced edge: the whole river surface
               // (the Workbench river is drawn at the traced width) covers water. Rising to the bank top inside
               // it left the outer ~20 % above the surface, ground lumps on the water along the banks (picture 120)
-              const t = Math.max(0, (d / half - 0.4) / 0.6)
+              const t = Math.max(0, (d / (half - soft) - 0.4) / 0.6)
               // (wetEdge: rivers of a map from a picture; generated rivers keep their bank-top profile, pads rely on it)
               // a picture river (wetEdge) stays RIVER_BED_MIN under the water to its edge (0.15 m there left a
               // band of ground just under the surface, speckled in game); never deeper than the source ramp allows
               const edge = Math.min(depth, RIVER_BED_MIN)
-              v = w.wetEdge ? wl - depth + (depth - edge) * sstep(t) : wl - depth + (depth + RIVER_BANK) * sstep(t)
+              v = w.wetEdge ? wl - depth + (depth - edge) * sstep(t) + edge * (1 - rise) : wl - depth + (depth + RIVER_BANK) * sstep(t)
             } else {
               const drop = at(x, z) - wl - RIVER_BANK
               const fallK = Math.min(5 * fall, Math.max(fall, (1.5 * Math.abs(drop)) / BANK_MAX_SLOPE))
               if (d >= half + fallK) continue // past this river's blend: the original ground
-              v = wl + RIVER_BANK + drop * sstep((d - half) / fallK)
+              v = wl + RIVER_BANK * rise + drop * sstep((d - half) / fallK)
               // outside the traced bed but under the river ribbon (sent wider than traced, straight between points
               // ~100 m apart): the ground stays over the water, else low flat land floods (picture 119 mouth)
-              if (d <= wetHalf + 2 * step) v = Math.max(v, Math.max(wl, 0) + RIVER_DRY)
+              if (d <= wetHalf + 2 * step) v = Math.max(v, Math.max(wl, 0) + RIVER_DRY * rise)
             }
             if (at(x, z) < 0) v = Math.min(v, at(x, z)) // never build banks up in the sea
             shapedScore[k] = score
