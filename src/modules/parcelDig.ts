@@ -191,13 +191,14 @@ export function joinForks(roads: Road[]): Road[] {
 }
 
 /** the zone of an ensemble placed at (x, z), its +Z turned to `yaw`; `at` = natural ground */
-export function makeEnsemble(at: (x: number, z: number) => number, o: { id: string; parcel: Composition; x: number; z: number; yaw: number; seed?: number }): ZoneItem {
+/** `level`: height (m) of the parcel's zero, whatever the ground: bridges, locks, works standing in a river */
+export function makeEnsemble(at: (x: number, z: number) => number, o: { id: string; parcel: Composition; x: number; z: number; yaw: number; seed?: number; level?: number }): ZoneItem {
   const { parcel: c, x, z, yaw } = o
   const line = (pts: number[]) => { const out: number[] = []; for (let i = 0; i < pts.length; i += 2) out.push(...toWorld(x, z, yaw, pts[i], pts[i + 1]).map(r2)); return out }
   const entities = c.items.map((i, k): ProjectEntity => {
     const [wx, wz] = toWorld(x, z, yaw, i.x, i.z)
     return { id: `${o.id}_${k}`, prefab: i.prefab, x: r2(wx), z: r2(wz), yaw: r2((((yaw + i.yaw) % 360) + 360) % 360),
-      ...(Math.abs(i.y) >= 0.02 ? { grel: Math.round(i.y * 100), ycm: Math.round((at(wx, wz) + i.y) * 100) || -1 } : {}),
+      ...(o.level !== undefined ? { ycm: Math.round((o.level + i.y) * 100) || -1 } : Math.abs(i.y) >= 0.02 ? { grel: Math.round(i.y * 100), ycm: Math.round((at(wx, wz) + i.y) * 100) || -1 } : {}),
       ...(i.pitch || i.roll ? { pitch: i.pitch ?? 0, roll: i.roll ?? 0 } : {}) }
   })
   const roads = (c.roads ?? []).map((r, k): Road => ({ id: `${o.id}_ROAD_${k}`, type: SURFACE[r.surface] ?? 'dirt', pts: line(r.pts), width: r.width }))

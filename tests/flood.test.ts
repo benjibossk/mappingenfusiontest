@@ -38,3 +38,14 @@ test('the road ends of a bridge in the flood stand above the water, the river be
   assert.equal(low(300, 400), 0.5); assert.equal(low(284, 440), 0.5)
   assert.equal(low(288, 40), 0.5) // a bridge outside the flood
 })
+
+test('a bridge between two roads of different heights gets one deck height and a ramp on each side', () => {
+  const B = new Float32Array(g.cols * g.rows), lowAt = (x: number, z: number) => B[Math.round(z / 4) * g.cols + Math.round(x / 4)]
+  // road 5 m high west of the river and 6 m high east of it; the banks are dug to 3.5 m over the last 10 m
+  for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) { const x = c * 4; B[r * g.cols + c] = x > 290 && x < 310 ? 0.5 : x >= 276 && x <= 324 ? 3.5 : x < 300 ? 5 : 6 }
+  raiseBridgeEnds([f], B, g, [{ id: 'R', from: [288, 400], to: [312, 400] }], () => 3)
+  assert.ok(Math.abs(lowAt(288, 400) - lowAt(312, 400)) < 0.1)
+  const line = [264, 268, 272, 276, 280, 284, 288].map((x) => lowAt(x, 400)), east = [312, 316, 320, 324, 328, 332].map((x) => lowAt(x, 400))
+  for (const l of [line, east]) for (let i = 1; i < l.length; i++) assert.ok(Math.abs(l[i] - l[i - 1]) < 0.5, `step ${l}`)
+  assert.equal(lowAt(300, 400), 0.5) // the river bed is left alone
+})

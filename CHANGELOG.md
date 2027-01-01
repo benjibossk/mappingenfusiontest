@@ -9,6 +9,8 @@ Versions stay below 1.0.0 while the tool is a work in progress.
 ## [Unreleased]
 
 ### Added
+- Parcel plan: an entry can carry `level`, a fixed height above the sea, for works that stand in a river (weir, lock).
+- Bridge parcels in flooded land: one deck height, a ramp on each side instead of a dip at the bank, and the cut road reaches the deck.
 - Library parcels: the WW2 Normandy lots and ensembles can be placed by hand, with their own roads, ditches, ponds, streams and craters (dug in 1 m relief patches, bare earth painted). A dry ensemble that would stand in water is refused with a message. Hedges, fields, gardens and houses under it are removed; real roads and power lines stay.
 - Library parcels fit the roads already on the map: the parcel turns and bends to follow them and leaves its own road out.
 - 3D preview of a parcel without the Workbench, with gabled roofs.

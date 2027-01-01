@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { gapAt, parcelsOnCoast, planEnsembles, readPlan } from '../src/modules/parcelPlan'
-import { ensembleToComposition } from '../src/modules/parcelDig'
+import { deckEnds, gapAt, gapsToDecks, parcelsOnCoast, planEnsembles, reachDecks, readPlan } from '../src/modules/parcelPlan'
+import { ensembleToComposition, makeEnsemble } from '../src/modules/parcelDig'
 import { makeWw2Coast } from '../src/modules/ww2Coast'
 import { boxCorners } from '../src/modules/gen-common'
 import type { ZoneItem } from '../src/modules/zones'
@@ -67,4 +67,29 @@ test('with the surveyed bunkers on the map, no strongpoint is made up', () => {
   assert.ok(count(400) > 0)
   assert.equal(count(0), 0)
   assert.ok(makeWw2Coast(ground, { ...o, strongpointEvery: 0 }).length > 0) // the belt itself stays
+})
+
+test('a parcel with a level keeps that height whatever the ground, the others follow it', () => {
+  const c = ensembleToComposition({ name: 'Lock', items: [{ p: 'Prefabs/A.et', x: 5, z: 5, yaw: 0 }, { p: 'Prefabs/B.et', x: 6, z: 5, y: -1.5, yaw: 0 }], bounds: [0, 0, 10, 10] })!
+  const o = { id: 'S', parcel: c, x: 50, z: 50, yaw: 0 }
+  const fixed = makeEnsemble(() => -2, { ...o, level: 3.2 }).entities
+  assert.deepEqual(fixed.map((e) => [e.ycm, e.grel]), [[320, undefined], [170, undefined]])
+  assert.deepEqual(makeEnsemble(() => -2, o).entities.map((e) => [e.ycm, e.grel]), [[undefined, undefined], [-350, -150]])
+  assert.equal(readPlan([{ parcel: 'Lock', x: 1, z: 1, level: 'high' }]).length, 0)
+})
+
+test('roads cut short of a bridge parcel are drawn on to its deck', () => {
+  const decks = [deckEnds({ w: 20 }, 100, 50, 0)], road = (points: number[]) => ({ closed: false, points })
+  assert.deepEqual(decks[0], [[90, 50], [110, 50]])
+  const [west, east, far, side] = reachDecks([road([0, 50, 89, 50]), road([111, 50, 200, 50]), road([0, 50, 80, 50]), road([0, 60, 89, 60])], decks)
+  assert.deepEqual(west.points, [0, 50, 90.3, 50])
+  assert.deepEqual(east.points, [109.7, 50, 200, 50])
+  assert.deepEqual([far.points[2], side.points[2]], [80, 89])
+})
+
+test('a gap wider than the bridge parcel ends where the deck ends', () => {
+  const gap = (x: number) => ({ id: 'R', from: [x - 14, 50] as [number, number], to: [x + 14, 50] as [number, number] })
+  const [mine, other] = gapsToDecks([gap(100), gap(300)], [deckEnds({ w: 20 }, 100, 50, 0)])
+  assert.deepEqual([mine.from, mine.to], [[90, 50], [110, 50]])
+  assert.deepEqual(other, gap(300))
 })

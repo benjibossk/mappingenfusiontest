@@ -193,7 +193,7 @@ import { digMasks, digPatches, ensembleToComposition, makeEnsemble, clearUnderPa
 import { applyZones, makeAirfield, makeIndustrial, makeLibraryParcel, makeMilitary, nextZoneId, zoneBlocked, zoneDisc, type ZoneItem, type ZoneKind } from './modules/zones'
 import { rpPlacesOf } from './modules/rpPlaces'
 import { makeWw2CoastAnySide } from './modules/ww2Coast'
-import { gapAt, parcelsOnCoast, planEnsembles, readPlan, type PlanItem } from './modules/parcelPlan'
+import { deckEnds, gapAt, gapsToDecks, reachDecks, parcelsOnCoast, planEnsembles, readPlan, type PlanItem } from './modules/parcelPlan'
 import { suggestIndustrialSites, INDUSTRIAL_TYPES, pointInPoly, type IndustrialType } from './modules/industrial'
 import { suggestMilitary, type MilitaryKind } from './modules/military'
 import { suggestAirfield, parseAirfieldSub, generateAirfield, flattenAirfield, airfieldGroundMasks, type AirfieldKind, type AirfieldSize } from './modules/airfield'
@@ -1888,7 +1888,7 @@ function recompose(final: boolean) {
       const m = rasterCover(g, [{ kind: 'field' as const, code: 13, pts: f.pts }])
       if (m) for (let k = 0; k < H.length; k++) if (m[k] === 13 && beds.weight[k] >= 0.3 && H[k] > -1.5 && H[k] < f.level + 0.5) H[k] += (f.level + 0.5 - H[k]) * Math.min(1, beds.weight[k] * 1.5)
     }
-    if (waters.length && floodAreas().length) raiseBridgeEnds(floodAreas(), H, g, splitAtWater(roadShapes(roads), waters).gaps, (id) => { const r = roads.find((q) => q.id === id); return r && roadHalf(r) })
+    if (waters.length && floodAreas().length) raiseBridgeEnds(floodAreas(), H, g, gapsToDecks(splitAtWater(roadShapes(roads), waters).gaps, planDecks()), (id) => { const r = roads.find((q) => q.id === id); return r && roadHalf(r) })
   }
   if (final) {
     island.surfaces = computeSurfaces(g, island.heights, num('tMax'), rivers, rasterCover(g, [...coarseParcels(areas.filter((a) => a.kind !== 'forest')), ...forestFloorAreas(sentForests(areas.filter((a) => a.kind === 'forest')))], landCover && landCover.cols === g.cols ? landCover.data : undefined), settled.length ? settlementMask(g, settled.map((q) => q.corners)) : undefined, island.masks, inlandWaterMask(g, waters))
@@ -5132,6 +5132,8 @@ const noBridge = new Set<string>() // gaps the user refused
 const gapKey = (g: { id: string; from: [number, number]; to: [number, number] }) =>
   `${g.id}@${Math.round((g.from[0] + g.to[0]) / 20)},${Math.round((g.from[1] + g.to[1]) / 20)}`
 let gapCache: { key: string; gaps: ReturnType<typeof splitAtWater>['gaps'] } = { key: '', gaps: [] }
+/** decks of the bridge parcels of a plan */
+const planDecks = () => zones.flatMap((z) => (z.deck ? [z.deck] : []))
 function roadGaps() {
   const key = JSON.stringify([roads, waters])
   if (gapCache.key !== key) {
@@ -5310,7 +5312,7 @@ function waterAndRoads(): Project {
   const half = (id: string) => { const r = roads.find((q) => q.id === id); return r ? { half: roadHalf(r), dirt: DIRT_ROADS.has(r.type) } : undefined }
   return {
     version: 0,
-    shapes: [...allWaterShapes(), ...split.shapes, ...($<HTMLInputElement>('wRipa').checked ? riparianShapes(riparian, { autumn: isAutumnBiome(biome(currentBiome)) }) : []), ...marshReeds()],
+    shapes: [...allWaterShapes(), ...reachDecks(split.shapes, planDecks()), ...($<HTMLInputElement>('wRipa').checked ? riparianShapes(riparian, { autumn: isAutumnBiome(biome(currentBiome)) }) : []), ...marshReeds()],
     entities: [
       ...(furn ? mySigns() : []),
       ...(island && preWater ? riverBanks(waters, preWater, island.grid) : []),
@@ -5506,7 +5508,7 @@ $<HTMLButtonElement>('powerGen').addEventListener('click', () => {
 })
 $<HTMLButtonElement>('powerClear').addEventListener('click', () => { powerLines = []; powerStations = []; powerAccess = []; powerInfo(); draw(); checkpoint(); autosave(); refreshSteps() })
 function allRoadShapes() {
-  return splitAtWater(roadShapesWithFurniture(), waters).shapes
+  return reachDecks(splitAtWater(roadShapesWithFurniture(), waters).shapes, planDecks())
 }
 function roadShapesWithFurniture() {
   const shapes = roadShapes(roads)
@@ -6043,12 +6045,12 @@ function fitEnsemble(c: Composition, x: number, z: number): RoadFit {
   return dropOnRoads(c, net, x, z, (c.stand === 'sea' ? 0 : yawToRoad(net, x, z) ?? 0) + plRot)
 }
 /** one ensemble laid on the map, the ground under it cleared; the caller recomposes. Returns what happened. */
-function layEnsemble(c: Composition, x: number, z: number, yaw?: number, asDrawn = false): { ok: boolean; msg: string } {
+function layEnsemble(c: Composition, x: number, z: number, yaw?: number, asDrawn = false, level?: number): { ok: boolean; msg: string } {
   const f = yaw === undefined ? fitEnsemble(c, x, z) : dropOnRoads(c, asDrawn ? [] : realRoads(), x, z, yaw)
   if (!f.ok) return { ok: false, msg: t(('err.plRoad.' + f.why) as K, { name: c.name }) }
   const wet = asDrawn ? 0 : wetShare(f.parcel, f.x, f.z, f.yaw, waterDepthAt())
   if (wet > WET_MAX) return { ok: false, msg: t('err.plWet', { name: c.name, p: Math.round(wet * 100) }) }
-  const zn = makeEnsemble(islandHeightAt, { id: nextZoneId(zones, 'site'), parcel: f.parcel, x: f.x, z: f.z, yaw: f.yaw, seed: num('plSeed') })
+  const zn = makeEnsemble(islandHeightAt, { id: nextZoneId(zones, 'site'), parcel: f.parcel, x: f.x, z: f.z, yaw: f.yaw, seed: num('plSeed'), level })
   if (!zn || !zn.entities.length) return { ok: false, msg: t('err.zoneEmpty') }
   clearUnderParcel(clearWorld(), zn); ripaSig = ripaSigOf()
   zones.push(zn)
@@ -6075,11 +6077,13 @@ function placePlan(list: PlanItem[], own: EnsembleJson[] = []) {
     if (c && q.bridge) {
       const g = gapAt(roadGaps(), q.x, q.z)
       if (!g) return { ok: false, msg: t('err.plGap', { name: q.parcel }) }
-      const r = layEnsemble(c, g.x, g.z, g.yaw, true)
-      if (r.ok) noBridge.add(gapKey(g.gap))
+      // the deck lies at the height of the road ends, not on the ground its pivot falls on
+      const back = (p: [number, number]) => { const L = Math.hypot(p[0] - g.x, p[1] - g.z) || 1; return islandHeightAt(p[0] + ((p[0] - g.x) / L) * 2, p[1] + ((p[1] - g.z) / L) * 2) }
+      const r = layEnsemble(c, g.x, g.z, g.yaw, true, Math.round(((back(g.gap.from) + back(g.gap.to)) / 2) * 100) / 100)
+      if (r.ok) { noBridge.add(gapKey(g.gap)); zones[zones.length - 1].deck = deckEnds(c.size, g.x, g.z, g.yaw) }
       return { ok: r.ok, msg: `${r.msg} (${g.length.toFixed(1)} m)` }
     }
-    return c ? layEnsemble(c, q.x, q.z, q.yaw, !!drawn) : { ok: false, msg: t('err.plUnknown', { name: q.parcel }) }
+    return c ? layEnsemble(c, q.x, q.z, q.yaw, !!drawn, q.level) : { ok: false, msg: t('err.plUnknown', { name: q.parcel }) }
   })
   const n = said.filter((q) => q.ok).length
   if (n) { coastAroundParcels(); recompose(true); setInfo(); zoneInfo(); refreshSteps() }

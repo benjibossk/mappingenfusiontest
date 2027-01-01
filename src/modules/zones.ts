@@ -36,6 +36,8 @@ export interface ZoneItem {
   warnings: string[]
   /** where the access road should arrive (airfield apron, base gate) */
   access?: [number, number]
+  /** bridge parcel of a plan: the two ends of its deck, which the cut road must reach */
+  deck?: [[number, number], [number, number]]
   /** dam embankment (dam.ts) sculpted into the relief by applyZones */
   dam?: { d: Dam; crestHalf: number; slope: number }
   /** port: dredged basin + flat apron (harbour.ts) sculpted by applyZones */
