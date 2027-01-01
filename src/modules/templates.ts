@@ -73,7 +73,7 @@ export function parcelItems(parcels: Parcel[], groundAt: (x: number, z: number) 
     const a = (q.yaw * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a)
     return kept(p).map((i, k) => {
       const x = q.x + i.x * c + i.z * s, z = q.z - i.x * s + i.z * c
-      const e: ProjectEntity = { id: p.free && k === 0 ? q.id : `${q.id}P${k}`, prefab: i.p, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, yaw: Math.round(q.yaw + i.yaw) }
+      const e: ProjectEntity = { id: p.free && k === 0 ? q.id : `${q.id}P${k}`, prefab: p.free && k === 0 ? q.prefab : i.p, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, yaw: Math.round(q.yaw + i.yaw) }
       if (i.y > ON_GROUND) e.ycm = Math.round((groundAt(x, z) + i.y) * 100)
       return e
     })

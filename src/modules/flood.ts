@@ -1,0 +1,82 @@
+// Flooded land (a marsh outline with a fixed water level): the surface is a set of plain rectangles at that level.
+// Nothing is carved and nothing is cut: ground above the level simply hides the sheet, so roads on their banks,
+// farm mounds and islands stay dry. The vanilla lake generator takes at most 60 points about 26 m apart, hence tiles.
+import type { ProjectShape } from '../project'
+import { WATER_TYPES } from './water'
+
+export interface FloodArea { id: string; pts: number[]; level: number }
+interface Grid { cols: number; rows: number; step: number; minX: number; minZ: number }
+type Rect = [number, number, number, number]
+
+export const FLOOD_TILE = 384 // m, longest side of one sheet (4 x 384 / 26 = 59 points)
+const BLOCK = 12 // m, size of the blocks the sheets are made of (FLOOD_TILE is a power of two of them: tiles halve exactly)
+const SHALLOW = 0.05 // m, less water than this is not worth a sheet
+
+/** rectangles [x0, z0, x1, z1] that cover the ground of the outline lying under the level, and no low ground outside it */
+export function floodRects(f: FloodArea, H: ArrayLike<number>, g: Grid): Rect[] {
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity
+  for (let i = 0; i < f.pts.length; i += 2) { x0 = Math.min(x0, f.pts[i]); x1 = Math.max(x1, f.pts[i]); z0 = Math.min(z0, f.pts[i + 1]); z1 = Math.max(z1, f.pts[i + 1]) }
+  const gx1 = g.minX + (g.cols - 1) * g.step, gz1 = g.minZ + (g.rows - 1) * g.step
+  x0 = g.minX + Math.floor((Math.max(x0, g.minX) - g.minX) / BLOCK) * BLOCK
+  z0 = g.minZ + Math.floor((Math.max(z0, g.minZ) - g.minZ) / BLOCK) * BLOCK
+  const nc = Math.floor((Math.min(x1, gx1) - x0) / BLOCK), nr = Math.floor((Math.min(z1, gz1) - z0) / BLOCK)
+  if (nc < 1 || nr < 1) return []
+  // one block: 1 = has flooded ground, 2 = mostly low ground that stayed dry (never covered), 0 = high ground
+  const kind = new Uint8Array(nc * nr), per = Math.max(2, Math.round(BLOCK / g.step)), n = f.pts.length / 2
+  const inArea = new Int16Array(nc * nr), low = new Int16Array(nc * nr)
+  for (let r = 0; r < nr * per; r++) {
+    const z = z0 + ((r + 0.5) * BLOCK) / per, cross: number[] = []
+    for (let i = 0, j = n - 1; i < n; j = i, i++) {
+      const az = f.pts[i * 2 + 1], bz = f.pts[j * 2 + 1]
+      if (az > z !== bz > z) cross.push(f.pts[i * 2] + ((z - az) / (bz - az)) * (f.pts[j * 2] - f.pts[i * 2]))
+    }
+    cross.sort((a, b) => a - b)
+    let k = 0
+    for (let c = 0; c < nc * per; c++) {
+      const x = x0 + ((c + 0.5) * BLOCK) / per
+      while (k < cross.length && cross[k] <= x) k++
+      const h = H[Math.min(g.rows - 1, Math.round((z - g.minZ) / g.step)) * g.cols + Math.min(g.cols - 1, Math.round((x - g.minX) / g.step))]
+      if (h > f.level - SHALLOW) continue
+      const b = Math.floor(r / per) * nc + Math.floor(c / per)
+      if (k % 2) inArea[b]++; else low[b]++
+    }
+  }
+  for (let b = 0; b < kind.length; b++) kind[b] = low[b] > inArea[b] ? 2 : inArea[b] ? 1 : 0
+  // the traced outline is good to some 25 m: low ground that close to the water may be covered (fewer, larger sheets)
+  const first = kind.slice()
+  for (let r = 0; r < nr; r++) for (let c = 0; c < nc; c++) {
+    if (first[r * nc + c] !== 2) continue
+    search: for (let i = Math.max(0, r - 2); i <= Math.min(nr - 1, r + 2); i++) for (let j = Math.max(0, c - 2); j <= Math.min(nc - 1, c + 2); j++) if (first[i * nc + j] === 1) { kind[r * nc + c] = 0; break search }
+  }
+  // regular tiles, trimmed to what they flood; a tile with low dry ground in it is cut in four until it has none
+  const out: Rect[] = [], max = Math.floor(FLOOD_TILE / BLOCK)
+  const tile = (c0: number, r0: number, size: number) => {
+    let a = Infinity, b = Infinity, c = -1, d = -1, keepDry = false
+    for (let r = r0; r < Math.min(nr, r0 + size); r++) for (let q = c0; q < Math.min(nc, c0 + size); q++) if (kind[r * nc + q] === 1) { a = Math.min(a, q); c = Math.max(c, q); b = Math.min(b, r); d = Math.max(d, r) }
+    if (c < 0) return
+    for (let r = b; r <= d && !keepDry; r++) for (let q = a; q <= c; q++) if (kind[r * nc + q] === 2) { keepDry = true; break }
+    if (!keepDry) { out.push([x0 + a * BLOCK, z0 + b * BLOCK, x0 + (c + 1) * BLOCK, z0 + (d + 1) * BLOCK]); return }
+    const h = size / 2
+    tile(c0, r0, h); tile(c0 + h, r0, h); tile(c0, r0 + h, h); tile(c0 + h, r0 + h, h)
+  }
+  for (let r = 0; r < nr; r += max) for (let c = 0; c < nc; c += max) tile(c, r, max)
+  return out
+}
+
+/** the sheets as vanilla lakes; the lift may be negative: a corner under a bank still lies at the water level */
+export function floodShapes(floods: FloodArea[], H: ArrayLike<number>, g: Grid, groundAt: (x: number, z: number) => number): ProjectShape[] {
+  const out: ProjectShape[] = [], r2 = (v: number) => Math.round(v * 100) / 100
+  for (const f of floods) floodRects(f, H, g).forEach(([x0, z0, x1, z1], k) => {
+    const pts: number[] = []
+    // clockwise seen from above, like the other lakes
+    const side = (ax: number, az: number, bx: number, bz: number) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 26))
+      for (let i = 0; i < n; i++) pts.push(ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n)
+    }
+    side(x0, z0, x0, z1); side(x0, z1, x1, z1); side(x1, z1, x1, z0); side(x1, z0, x0, z0)
+    const lift: number[] = []
+    for (let i = 0; i < pts.length; i += 2) lift.push(r2(f.level - groundAt(pts[i], pts[i + 1])))
+    out.push({ id: `FLOOD_${f.id}_${k + 1}`, kind: 'polyline', closed: true, points: pts.map(r2), generator: WATER_TYPES.lake.generator, lift })
+  })
+  return out
+}

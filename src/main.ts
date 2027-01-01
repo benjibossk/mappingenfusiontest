@@ -71,7 +71,7 @@ let existing: Existing = { objects: [], shapes: [] }
 interface Removed { f: 'ROAD_' | 'WATER_' | 'ANY'; x: number; z: number }
 let removed: Removed[] = []
 /** forests and field areas brought from OpenStreetMap (realWorld.ts): forests are sent as forest generators */
-interface MapArea { id: string; kind: 'forest' | 'field' | 'beach' | 'dune'; leaf?: 'broad' | 'needle' | 'mixed'; tall?: 'low' | 'mid' | 'high'; pts: number[]; code?: number; holes?: number[][]; stage?: 'mature' | 'juvenile' | 'thinned' | 'clearcut'; logs?: ProdLog[] } // stage/logs: production forest (prodforest.ts)
+interface MapArea { id: string; kind: 'forest' | 'field' | 'beach' | 'dune'; leaf?: 'broad' | 'needle' | 'mixed'; tall?: 'low' | 'mid' | 'high'; pts: number[]; code?: number; level?: number; holes?: number[][]; stage?: 'mature' | 'juvenile' | 'thinned' | 'clearcut'; logs?: ProdLog[] } // stage/logs: production forest (prodforest.ts)
 let areas: MapArea[] = []
 /** land cover per terrain vertex from ESA WorldCover (realWorld.ts), painted under the areas */
 let landCover: { cols: number; data: Uint8Array } | null = null
@@ -175,6 +175,8 @@ import type { ReliefMasks } from './modules/gaeaRelief'
 import { REF_MAPS, loadRefMap, refHeights, refBuildings, refFences, forestMask, maskOutlines, mapStats, treesPerHa, polyArea, type RefMap, type RefMapId, type MapStats, type StatRoad } from './modules/refMap'
 import { parcelItems, parcelPool, type Parcel } from './modules/templates'
 import { swapToParcels } from './modules/parcelSwap'
+import { buildingPack } from './modules/buildingPack'
+import { floodShapes, type FloodArea } from './modules/flood'
 import { libraryParcels, openParcels } from './parcels'
 import { ProjectStore, indexedKV, memoryKV, type ProjectMeta } from './projects'
 import { SECTIONS, SECTION_STEPS, SECTION_TILES, followStep, startState, type Level, type NavState, type Section, type Tile } from './nav'
@@ -1880,6 +1882,11 @@ function recompose(final: boolean) {
         if (H[k] < top) lift[k] = (top - H[k]) * Math.min(1, beds.weight[k] * 1.5)
       }
       for (let k = 0; k < H.length; k++) H[k] += lift[k]
+    }
+    // flooded land (flood.ts): the road bed stays 0.5 m over the water sheet, whatever the marsh floor is
+    for (const f of floodAreas()) {
+      const m = rasterCover(g, [{ kind: 'field' as const, code: 13, pts: f.pts }])
+      if (m) for (let k = 0; k < H.length; k++) if (m[k] === 13 && beds.weight[k] >= 0.3 && H[k] > -1.5 && H[k] < f.level + 0.5) H[k] += (f.level + 0.5 - H[k]) * Math.min(1, beds.weight[k] * 1.5)
     }
   }
   if (final) {
@@ -4611,7 +4618,7 @@ function applyRealPlace(r: RealPlace) {
     for (const x of o.lakes) waters.push({ id: nextWaterId('lake'), type: 'lake', pts: x, width: 0, depth: 2 })
     // marshes: wet grass cover (code 13), no invented water: only the mapped lakes / rivers hold water
     marshKinds.clear(); o.wetlands.forEach((_x, k) => marshKinds.set(`MARSH_OSM_${k + 1}`, o.wetlandKinds?.[k] ?? ''))
-    o.wetlands.forEach((x, k) => areas.push({ id: `MARSH_OSM_${k + 1}`, kind: 'field', code: 13, pts: x }))
+    o.wetlands.forEach((x, k) => areas.push({ id: `MARSH_OSM_${k + 1}`, kind: 'field', code: 13, pts: x, ...(o.wetlandLevels?.[k] !== undefined ? { level: o.wetlandLevels[k] } : {}) }))
     for (const s of o.sites) if (dry(s.x, s.z)) sites.push({ id: nextSiteId(s.kind), x: s.x, z: s.z, kind: s.kind, ...(s.name ? { name: s.name } : {}) })
     o.forests.forEach((f, k) => areas.push({ id: `FOREST_OSM_${k + 1}`, kind: 'forest', leaf: f.leaf, ...(f.tall ? { tall: f.tall } : {}), pts: f.pts }))
     o.fields.forEach((f, k) => areas.push({ id: `FIELD_OSM_${k + 1}`, kind: 'field', pts: f, code: o.fieldCodes?.[k] }))
@@ -4655,11 +4662,11 @@ function applyRealPlace(r: RealPlace) {
         for (const [row, line] of [h, offsetLine(h, 1.6)].entries()) result!.shapes.push({ id: `${src}_Hedge_${result!.shapes.length}${row ? 'b' : ''}`, kind: 'spline', closed: false, points: line.flat().map((v) => Math.round(v * 100) / 100), generator: row ? GENERATORS.hedgeCorylus01 : hedgeGen(h), ...hedgeParams(row) })
       })
     }
-    if (o.buildings.length) { const b = osmBuildings(o.buildings, undefined, roads, new Set(o.churches)); settled = b.placed.filter((p) => p.corners.every((_, i) => i % 2 === 1 || dry(p.corners[i], p.corners[i + 1]))); bSkipped = b.skipped + b.placed.length - settled.length; bMerged = b.merged; setInfo() 
+    if (o.buildings.length) { const b = osmBuildings(o.buildings, buildingPack() ?? undefined, roads, new Set(o.churches), r.west); settled = b.placed.filter((p) => p.corners.every((_, i) => i % 2 === 1 || dry(p.corners[i], p.corners[i + 1]))); bSkipped = b.skipped + b.placed.length - settled.length; bMerged = b.merged; setInfo() 
       // shared walled lots around the real houses (realLots.ts), once the buildings are final
       const lots = () => { const l = realLots(settled, roads, { biome: currentBiome, seed: num('tSeed'), dry, hedges: result?.hedges }); setGardens = l.gardens; setParcels = l.parcels; setCovered = l.covered }
       // WW2 parcels instead of the plain buildings where one fits (farmyard, town house, church square)
-      if (r.parcels) { const list = settled; const gen: Promise<void> = loadParcels().catch(() => [] as Parcel[]).then((ps) => { if (settled !== list) return; const n = swapToParcels(list, ps, roads, dry); if (n) toast(`${n} ${t('rw.parcelsDone')}`); lots(); setInfo(); draw() }).finally(() => { if (lotsGen === gen) lotsGen = null }); lotsGen = gen }
+      if (r.parcels) { const list = settled; const gen: Promise<void> = loadParcels().catch(() => [] as Parcel[]).then((ps) => { if (settled !== list) return; const n = swapToParcels(list, ps, roads, dry, !!buildingPack()); if (n) toast(`${n} ${t('rw.parcelsDone')}`); lots(); setInfo(); draw() }).finally(() => { if (lotsGen === gen) lotsGen = null }); lotsGen = gen }
       else lots()
     }
     // WW2 Atlantic Wall belt on the north beach (vanilla hedgehogs, wire, trenches, MG nests, bunkers)
@@ -5312,11 +5319,13 @@ function waterAndRoads(): Project {
 }
 function allWaterShapes() {
   if (!island || !preWater) return []
-  return waterShapes(waters, preWater, island.heights, island.grid)
+  return [...waterShapes(waters, preWater, island.heights, island.grid), ...floodShapes(floodAreas(), island.heights, island.grid, islandHeightAt)]
 }
+/** marshes with a fixed water level (flood_level=* on the outline) */
+function floodAreas(): FloodArea[] { return areas.flatMap((a) => (a.level !== undefined && a.pts.length >= 6 ? [{ id: a.id, pts: a.pts, level: a.level }] : [])) }
 $<HTMLButtonElement>('wSend').addEventListener('click', () =>
   run(t('run.l.water'), async () => {
-    if (!island || !waters.length) throw new Error(t('err.noWater'))
+    if (!island || (!waters.length && !floodAreas().length)) throw new Error(t('err.noWater'))
     return toWb(waterAndRoads())
   }),
 )

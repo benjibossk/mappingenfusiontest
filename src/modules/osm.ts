@@ -36,6 +36,7 @@ export interface OsmResult {
   lakes: number[][]
   wetlands: number[][] // marsh outlines (flooded in 1944)
   wetlandKinds?: string[] // wetland=* subtype per outline ('' when untagged)
+  wetlandLevels?: (number | undefined)[] // flood_level=* per outline: water surface in metres, for land flooded on purpose
   beaches: { pts: number[]; dune: boolean }[] // natural=beach/sand/dune
   hedges: number[][] // hedgerow polylines, local metres
   forests: { pts: number[]; leaf: 'broad' | 'needle' | 'mixed'; tall?: 'low' | 'mid' | 'high' }[]
@@ -232,7 +233,7 @@ export function osmToMap(data: unknown, toLocal: (lon: number, lat: number) => P
     } else if (rule.layer === 'lake') {
       for (const r of polys(wayRings())) if (area(r) > p.minArea!) out.lakes.push(ringPts(r, p.tolerance!))
     } else if (rule.layer === 'wetland') {
-      for (const r of polys(wayRings())) if (area(r) > p.minArea!) { out.wetlands.push(ringPts(r, p.tolerance!)); out.wetlandKinds!.push(t.wetland ?? '') }
+      for (const r of polys(wayRings())) if (area(r) > p.minArea!) { out.wetlands.push(ringPts(r, p.tolerance!)); out.wetlandKinds!.push(t.wetland ?? ''); const lv = Number.parseFloat(t.flood_level ?? ''); (out.wetlandLevels ??= []).push(Number.isFinite(lv) ? lv : undefined) }
     } else if (rule.layer === 'beach') {
       for (const r of polys(wayRings())) if (area(r) > p.minArea!) out.beaches.push({ pts: ringPts(r, p.tolerance!), dune: t.natural === 'dune' })
     } else if (rule.layer === 'hedge') {
