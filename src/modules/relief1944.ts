@@ -98,9 +98,35 @@ function landToSea(w: WorldExport, h: number[]): Float32Array {
   return d
 }
 
+/** a cutting or fill dug after the war: the ground inside the outline is rebuilt from its rim, as a smooth sheet */
+export function smoothEarthworks(w: WorldExport, rings: number[][]): number {
+  const { cols, rows, heights: h } = w, mask = new Int32Array(rings.length ? cols * rows : 0)
+  rings.forEach((r, i) => rasterRing(w, r, mask, i + 1))
+  const cells: number[][] = rings.map(() => [])
+  for (let k = 0; k < mask.length; k++) if (mask[k]) cells[mask[k] - 1].push(k)
+  let done = 0
+  for (const own of cells) {
+    // the map edge has no rim to read
+    const list = own.filter((k) => k % cols > 0 && k % cols < cols - 1 && k >= cols && k < cols * (rows - 1))
+    if (!list.length) continue
+    const inside = new Set(list), rim: number[] = []
+    for (const k of list) for (const q of [k - 1, k + 1, k - cols, k + cols]) if (!inside.has(q)) rim.push(h[q])
+    const mean = rim.reduce((s, v) => s + v, 0) / rim.length
+    for (const k of list) h[k] = mean
+    for (let i = 0; i < 4000; i++) {
+      let move = 0
+      for (const k of list) { const v = (h[k - 1] + h[k + 1] + h[k - cols] + h[k + cols]) / 4, d = (v - h[k]) * 1.8; h[k] += d; move = Math.max(move, Math.abs(d)) }
+      if (move < 0.001) break
+    }
+    done += list.length
+  }
+  return done
+}
+
 /** applies the 1944 corrections to world.heights in place (heights in metres above sea, already exaggerated by
  *  `exag`: the offsets are scaled the same way) */
 export function relief1944(world: WorldExport, osm: OsmResult, exag = 1, o: Relief1944Options = RELIEF1944_DEFAULTS): Relief1944Stats {
+  if (osm.earthworks?.length) smoothEarthworks(world, osm.earthworks)
   const { cols, rows } = world, n = cols * rows, h = world.heights
   const src = Float32Array.from(h) // profiles are read on the untouched DEM
   const stats: Relief1944Stats = { embankmentCells: 0, causewayCells: 0, foreshoreCells: 0, seawallCells: 0 }

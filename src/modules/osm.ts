@@ -47,6 +47,7 @@ export interface OsmResult {
   buildings: number[][] // footprints, open rings, local metres
   churches?: number[][] // the same rings, those that are churches or chapels
   bunkers?: number[][] // footprints of bunkers, left out of the buildings
+  earthworks?: number[][] // outlines of later cuttings and fills (earthworks=modern), smoothed away in the 1944 relief
 }
 
 type Pt = [number, number]
@@ -209,6 +210,7 @@ export function osmToMap(data: unknown, toLocal: (lon: number, lat: number) => P
     const t = el.tags ?? {}
     // classify every element the data holds, like before the rule table (a saved Overpass file may hold
     // more than the ticked boxes); the boxes only shape the query
+    if (o.era1944 && t.earthworks === 'modern' && el.type === 'way' && el.geometry) { for (const r of polys([loc(el.geometry)])) (out.earthworks ??= []).push(flat(r.slice(0, -1))); continue }
     if (o.era1944 && isPostWar(t)) continue
     const rule = classify(el.type, t, () => true)
     if (!rule) continue
