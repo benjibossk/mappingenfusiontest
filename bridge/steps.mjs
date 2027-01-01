@@ -83,7 +83,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * During a step: sample the Workbench every MG_MEM_SAMPLE_MS (default 2000 ms). Above MG_MEM_KILL_GB (default 16)
  * private bytes, or under MG_MIN_FREE_KILL_GB (default 4) free commit, the step is aborted: the Workbench is
  * restarted by MG_WB_RESTART_CMD (the world holds the previous step's save), else killed if it is a Mapgenerator
- * Workbench. The step then fails and a resend resumes it. stop() returns the peak seen.
+ * Workbench (MG_WB_MATCH: other text looked for in its command line, for a project that depends on Mapgenerator). The step then fails and a resend resumes it. stop() returns the peak seen.
  */
 export function watchStep(port, log = console.log) {
   const killGB = Number(process.env.MG_MEM_KILL_GB ?? 16), minFree = Number(process.env.MG_MIN_FREE_KILL_GB ?? 4);
@@ -101,7 +101,7 @@ export function watchStep(port, log = console.log) {
         on = false;
         const cmd = process.env.MG_WB_RESTART_CMD
           ? ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", process.env.MG_WB_RESTART_CMD, String(m.pid)]
-          : ["-NoProfile", "-Command", `$p=Get-CimInstance Win32_Process -Filter "ProcessId=${m.pid}"; if($p -and $p.Name -like 'ArmaReforgerWorkbench*' -and $p.CommandLine -match 'Mapgenerator'){Stop-Process -Id ${m.pid} -Force; 'killed'} else {'not my Workbench'}`];
+          : ["-NoProfile", "-Command", `$p=Get-CimInstance Win32_Process -Filter "ProcessId=${m.pid}"; if($p -and $p.Name -like 'ArmaReforgerWorkbench*' -and $p.CommandLine -match '${(process.env.MG_WB_MATCH ?? 'Mapgenerator').replace(/[^\w.|-]/g, '')}'){Stop-Process -Id ${m.pid} -Force; 'killed'} else {'not my Workbench'}`];
         execFile("powershell.exe", cmd, { windowsHide: true, timeout: 900_000 }, (e, out) => log(`[steps] abort: ${e ? e.message : String(out).trim().slice(-200)}`));
         break;
       }
