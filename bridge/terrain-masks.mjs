@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
 import { cleanColour, hillshade } from "./satmap-clean.mjs";
-import { enforcePixelBlocks, limitPixelBlocks, paintMasks, roadLayers, sampler } from "../src/shared/maskPaint.mjs";
+import { blocksFill, enforcePixelBlocks, fillIndex, limitPixelBlocks, paintMasks, roadLayers, sampler } from "../src/shared/maskPaint.mjs";
 
 export { enforcePixelBlocks, limitPixelBlocks, paintMasks, roadLayers };
 
@@ -78,6 +78,7 @@ export function writeSatellite(outFile, side, terrainSize, surfaces, colours, ba
   const biome = o.biome;
   const mPerPx = terrainSize / (side - 1);
   const samplers = surfaces.map((s) => ({ name: s.name, c: colours[s.name] ?? [128, 128, 128], f: sampler(s) }));
+  const fills = fillIndex(side, mPerPx, roads);
   const layers = roadLayers(side, mPerPx, roads);
   const roadCol = [...layers].map(([name, a]) => ({ name, c: colours[name] ?? [90, 90, 90], a }));
   writeFileSync(outFile, png(side, (col, row) => {
@@ -92,14 +93,22 @@ export function writeSatellite(outFile, side, terrainSize, surfaces, colours, ba
       const rc = cleanColour(name, c, x, z, seed, biome);
       for (let k = 0; k < 3; k++) racc[k] += Math.min(255, rc[k]) * w;
     }
-    let total = 0;
+    let total = 0, kept = 0;
     const acc = [0, 0, 0];
     for (const { name, c, f } of samplers) {
       const w = Math.min(Math.max(f(x, z), 0), 1);
       if (!w) continue;
+      if (blocksFill(name)) kept += w;
       total += w;
       const cc = cleanColour(name, c, x, z, seed, biome);
       for (let k = 0; k < 3; k++) acc[k] += Math.min(255, cc[k]) * w;
+    }
+    const parcel = fills?.idx[row * side + col];
+    if (parcel && kept <= 0.5) {
+      const name = fills.names[parcel - 1];
+      const cc = cleanColour(name, colours[name] ?? [128, 128, 128], x, z, seed, biome);
+      for (let k = 0; k < 3; k++) acc[k] = Math.min(255, cc[k]);
+      total = 1;
     }
     const land = Math.min(total, 1) + road * (1 - Math.min(total, 1));
     if (total < 1) for (let k = 0; k < 3; k++) acc[k] += background[k] * (1 - total);

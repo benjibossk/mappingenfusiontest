@@ -100,7 +100,7 @@
     "roll": 0
    },
    {
-    "p": "{A208248B503EF831}Prefabs/Props/Civilian/Cart_01.et",
+    "p": "{FBC8A28A5C908D2F}Prefabs/Props/Agriculture/Cartwheel_01.et",
     "x": 7.5,
     "z": -20,
     "y": 0,
@@ -661,7 +661,7 @@
     "roll": 0
    },
    {
-    "p": "{A208248B503EF831}Prefabs/Props/Civilian/Cart_01.et",
+    "p": "{FBC8A28A5C908D2F}Prefabs/Props/Agriculture/Cartwheel_01.et",
     "x": 7.5,
     "z": -20,
     "y": 0,
@@ -1249,7 +1249,7 @@
     "roll": 0
    },
    {
-    "p": "{A208248B503EF831}Prefabs/Props/Civilian/Cart_01.et",
+    "p": "{FBC8A28A5C908D2F}Prefabs/Props/Agriculture/Cartwheel_01.et",
     "x": 7.5,
     "z": -20,
     "y": 0,
@@ -2434,7 +2434,7 @@
     "roll": 0
    },
    {
-    "p": "{A208248B503EF831}Prefabs/Props/Civilian/Cart_01.et",
+    "p": "{FBC8A28A5C908D2F}Prefabs/Props/Agriculture/Cartwheel_01.et",
     "x": 10,
     "z": -16,
     "y": 0,

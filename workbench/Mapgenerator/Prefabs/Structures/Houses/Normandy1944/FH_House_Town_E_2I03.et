@@ -1,0 +1,10 @@
+SCR_DestructibleBuildingEntity : "{FD91931F589C05BF}Prefabs/Structures/Houses/Town/House_Town_E_2I03/House_Town_E_2I03_Base.et" {
+ ID "F0DBA538AC2A0552"
+ coords 1311 0.011 2766.525
+ {
+  GenericEntity : "{199BC40BAA3C3984}Prefabs/Structures/Houses/Normandy1944/FH_House_Town_E_2I03_furniture_01.et" {
+   ID "5ABED3EA4DAEFBF1"
+   coords 0 0 0
+  }
+ }
+}

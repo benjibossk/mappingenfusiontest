@@ -9,19 +9,25 @@
 export type Pt = [number, number]
 
 export const CODE_CROP = 4, CODE_PLOUGHED = 8, CODE_PASTURE = 11, CODE_ORCHARD = 12
+/** real (RPG) crop parcels in June: ripening cereal (paler), tilled ground, green cereal */
+export const CODE_RIPE_CEREAL = 14, CODE_TILLED = 15, CODE_GREEN_CEREAL = 16
 
 const WFS = 'https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&OUTPUTFORMAT=application/json&SRSNAME=EPSG:4326'
 export const IGN_HEDGES = 'HAIES.BOCAGES:haie'
 export const IGN_RPG = 'RPG.LATEST:parcelles_graphiques'
 
-interface Feat { geometry: { type: string; coordinates: unknown } | null; properties: Record<string, unknown> }
+interface Feat { id?: string; geometry: { type: string; coordinates: unknown } | null; properties: Record<string, unknown> }
+
+/** paging needs a stable sort; the server refuses gml_id ("Illegal property name"), each layer has its own key */
+const WFS_SORT: Record<string, string> = { [IGN_HEDGES]: 'cleabs', [IGN_RPG]: 'num_parcel' }
 
 /** every feature of a Géoplateforme WFS layer in a lon/lat box, paged, responses kept in the browser cache */
 export async function fetchWfs(layer: string, s: number, w: number, n: number, e: number, onPage?: (k: number) => void): Promise<Feat[]> {
   const out: Feat[] = [], page = 5000
+  const seen = new Set<string>(), sort = WFS_SORT[layer]
   const cache = typeof caches !== 'undefined' ? await caches.open('rm-ign-wfs').catch(() => null) : null
   for (let start = 0, k = 1; ; start += page, k++) {
-    const url = `${WFS}&TYPENAMES=${layer}&COUNT=${page}&STARTINDEX=${start}&SORTBY=gml_id`
+    const url = `${WFS}&TYPENAMES=${layer}&COUNT=${page}&STARTINDEX=${start}${sort ? `&SORTBY=${sort}` : ''}`
       + `&BBOX=${s.toFixed(5)},${w.toFixed(5)},${n.toFixed(5)},${e.toFixed(5)},urn:ogc:def:crs:EPSG::4326`
     let r = cache ? await cache.match(url) : undefined
     if (!r) {
@@ -30,7 +36,7 @@ export async function fetchWfs(layer: string, s: number, w: number, n: number, e
       if (cache) await cache.put(url, r.clone()).catch(() => undefined)
     }
     const j = (await r.json()) as { features: Feat[] }
-    out.push(...j.features)
+    for (const f of j.features) { if (f.id) { if (seen.has(f.id)) continue; seen.add(f.id) } out.push(f) }
     onPage?.(k)
     if (j.features.length < page) return out
   }
@@ -41,8 +47,9 @@ export function rpgCode(group: string | number | undefined): number {
   const g = Number(group)
   if (g === 20 || g === 22) return CODE_ORCHARD // vergers, fruits à coque
   if (g === 2 || g === 16 || g === 17 || g === 18 || g === 19 || g === 28) return CODE_PASTURE // maïs (fourrage, post-war), fourrage, prairies, divers
-  if (g === 11 || g === 25) return CODE_PLOUGHED // gel, légumes
-  return g > 0 ? CODE_CROP : CODE_PASTURE
+  if (g === 11 || g === 25) return CODE_TILLED // gel, légumes
+  if (g === 3 || g === 4) return CODE_RIPE_CEREAL // orge, autres céréales: turning in early June
+  return g > 0 ? CODE_GREEN_CEREAL : CODE_PASTURE
 }
 
 type ToLocal = (lon: number, lat: number) => Pt

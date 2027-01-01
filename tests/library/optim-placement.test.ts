@@ -33,7 +33,7 @@ test('slope tilt: fences / props follow the slope, buildings and trees stay upri
   assert.equal(alignsToSlope({ id: 'B', prefab: '{X}Prefabs/Props/Crate.et', ycm: 500 }), false)
   // facing east (yaw 90): the slope is along the prefab's forward axis -> pitch only
   const [p, r] = slopeTilt(h, 0, 0, 90)
-  assert.equal(p, -11)
+  assert.equal(p, 11) // positive pitch raises the front, which is uphill here
   assert.equal(r, 0)
   // facing north: the slope is sideways -> roll only
   const [p2, r2] = slopeTilt(h, 0, 0, 0)
@@ -44,11 +44,43 @@ test('slope tilt: fences / props follow the slope, buildings and trees stay upri
     { id: 'H', prefab: '{X}Prefabs/Structures/Houses/House_01.et', x: 0, z: 0, yaw: 90 },
     { id: 'G', prefab: '{X}Prefabs/Props/Crate.et', x: 0, z: 0, yaw: 0 },
   ], h)
-  assert.equal(es[0].pitch, -11)
+  assert.equal(es[0].pitch, 11)
   assert.equal(es[1].pitch, undefined)
   // flat ground: nothing written
   assert.equal(es[2].roll, -11)
   assert.equal(withSlopeTilt([{ id: 'G', prefab: '{X}Prefabs/Props/Crate.et', x: 0, z: 0, yaw: 0 }], () => 5)[0].pitch, undefined)
+})
+
+test('slope tilt: every corner of a tilted piece lands on a plane slope, whatever its yaw (engine rotation)', () => {
+  // Math3D.AnglesToMatrix("70 15 45") in the game: right 0.414 -0.683 -0.602, forward 0.908 0.259 0.330 (yaw pitch roll);
+  // so the height of a local point is z * sin(pitch) - x * sin(roll) * cos(pitch)
+  const h = (x: number, z: number) => x * 0.14 + z * 0.05, rad = Math.PI / 180
+  for (let yaw = 0; yaw < 360; yaw += 15) {
+    const [p, r] = slopeTilt(h, 0, 0, yaw), s = Math.sin(yaw * rad), c = Math.cos(yaw * rad)
+    for (const [lx, lz] of [[3, 3], [3, -3], [-3, 3], [-3, -3]]) {
+      const y = lz * Math.sin(p * rad) - lx * Math.sin(r * rad) * Math.cos(p * rad)
+      assert.ok(Math.abs(y - h(lx * c + lz * s, lz * c - lx * s)) < 0.08, `yaw ${yaw}`)
+    }
+  }
+})
+
+test('slope tilt: a wall starts on the ground at its pivot and ends on the ground at its far end', () => {
+  const h = (x: number) => x * 0.1
+  const wall = '{X}Prefabs/Structures/Walls/Stone/StoneWall_02/StoneWall_02_4m_v1.et'
+  const tan = (d?: number) => Math.tan(((d ?? 0) * Math.PI) / 180)
+  for (const yaw of [0, 180]) { // along the slope, up then down
+    const [e] = withSlopeTilt([{ id: 'W', prefab: wall, x: 50, z: 0, yaw }], h)
+    const far = 50 + 4 * Math.cos((yaw * Math.PI) / 180)
+    assert.ok(Math.abs(h(50) - tan(e.roll) * 4 - h(far)) < 0.08, `yaw ${yaw}: roll ${e.roll}`)
+  }
+  // a break of slope at the pivot: only the ground under the wall counts
+  const bend = (x: number) => (x < 50 ? 0 : (x - 50) * 0.2)
+  assert.ok(Math.abs(Math.abs(withSlopeTilt([{ id: 'W', prefab: wall, x: 50, z: 0, yaw: 0 }], bend)[0].roll ?? 0) - 11.3) < 0.6)
+})
+
+test('slope tilt: pieces laid on the ground follow it', () => {
+  for (const n of ['Structures/Military/DirtCover_01/DirtCover_01_long.et', 'Props/Garden/VegetableBed_01.et', 'Structures/Military/TrenchOld_01.et', 'Structures/Cemeteries/Grave_01.et'])
+    assert.equal(alignsToSlope({ id: 'L', prefab: '{X}Prefabs/' + n }), true, n)
 })
 
 test('cliff rocks: steepest ranks only, kept off forbidden cells, cliffs face downhill, sunk, scree below', () => {

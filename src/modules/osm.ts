@@ -43,6 +43,7 @@ export interface OsmResult {
   fieldCodes?: number[] // cover code per field (bocage.ts: 4 crop, 8 ploughed, 11 pasture, 12 orchard)
   sites: { x: number; z: number; kind: SiteKind; name: string }[]
   buildings: number[][] // footprints, open rings, local metres
+  churches?: number[][] // the same rings, those that are churches or chapels
 }
 
 type Pt = [number, number]
@@ -242,7 +243,11 @@ export function osmToMap(data: unknown, toLocal: (lon: number, lat: number) => P
     } else if (rule.layer === 'building') {
       if (el.type !== 'way' || !el.geometry) continue
       const r = loc(el.geometry)
-      if (r.length >= 4 && r.every(([x, z]) => x >= 0 && z >= 0 && x <= size && z <= size)) out.buildings.push(flat(r.slice(0, -1)))
+      if (r.length >= 4 && r.every(([x, z]) => x >= 0 && z >= 0 && x <= size && z <= size)) {
+        const ring = flat(r.slice(0, -1))
+        out.buildings.push(ring)
+        if (t.amenity === 'place_of_worship' || /^(church|chapel|cathedral)$/.test(t.building)) (out.churches ??= []).push(ring)
+      }
     } else if (rule.layer === 'field') {
       for (const r of polys(wayRings())) if (area(r) > p.minArea!) { out.fields.push(ringPts(r, p.tolerance!)); (out.fieldCodes ??= []).push(t.landuse === 'orchard' ? 12 : t.landuse === 'meadow' || t.landuse === 'grass' ? 11 : 4) }
     }

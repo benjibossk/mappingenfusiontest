@@ -541,8 +541,8 @@ class MG_ApplyProjectPlugin : WorldEditorPlugin
 #endif
 
 //! "pitch yaw roll" that keeps `yaw` but lays the prefab flat on the terrain slope (banks).
-//! Pitch/roll straight from the slope along the prefab's own axes; the editor's X/Z angles turn the
-//! other way than Math3D.MatrixToAngles assumes (checked in the editor), hence the minus signs.
+//! Pitch/roll straight from the slope along the prefab's own axes, in the Math3D.MatrixToAngles convention
+//! vanilla writes to "angles": positive pitch raises the +Z end, positive roll lowers the +X end.
 string SlopeAngles(WorldEditorAPI api, float x, float z, float yaw)
 {
 	float d = 4;
@@ -550,7 +550,7 @@ string SlopeAngles(WorldEditorAPI api, float x, float z, float yaw)
 	float fx = Math.Sin(r), fz = Math.Cos(r); // prefab +Z (towards the land)
 	float sF = (api.GetTerrainSurfaceY(x + fx * d, z + fz * d) - api.GetTerrainSurfaceY(x - fx * d, z - fz * d)) / (2 * d);
 	float sR = (api.GetTerrainSurfaceY(x + fz * d, z - fx * d) - api.GetTerrainSurfaceY(x - fz * d, z + fx * d)) / (2 * d);
-	float pitch = -Math.Atan2(sF, 1) * Math.RAD2DEG;
+	float pitch = Math.Atan2(sF, 1) * Math.RAD2DEG;
 	float roll = -Math.Atan2(sR, 1) * Math.RAD2DEG;
 	return pitch.ToString() + " " + yaw.ToString() + " " + roll.ToString();
 }

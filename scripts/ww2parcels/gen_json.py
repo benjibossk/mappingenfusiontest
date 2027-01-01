@@ -22,7 +22,7 @@ P = {
     'town3': '{E7EC0E80F0645DFE}Prefabs/Structures/Houses/Town/House_Town_E_2I03/House_Town_E_2I03.et',
     'church': '{0FD764569422DBA7}Prefabs/Structures/Cultural/Churches/ChurchSmall_E_01/ChurchSmall_E_01.et',
     'well': '{52F1B4468BB8AE09}Prefabs/Structures/Infrastructure/Waterworks/Well_01/Well_01.et',
-    'cart': '{A208248B503EF831}Prefabs/Props/Civilian/Cart_01.et',
+    'cart': '{FBC8A28A5C908D2F}Prefabs/Props/Agriculture/Cartwheel_01.et',
     'wheel': '{FBC8A28A5C908D2F}Prefabs/Props/Agriculture/Cartwheel_01.et',
     'trough': '{57237781CE749464}Prefabs/Props/Agriculture/Farm/Trough_01.et',
     'haystack': '{6BEDCCDEE119AC7C}Prefabs/Props/Agriculture/Farm/HaystackSmall_01.et',

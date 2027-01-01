@@ -8,6 +8,25 @@ Versions stay below 1.0.0 while the tool is a work in progress.
 
 ## [Unreleased]
 
+### Added
+- Library parcels: the WW2 Normandy lots and ensembles can be placed by hand, with their own roads, ditches, ponds, streams and craters (dug in 1 m relief patches, bare earth painted). A dry ensemble that would stand in water is refused with a message. Hedges, fields, gardens and houses under it are removed; real roads and power lines stay.
+- Library parcels fit the roads already on the map: the parcel turns and bends to follow them and leaves its own road out.
+- 3D preview of a parcel without the Workbench, with gabled roofs.
+
+### Fixed
+- Roads sent to the Workbench no longer raise "invalid segments" (red cross): neighbouring points are spaced evenly.
+- Parcels: walls, poles and props no longer stand on a road once its corners are rounded; a test checks every parcel.
+- Parcels on a slope: houses, barns, churches and bunkers get a level pad; banks, trenches, garden beds and rubble follow the ground; walls and fences run from ground to ground instead of floating at one end.
+- Tilt on a slope: the forward tilt (pitch) was sent with the wrong sign, so trenches, banks and props facing up or down the slope leaned the wrong way, one side in the air and the other buried. Also fixed for beach banks (plugin) and wooden bridge decks.
+- Trenches: the vanilla trench pieces are hollow shells whose outer edge stops above the ground; earth mounds now close every open side, in the parcels and in the trenches generated on the coast.
+- Village crossroads: the dirt side lanes end on the cobbled street instead of being drawn over it.
+- Stacked or sunk parcel objects keep their exact height on a slope when sent: only rocks are lowered into the ground.
+- Ground masks are no longer written over another map's files: the bridge refuses the export when the world named in the Terrain field is not the one open in the Workbench.
+
+### Changed
+- WW2 coast: each strongpoint now gets a closed trench ring with traverses, communication trenches, sandbags, wire and foxholes, open where a road crosses it. It replaces the single trench line, whose pieces were turned 90 degrees.
+- Real places: houses along a street now get a walled yard, sometimes shared by two or three houses, open on the street side, with fruit trees, hazel and a varied set of props. Walls stop at neighbouring buildings and never cross roads or water. "Send all" now also sends sidewalks, church squares and garden walls.
+
 ## [0.11.0-beta.2] - 2026-11-27
 
 Pre-release. Checked in the real Workbench: the plugin compiles, a picture map sent as an island has a natural coast and a clean audit, Atelier zones send, re-send and delete without touching the heights.

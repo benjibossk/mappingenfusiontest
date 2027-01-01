@@ -104,6 +104,18 @@ export const PROPS = {
   firewoodCrate: '{A13BCC98B8C380C7}Prefabs/Compositions/Misc/SubCompositions/Decorations/Crate_Firewood_01.et',
 } as const
 
+/** yard clutter of real-place lots (base game prefabs, plausible in 1944) */
+export const YARD = {
+  sackPile: '{0879933F4FDD2C2B}Prefabs/Props/Civilian/SackUniversal_01_Pile.et',
+  cartwheel: '{FBC8A28A5C908D2F}Prefabs/Props/Agriculture/Cartwheel_01.et',
+  wheelbarrow: '{6DD0648BB7A52420}Prefabs/Props/Civilian/Wheelbarrow_01.et',
+  brickMedium: '{8937AFC38700A6BA}Prefabs/Props/Construction/BrickPile/BrickPileOld_01_Medium.et',
+  brickSmall: '{E64A1F4EC46ADBF4}Prefabs/Props/Construction/BrickPile/BrickPileOld_01_Small.et',
+  well: '{52F1B4468BB8AE09}Prefabs/Structures/Infrastructure/Waterworks/Well_01/Well_01.et',
+  elder: '{D6EC31A48403A52A}Prefabs/Vegetation/Bush/b_sambucus_nigra_1.et',
+  elder2: '{BAB8054438C72A04}Prefabs/Vegetation/Bush/b_sambucus_nigra_2.et',
+} as const
+
 const w = (p: string, n: number): Weighted => ({ p, w: n })
 
 export const BIOMES: Biome[] = [

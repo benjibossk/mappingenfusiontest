@@ -14,7 +14,7 @@ import { qualityPreset, loadQuality, saveQuality, drawForestTint, type Quality }
 export type { RealLayers } from './drape'
 
 export interface HeightGrid { minX: number; minZ: number; step: number; cols: number; rows: number; heights: ArrayLike<number> } // row 0 = minZ (south)
-export interface Box3D { cx: number; cz: number; w: number; d: number; h: number; yaw: number; toGround?: boolean } // yaw: radians, world X/Z; toGround: from the ground up to the top (bridge piers)
+export interface Box3D { cx: number; cz: number; w: number; d: number; h: number; yaw: number; toGround?: boolean; eaves?: number } // yaw: radians, world X/Z; toGround: from the ground up to the top (bridge piers); eaves: height of the walls under a gabled roof
 export interface View3DData {
   hm: HeightGrid
   sea: number
@@ -291,6 +291,15 @@ export async function open3d(host: HTMLElement, data: View3DData, o: View3DOptio
   const boxGeo = new BoxGeometry(1, 1, 1).translate(0, 0.5, 0)
   const bldMat = new MeshStandardMaterial({ color: 0x8d8578, roughness: 0.9, metalness: 0 }) // OpsTrack building grey-beige
   const blds = data.buildings.length ? new InstancedMesh(boxGeo, bldMat, data.buildings.length) : null
+  // gabled roofs of the houses, ridge along the long side
+  const gabled = data.buildings.filter((b) => b.eaves !== undefined)
+  const roofGeo = new BufferGeometry()
+  {
+    const A = [-0.5, 0, 0.5], B = [0.5, 0, 0.5], C = [0.5, 0, -0.5], D = [-0.5, 0, -0.5], E = [-0.5, 1, 0], F = [0.5, 1, 0]
+    roofGeo.setAttribute('position', new BufferAttribute(new Float32Array([A, B, F, A, F, E, C, D, E, C, E, F, B, C, F, D, A, E].flat()), 3))
+    roofGeo.computeVertexNormals()
+  }
+  const roofs = gabled.length ? new InstancedMesh(roofGeo, new MeshStandardMaterial({ color: 0x5b5d63, roughness: 0.9, metalness: 0 }), gabled.length) : null // slate
   const bridgeMat = bldMat // OpsTrack: decks are the same grey-beige boxes
   const brg = data.bridges?.length ? new InstancedMesh(boxGeo, bridgeMat, data.bridges.length) : null
   // power: one instanced thin box per pole, cables as line segments (8 per span, parabolic sag ~1.5 % of the span)
@@ -386,10 +395,20 @@ export async function open3d(host: HTMLElement, data: View3DData, o: View3DOptio
       data.buildings.forEach((b, i) => {
         tmp.position.set(b.cx, groundAt(b.cx, b.cz) * ex - 0.5, -b.cz)
         tmp.rotation.set(0, b.yaw, 0)
-        tmp.scale.set(b.w, b.h + 0.5, b.d)
+        tmp.scale.set(b.w, (b.eaves ?? b.h) + 0.5, b.d)
         tmp.updateMatrix(); blds.setMatrixAt(i, tmp.matrix)
       })
       blds.instanceMatrix.needsUpdate = true; blds.computeBoundingSphere()
+    }
+    if (roofs) {
+      gabled.forEach((b, i) => {
+        const wide = b.w >= b.d
+        tmp.position.set(b.cx, groundAt(b.cx, b.cz) * ex + b.eaves!, -b.cz)
+        tmp.rotation.set(0, b.yaw + (wide ? 0 : Math.PI / 2), 0)
+        tmp.scale.set(wide ? b.w : b.d, b.h - b.eaves!, wide ? b.d : b.w)
+        tmp.updateMatrix(); roofs.setMatrixAt(i, tmp.matrix)
+      })
+      roofs.instanceMatrix.needsUpdate = true; roofs.computeBoundingSphere()
     }
     if (prp && data.props) {
       data.props.forEach((b, i) => {
@@ -463,6 +482,7 @@ export async function open3d(host: HTMLElement, data: View3DData, o: View3DOptio
   }
   place()
   if (blds) scene.add(blds)
+  if (roofs) scene.add(roofs)
   if (brg) scene.add(brg)
   if (prp) scene.add(prp)
   if (walls) scene.add(walls)

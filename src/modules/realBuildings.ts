@@ -1,6 +1,8 @@
 // OpenStreetMap building footprints -> vanilla buildings: each footprint gets its smallest enclosing
 // rectangle, then the vanilla prefab whose size is closest (either way round), turned and centred on it.
-// Footprints with no close match (blocks of flats, sheds of 2 m) are skipped and counted.
+// Terraces: the smallest vanilla house is wider than many real ones, so a house that does not fit beside
+// its neighbour slides along (or takes a smaller model) to keep the street front closed. Long ranges are
+// built from several units. What is still left (blocks of flats, sheds of 2 m) is skipped and counted.
 
 import { BUILDINGS, type Building } from '../data/buildings'
 import { footprint, type Placed } from './settlements'
@@ -9,7 +11,12 @@ import type { Road } from './roads'
 import { facePenalty, footprintOnRoad, roadIndex } from './townStreets'
 
 const MAX_COST = 0.9 // sum of |log(size ratio)| on both sides; 0.9 ~ each side within x1.6
-const MAX = 4000
+const MAX = 8000 // safety limit, above the largest adaptForGame cap (6000)
+const LOOSE_COST = 1.3 // second try, for a footprint its neighbours or the road left no room for
+const SLIDE = 6 // m, how far that second try may move a house
+const COVERED = 0.5 // share of a footprint already under other buildings: it is part of them
+const UNIT = 20 // m, length of one unit when a long range is split
+const JOINT = 0.3 // m, neighbours may touch this deep (party wall)
 const CELL = 60 // m, wider than the largest house
 
 /** smallest-area rectangle around a ring: yaw (deg, local +Z along an edge), centre, width (X) and depth (Z) */
@@ -41,18 +48,60 @@ export function minRect(p: number[]) {
 const NOT_1944 = /USSR|Wooden|_Wood\.|Modern|Office|Factory|Fuel|Cabin|Silo|Coal|Crane|LightTower|NetFence|Pile|Concrete|Smokestack|Boiler|ShedMetal|Garage|Kiosk|Mountain/
 export const NORMAN_POOL = BUILDINGS.filter((b) => b.cat !== 'block' && !NOT_1944.test(b.prefab))
 
-/** roads: when given, a house turns its front (local +Z) to the nearest street and never stands on one */
-export function osmBuildings(rings: number[][], pool: Building[] = NORMAN_POOL, roads: Road[] = []) {
+type Rect = ReturnType<typeof minRect>
+type Cand = { b: Building; turn: number; cost: number; fit: number }
+
+/** a long rectangle cut into equal units along its length */
+function splitRect(r: Rect): Rect[] {
+  const long = Math.max(r.w, r.d), n = Math.max(2, Math.round(long / UNIT))
+  const a = (r.yaw * Math.PI) / 180, s = Math.sin(a), c = Math.cos(a), step = long / n
+  return Array.from({ length: n }, (_, i) => {
+    const t = (i + 0.5) * step - long / 2
+    const [dx, dz] = r.d >= r.w ? [s * t, c * t] : [c * t, -s * t]
+    return { ...r, cx: r.cx + dx, cz: r.cz + dz, area: r.area / n, ...(r.d >= r.w ? { d: step } : { w: step }) }
+  })
+}
+const inConvex = (q: number[], x: number, z: number) => {
+  let pos = 0, neg = 0
+  for (let i = 0, n = q.length; i < n; i += 2) {
+    const k = (q[(i + 2) % n] - q[i]) * (z - q[i + 1]) - (q[(i + 3) % n] - q[i + 1]) * (x - q[i])
+    if (k > 0) pos++; else if (k < 0) neg++
+  }
+  return !pos || !neg
+}
+/** the rectangle pulled in by `m` on every side */
+const inset = (q: number[], m: number) => {
+  let cx = 0, cz = 0
+  for (let i = 0; i < q.length; i += 2) { cx += q[i]; cz += q[i + 1] }
+  cx /= q.length / 2; cz /= q.length / 2
+  return q.map((v, i) => { const o = i % 2 ? cz : cx, r = Math.hypot(q[i - (i % 2)] - cx, q[i - (i % 2) + 1] - cz); return o + (v - o) * Math.max(0, 1 - (m * Math.SQRT2) / r) })
+}
+/** moves tried by the second pass, nearest first: along the rectangle's own axes */
+const SLIDES = (() => {
+  const o: [number, number][] = []
+  for (let u = -SLIDE; u <= SLIDE; u++) for (let v = -SLIDE; v <= SLIDE; v++) if (Math.hypot(u, v) <= SLIDE && (!u || !v || Math.abs(u) + Math.abs(v) <= 4)) o.push([u, v])
+  return o.sort((a, b) => Math.hypot(...a) - Math.hypot(...b))
+})()
+
+const CHURCH = /Church|Chapel/
+
+/** roads: when given, a house turns its front (local +Z) to the nearest street and never stands on one.
+ *  churches: rings (same arrays) that get a church model, whatever their size; no other footprint does.
+ *  merged: footprints that ended up under a neighbour's larger model */
+export function osmBuildings(rings: number[][], pool: Building[] = NORMAN_POOL, roads: Road[] = [], churches = new Set<number[]>()) {
+  const churchPool = pool.filter((b) => CHURCH.test(b.prefab)), plainPool = pool.filter((b) => !CHURCH.test(b.prefab))
   const ri = roads.length ? roadIndex(roads) : null
   const placed: Placed[] = []
-  let skipped = 0
+  let skipped = 0, merged = 0
   const grid = new Map<string, Placed[]>()
-  for (const ring of rings) {
-    if (placed.length >= MAX) { skipped++; continue }
-    const r = minRect(ring)
-    if (r.area < 12 || !Number.isFinite(r.area)) { skipped++; continue }
-    let cands: { b: Building; turn: number; cost: number; fit: number }[] = []
-    for (const b of pool) {
+  const nearOf = (x: number, z: number) => {
+    const gx = Math.floor(x / CELL), gz = Math.floor(z / CELL), near: Placed[] = []
+    for (let i = gx - 1; i <= gx + 1; i++) for (let j = gz - 1; j <= gz + 1; j++) near.push(...(grid.get(i + ',' + j) ?? []))
+    return near
+  }
+  const candidates = (r: Rect, from = plainPool): Cand[] => {
+    const cands: Cand[] = []
+    for (const b of from) {
       const bw = b.maxX - b.minX, bd = b.maxZ - b.minZ
       for (const turn of [0, 90, 180, 270]) {
         const [w, d] = turn % 180 ? [r.d, r.w] : [r.w, r.d]
@@ -60,34 +109,68 @@ export function osmBuildings(rings: number[][], pool: Building[] = NORMAN_POOL, 
         cands.push({ b, turn, fit, cost: fit + (ri ? facePenalty(ri, r.cx, r.cz, r.yaw + turn) : 0) })
       }
     }
-    cands.sort((a, b) => a.cost - b.cost)
-    if (!cands.length || !cands.some((c) => c.fit <= MAX_COST)) { skipped++; continue }
-    // a little variety between equally good prefabs, stable for the same footprint; then the first
-    // that does not overlap a building already placed (a prefab is often a little larger than its OSM footprint)
-    const best = cands.filter((c) => c.cost <= cands[0].cost + 0.1 && c.fit <= MAX_COST)
-    const start = Math.abs(Math.round(r.cx * 7 + r.cz * 13)) % best.length
-    const order = [...best.slice(start), ...best.slice(0, start), ...cands.filter((c) => c.cost > cands[0].cost + 0.1 && c.fit <= MAX_COST)]
-    const gx = Math.floor(r.cx / CELL), gz = Math.floor(r.cz / CELL)
-    const near: Placed[] = []
-    for (let i = gx - 1; i <= gx + 1; i++) for (let j = gz - 1; j <= gz + 1; j++) near.push(...(grid.get(i + ',' + j) ?? []))
-    let done: Placed | null = null
+    return cands.sort((a, b) => a.cost - b.cost)
+  }
+  const tryAt = (r: Rect, order: Cand[], near: Placed[], cx: number, cz: number, joint: number): boolean => {
     for (const pick of order) {
       const yaw = Math.round(r.yaw + pick.turn)
       const a = (yaw * Math.PI) / 180, s = Math.sin(a), c = Math.cos(a)
       const bx = (pick.b.minX + pick.b.maxX) / 2, bz = (pick.b.minZ + pick.b.maxZ) / 2
-      const x = r.cx - (bx * c + bz * s), z = r.cz - (-bx * s + bz * c)
+      const x = cx - (bx * c + bz * s), z = cz - (-bx * s + bz * c)
       const corners = footprint(pick.b, x, z, yaw)
-      if (near.some((o) => polyOverlap(o.corners, corners))) continue
+      const test = joint ? inset(corners, joint) : corners
+      if (near.some((o) => polyOverlap(o.corners, test))) continue
       if (ri && footprintOnRoad(ri, corners)) continue
-      done = { id: `OSM_BLD_${placed.length + 1}`, site: 'OSM', prefab: pick.b.prefab, cat: pick.b.cat, x, z, yaw: ((yaw % 360) + 360) % 360, corners }
-      break
+      const p: Placed = { id: `OSM_BLD_${placed.length + 1}`, site: 'OSM', prefab: pick.b.prefab, cat: pick.b.cat, x, z, yaw: ((yaw % 360) + 360) % 360, corners }
+      placed.push(p)
+      const k = Math.floor(cx / CELL) + ',' + Math.floor(cz / CELL)
+      const cell = grid.get(k)
+      if (cell) cell.push(p); else grid.set(k, [p])
+      return true
     }
-    if (!done) { skipped++; continue }
-    placed.push(done)
-    const k = gx + ',' + gz
-    let cell = grid.get(k)
-    if (!cell) grid.set(k, (cell = []))
-    cell.push(done)
+    return false
   }
-  return { placed, skipped }
+  // first pass: the model that suits each footprint, exactly on it
+  const left: Rect[] = []
+  const first = (r: Rect) => {
+    const cands = candidates(r)
+    // a little variety between equally good prefabs, stable for the same footprint; then the first
+    // that does not overlap a building already placed (a prefab is often a little larger than its OSM footprint)
+    const best = cands.filter((c) => c.cost <= cands[0].cost + 0.1 && c.fit <= MAX_COST)
+    const start = best.length ? Math.abs(Math.round(r.cx * 7 + r.cz * 13)) % best.length : 0
+    const order = [...best.slice(start), ...best.slice(0, start), ...cands.filter((c) => c.cost > cands[0].cost + 0.1 && c.fit <= MAX_COST)]
+    if (!tryAt(r, order, nearOf(r.cx, r.cz), r.cx, r.cz, 0)) left.push(r)
+  }
+  const slide = (r: Rect, order: Cand[], near: Placed[], joint: number) => {
+    const a = (r.yaw * Math.PI) / 180, s = Math.sin(a), c = Math.cos(a)
+    return SLIDES.some(([u, v]) => tryAt(r, order, near, r.cx + u * c + v * s, r.cz - u * s + v * c, joint))
+  }
+  // churches before everything else: the houses make room for them
+  for (const ring of churches) {
+    const r = minRect(ring)
+    if (Number.isFinite(r.area) && !slide(r, candidates(r, churchPool).sort((a, b) => a.fit - b.fit), nearOf(r.cx, r.cz), 0)) skipped++
+  }
+  for (const ring of rings) {
+    if (churches.has(ring)) continue
+    if (placed.length >= MAX) { skipped++; continue }
+    const r = minRect(ring)
+    if (r.area < 12 || !Number.isFinite(r.area)) { skipped++; continue }
+    if (Math.max(r.w, r.d) > UNIT * 1.5 && !candidates(r).some((c) => c.fit <= MAX_COST)) splitRect(r).forEach(first)
+    else first(r)
+  }
+  // second pass, once every well-fitting house stands: close the gaps
+  for (const r of left) {
+    if (placed.length >= MAX) { skipped++; continue }
+    const near = nearOf(r.cx, r.cz), a = (r.yaw * Math.PI) / 180, s = Math.sin(a), c = Math.cos(a)
+    let hit = 0
+    for (let i = 0; i < 25; i++) {
+      const u = ((i % 5) / 5 - 0.4) * r.w, v = (Math.floor(i / 5) / 5 - 0.4) * r.d
+      const x = r.cx + u * c + v * s, z = r.cz - u * s + v * c
+      if (near.some((o) => inConvex(o.corners, x, z))) hit++
+    }
+    if (hit / 25 >= COVERED) { merged++; continue }
+    const order = candidates(r).filter((k) => k.fit <= LOOSE_COST)
+    if (!slide(r, order, near, JOINT)) skipped++
+  }
+  return { placed, skipped, merged }
 }
