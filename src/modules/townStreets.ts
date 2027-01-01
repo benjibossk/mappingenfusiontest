@@ -83,7 +83,7 @@ export function footprintOnRoad(ri: RoadIndex, corners: number[]) {
     const j = (i + 1) % n
     const x = corners[i * 2], z = corners[i * 2 + 1], dx = corners[j * 2] - x, dz = corners[j * 2 + 1] - z
     const k = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 1.5))
-    for (let s = 0; s < k; s++) if (ri.onRoad(x + (dx * s) / k, z + (dz * s) / k, 0.3)) return true
+    for (let s = 0; s < k; s++) if (ri.onRoad(x + (dx * s) / k, z + (dz * s) / k, 0.9)) return true
   }
   return false
 }
