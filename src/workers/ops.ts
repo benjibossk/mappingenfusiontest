@@ -10,6 +10,7 @@ import { routePowerLine } from '../modules/power'
 import { generateForests } from '../modules/forestgen'
 import { quantise } from '../modules/satmask'
 import { detectSatForests } from '../modules/satforest'
+import { traceSatRiver } from '../modules/satwater'
 import { clusterImage, imageToMap } from '../modules/imageMap'
 import { seedSummary } from './seedSummary'
 
@@ -25,6 +26,7 @@ export const OPS = {
   power: ((a) => routePowerLine(...(a as Parameters<typeof routePowerLine>))) as Fn,
   forests: ((a) => mergeForestPatches(generateForests(a[0], a[1], a[2]))) as Fn,
   quantise: ((a) => quantise(a[0], a[1])) as Fn,
+  satRiver: ((a) => traceSatRiver(a[0], a[1], a[2])) as Fn,
   satForests: ((a) => detectSatForests(a[0], a[1], a[2])) as Fn,
   imgCluster: ((a) => clusterImage(a[0], a[1])) as Fn,
   imageMap: ((a) => imageToMap(a[0], a[1], a[2])) as Fn,
