@@ -32,7 +32,9 @@ $running = Get-CimInstance Win32_Process -Filter "Name like 'ArmaReforgerWorkben
 $tools = if ($env:MG_WB_TOOLS) { $env:MG_WB_TOOLS } elseif ($running) { Split-Path (Split-Path $running.ExecutablePath) } else { "D:\SteamLibrary\steamapps\common\Arma Reforger Tools" }
 $game = if ($env:MG_GAME) { $env:MG_GAME } else { Join-Path (Split-Path $tools) "Arma Reforger" }
 $addons = Join-Path $env:USERPROFILE "Documents\My Games\ArmaReforgerWorkbench\addons"
-$gproj = Join-Path $addons "Mapgenerator\addon.gproj"
+# a project that depends on Mapgenerator and on other addons (building pack): MG_SHOTS_GPROJ, its folder in MG_SHOTS_ADDONS
+$gproj = if ($env:MG_SHOTS_GPROJ) { $env:MG_SHOTS_GPROJ } else { Join-Path $addons "Mapgenerator\addon.gproj" }
+if ($env:MG_SHOTS_ADDONS) { $addons = "$($env:MG_SHOTS_ADDONS),$addons" }
 $exe = Join-Path $tools "Workbench\ArmaReforgerWorkbenchSteamDiag.exe"
 $profileDir = Join-Path $env:LOCALAPPDATA "reforger-mapper\wb-shots\profile"
 $shotDir = Join-Path $profileDir "profile\MapGen\shots"  # -profile D makes $profile: = D\profile
