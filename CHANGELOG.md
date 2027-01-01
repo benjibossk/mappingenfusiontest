@@ -16,6 +16,7 @@ Versions stay below 1.0.0 while the tool is a work in progress.
 - 3D preview of a parcel without the Workbench, with gabled roofs.
 
 ### Fixed
+- Real buildings: a house never stands on a road any more; its walls are checked all along and against every road nearby, not only the closest one.
 - Roads sent to the Workbench no longer raise "invalid segments" (red cross): neighbouring points are spaced evenly.
 - Parcels: walls, poles and props no longer stand on a road once its corners are rounded; a test checks every parcel.
 - Parcels on a slope: houses, barns, churches and bunkers get a level pad; banks, trenches, garden beds and rubble follow the ground; walls and fences run from ground to ground instead of floating at one end.

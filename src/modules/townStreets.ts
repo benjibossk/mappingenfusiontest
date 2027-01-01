@@ -54,8 +54,13 @@ export function roadIndex(roads: Road[]) {
   }
   /** true when the point is on a road surface (+ margin) */
   const onRoad = (x: number, z: number, margin = 0.5) => {
-    const n = nearest(x, z, 12)
-    return !!n && n.d < n.half + margin
+    // every road counts, not only the nearest centre line: a wide road further away may reach here too
+    for (let gx = Math.floor((x - 12) / CELL); gx <= Math.floor((x + 12) / CELL); gx++) for (let gz = Math.floor((z - 12) / CELL); gz <= Math.floor((z + 12) / CELL); gz++) for (const s of grid.get(gx + ',' + gz) ?? []) {
+      const dx = s.bx - s.ax, dz = s.bz - s.az, l2 = dx * dx + dz * dz
+      const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - s.ax) * dx + (z - s.az) * dz) / l2)) : 0
+      if (Math.hypot(x - s.ax - dx * t, z - s.az - dz * t) < s.half + margin) return true
+    }
+    return false
   }
   return { nearest, onRoad }
 }
@@ -71,13 +76,14 @@ export function facePenalty(ri: RoadIndex, cx: number, cz: number, yawDeg: numbe
   return (weight * (1 - dot)) / 2
 }
 
-/** a corner or edge middle of the footprint sits on a road */
+/** a wall of the footprint stands on a road: checked all along, a road bend may cut a wall between its corners */
 export function footprintOnRoad(ri: RoadIndex, corners: number[]) {
   const n = corners.length / 2
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n
-    const x = corners[i * 2], z = corners[i * 2 + 1]
-    if (ri.onRoad(x, z, 0.3) || ri.onRoad((x + corners[j * 2]) / 2, (z + corners[j * 2 + 1]) / 2, 0.3)) return true
+    const x = corners[i * 2], z = corners[i * 2 + 1], dx = corners[j * 2] - x, dz = corners[j * 2 + 1] - z
+    const k = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 1.5))
+    for (let s = 0; s < k; s++) if (ri.onRoad(x + (dx * s) / k, z + (dz * s) / k, 0.3)) return true
   }
   return false
 }
