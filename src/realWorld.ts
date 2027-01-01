@@ -10,6 +10,7 @@ import {
 } from './modules/dem'
 import { canopyClasses } from './modules/canopy'
 import { relief1944 } from './modules/relief1944'
+import { buildingPack, setBuildingPack } from './modules/buildingPack'
 import { setSignsEra1944 } from './modules/roads'
 import { CREDITS, coverage, fetchIgn, inFrance, fetchImagery, fetchIgnHistoric, fetchTerrarium, fetchWorldCover } from './modules/sources'
 import { WORLDCOVER, WORLDCOVER_TEMPERATE } from './modules/cover'
@@ -30,6 +31,7 @@ export interface RealPlace {
   warn?: string
   trace?: HTMLCanvasElement // satellite picture of the area, north up, for the tracing layer
   parcels?: boolean // OSM buildings replaced by WW2 parcels (farmyard, town house, church square) where one fits
+  west?: number // yaw of true west on this map (a church door looks west)
   extras?: ImportExtras // local .osm / .geojson import (osmImport.ts): residential / industrial areas, power
 }
 
@@ -77,6 +79,7 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
             ${chk('rwMain', 'rw.mainRoads')}${chk('rwMinor', 'rw.minorRoads')}${chk('rwTracks', 'rw.tracks')}
             ${chk('rwWater', 'rw.water')}${chk('rwForests', 'rw.forests')}${chk('rwFields', 'rw.fields')}${chk('rwPlaces', 'rw.places')}${chk('rwBuildings', 'rw.buildings')}${chk('rwParcels', 'rw.parcels')}
           </div>
+          <div class="pc-row"><button type="button" id="rwPack" class="secondary" title="${L('rw.pack.tip')}"></button><input id="rwPackFile" type="file" accept=".json,application/json" hidden></div>
           <details class="adv"><summary>${L('rw.moreOpts')}</summary>
           <div class="pc-row">
             <label>${L('rw.size')} <input id="rwSize" type="number" min="256" step="256"></label>
@@ -373,6 +376,16 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
     $<HTMLInputElement>('rwRot').value = String(Math.round(area.rot))
   }
   $<HTMLInputElement>('rwSize').addEventListener('change', () => { if (area) { area.size = Math.max(256, Math.min(40960, num('rwSize'))); redraw() } })
+  // building pack: a first click picks the list, a click with a list loaded goes back to the vanilla houses
+  const packLabel = () => { $<HTMLButtonElement>('rwPack').textContent = buildingPack() ? t('rw.packOn', { n: buildingPack()!.length }) : t('rw.pack') }
+  packLabel()
+  $<HTMLButtonElement>('rwPack').addEventListener('click', () => { if (buildingPack()) { setBuildingPack(null); packLabel() } else $<HTMLInputElement>('rwPackFile').click() })
+  $<HTMLInputElement>('rwPackFile').addEventListener('change', async (e) => {
+    const input = e.target as HTMLInputElement, f = input.files?.[0]
+    input.value = ''
+    if (!f) return
+    try { setBuildingPack(await f.text()); packLabel() } catch { $<HTMLButtonElement>('rwPack').textContent = t('rw.packErr') }
+  })
   $<HTMLInputElement>('rwRot').addEventListener('change', () => { if (area) { area.rot = num('rwRot') || 0; redraw() } })
   $<HTMLSelectElement>('rwCols').addEventListener('change', redraw)
   $<HTMLInputElement>('rwSatBg').addEventListener('change', () => void loadSatBg())
@@ -559,7 +572,7 @@ export function openRealWorld(onApply: (r: RealPlace) => void) {
       // 1944: causeways above the flooded marshes, modern fills cut down, foreshore 1:100, seawall (relief1944.ts)
       if (ck('rwEra1944') && osm) relief1944(world, osm, Math.max(0.1, num('rwExag') || 1))
       await step('rw.applying')
-      onApply({ world, osm, name: d.name, credits, adapted, shape: ck('rwShape'), cover, trace, warn, extras, parcels: ck('rwParcels') })
+      onApply({ world, osm, name: d.name, credits, adapted, shape: ck('rwShape'), cover, trace, warn, extras, parcels: ck('rwParcels'), west: 270 - area.rot })
       root!.hidden = true
       msg.textContent = ''
     } catch (e) {

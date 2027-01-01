@@ -266,6 +266,26 @@ export function waterMasks(waters: Water[]) {
 //! per grid cell: water level of the nearest lake / river where known (NaN elsewhere), wet = under water
 export interface WaterLevels { level: Float32Array; wet: Uint8Array }
 
+//! distance to the nearest of the points (x, z pairs), exact up to `reach`, Infinity past it. A river surface 2 km long
+//! has thousands of shore points: comparing every cell of its box with all of them took minutes
+function nearestPoint(pts: number[], reach: number): (x: number, z: number) => number {
+  const cells = new Map<string, number[]>()
+  for (let i = 0; i < pts.length; i += 2) {
+    const key = Math.floor(pts[i] / reach) + ',' + Math.floor(pts[i + 1] / reach), c = cells.get(key)
+    if (c) c.push(pts[i], pts[i + 1])
+    else cells.set(key, [pts[i], pts[i + 1]])
+  }
+  return (x, z) => {
+    const cx = Math.floor(x / reach), cz = Math.floor(z / reach)
+    let d = Infinity
+    for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) {
+      const c = cells.get(a + ',' + b)
+      if (c) for (let i = 0; i < c.length; i += 2) d = Math.min(d, Math.hypot(c[i] - x, c[i + 1] - z))
+    }
+    return d <= reach ? d : Infinity
+  }
+}
+
 //! returns the water levels it used (roads keep their beds above them, see carveRoads)
 export function carveWater(heights: number[], grid: Grid, waters: Water[]): WaterLevels {
   const { cols, rows, step } = grid
@@ -395,13 +415,13 @@ export function carveWater(heights: number[], grid: Grid, waters: Water[]): Wate
         minX = Math.min(minX, ring[i]); maxX = Math.max(maxX, ring[i])
         minZ = Math.min(minZ, ring[i + 1]); maxZ = Math.max(maxZ, ring[i + 1])
       }
+      const shoreDist = nearestPoint(ring, Math.max(ramp, 3 * bank, 2)) // past that the shore shapes nothing
       const c0 = Math.max(0, Math.floor((minX - 3 * bank) / step)), c1 = Math.min(cols - 1, Math.ceil((maxX + 3 * bank) / step))
       const r0 = Math.max(0, Math.floor((minZ - 3 * bank) / step)), r1 = Math.min(rows - 1, Math.ceil((maxZ + 3 * bank) / step))
       for (let r = r0; r <= r1; r++)
         for (let c = c0; c <= c1; c++) {
           const x = c * step, z = r * step
-          let d = Infinity
-          for (let i = 0; i < ring.length; i += 2) d = Math.min(d, Math.hypot(ring[i] - x, ring[i + 1] - z))
+          const d = shoreDist(x, z)
           if (inside(w.pts, x, z)) {
             const u = Math.min(1, d / ramp)
             // height proportional to the distance to the outline near the shore: the bilinear water line
@@ -839,6 +859,7 @@ export function splitAtWater(shapes: ProjectShape[], waters: Water[], margin = 4
   const out: ProjectShape[] = []
   const gaps: { id: string; from: [number, number]; to: [number, number] }[] = []
   if (!courses.length && !lakes.length) return { shapes, gaps }
+  const open: OpenEnd[] = [] // roads that end in the water, or lie in it from end to end (`bank` undefined)
   for (const s of shapes) {
     if (!s.id.startsWith('ROAD_') || s.closed) { out.push(s); continue }
     const d = dense(s.points)
@@ -862,12 +883,15 @@ export function splitAtWater(shapes: ProjectShape[], waters: Water[], margin = 4
     const runs: number[][] = []
     let cur: number[] = []
     let gapStart: [number, number] | null = null
+    const first: [number, number] = [p[0], p[1]], last: [number, number] = [p[n * 2 - 2], p[n * 2 - 1]]
+    if (isWet.every(Boolean)) open.push({ id: s.id, end: first, other: last })
     for (let i = 0; i < n; i++) {
       const x = p[i * 2], z = p[i * 2 + 1]
       if (!isWet[i]) {
         if (i > 0 && isWet[i - 1]) {
           const e = edge(x, z, p[i * 2 - 2], p[i * 2 - 1])
           if (gapStart) gaps.push({ id: s.id, from: gapStart, to: e })
+          else open.push({ id: s.id, end: first, bank: e })
           gapStart = null
           cur.push(e[0], e[1])
         }
@@ -881,6 +905,7 @@ export function splitAtWater(shapes: ProjectShape[], waters: Water[], margin = 4
       }
     }
     if (cur.length) runs.push(cur)
+    if (gapStart) open.push({ id: s.id, end: last, bank: gapStart })
     let k = 0
     for (const raw of runs) {
       // the cut point can land right next to an existing vertex: a segment of a few cm is an
@@ -900,7 +925,35 @@ export function splitAtWater(shapes: ProjectShape[], waters: Water[], margin = 4
       out.push({ ...s, id: `${s.id}_${String.fromCharCode(65 + k++)}`, points: r.map((v) => Math.round(v * 100) / 100) })
     }
   }
+  gaps.push(...joinOpenEnds(open))
   return { shapes: out, gaps }
+}
+
+interface OpenEnd { id: string; end: [number, number]; other?: [number, number]; bank?: [number, number] }
+/** A crossing drawn as several roads end to end (a surveyed bridge is a way of its own, in the water from end to end):
+ *  from each bank, follow the pieces that touch to the bank across. Where several go on, the straightest. */
+function joinOpenEnds(open: OpenEnd[]) {
+  const gaps: { id: string; from: [number, number]; to: [number, number] }[] = [], used = new Set<OpenEnd>()
+  for (const s of open) {
+    if (!s.bank || used.has(s)) continue
+    used.add(s)
+    const way = new Set<OpenEnd>([s])
+    let at = s.end, back = s.bank
+    for (;;) {
+      const next = open.filter((o) => !way.has(o) && !used.has(o)).flatMap((o) => {
+        const to = (e: [number, number], far: [number, number]) => (Math.hypot(e[0] - at[0], e[1] - at[1]) < 1 ? [{ o, e, far }] : [])
+        return o.bank ? to(o.end, o.bank) : [...to(o.end, o.other!), ...to(o.other!, o.end)]
+      })
+      if (!next.length) break
+      const ux = at[0] - back[0], uz = at[1] - back[1]
+      const ahead = (q: { far: [number, number] }) => { const vx = q.far[0] - at[0], vz = q.far[1] - at[1]; return (ux * vx + uz * vz) / (Math.hypot(ux, uz) * Math.hypot(vx, vz) || 1) }
+      const q = next.reduce((a, b) => (ahead(b) > ahead(a) ? b : a))
+      way.add(q.o)
+      if (q.o.bank) { used.add(q.o); gaps.push({ id: s.id, from: s.bank, to: q.o.bank }); break }
+      back = at; at = q.far
+    }
+  }
+  return gaps
 }
 
 // --- eroded banks: ErodedEmbankment_01 pieces on the bank crest, facing the water ---

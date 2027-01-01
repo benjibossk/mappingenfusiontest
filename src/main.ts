@@ -71,7 +71,7 @@ let existing: Existing = { objects: [], shapes: [] }
 interface Removed { f: 'ROAD_' | 'WATER_' | 'ANY'; x: number; z: number }
 let removed: Removed[] = []
 /** forests and field areas brought from OpenStreetMap (realWorld.ts): forests are sent as forest generators */
-interface MapArea { id: string; kind: 'forest' | 'field' | 'beach' | 'dune'; leaf?: 'broad' | 'needle' | 'mixed'; tall?: 'low' | 'mid' | 'high'; pts: number[]; code?: number; holes?: number[][]; stage?: 'mature' | 'juvenile' | 'thinned' | 'clearcut'; logs?: ProdLog[] } // stage/logs: production forest (prodforest.ts)
+interface MapArea { id: string; kind: 'forest' | 'field' | 'beach' | 'dune'; leaf?: 'broad' | 'needle' | 'mixed'; tall?: 'low' | 'mid' | 'high'; pts: number[]; code?: number; level?: number; holes?: number[][]; stage?: 'mature' | 'juvenile' | 'thinned' | 'clearcut'; logs?: ProdLog[] } // stage/logs: production forest (prodforest.ts)
 let areas: MapArea[] = []
 /** land cover per terrain vertex from ESA WorldCover (realWorld.ts), painted under the areas */
 let landCover: { cols: number; data: Uint8Array } | null = null
@@ -175,6 +175,8 @@ import type { ReliefMasks } from './modules/gaeaRelief'
 import { REF_MAPS, loadRefMap, refHeights, refBuildings, refFences, forestMask, maskOutlines, mapStats, treesPerHa, polyArea, type RefMap, type RefMapId, type MapStats, type StatRoad } from './modules/refMap'
 import { parcelItems, parcelPool, type Parcel } from './modules/templates'
 import { swapToParcels } from './modules/parcelSwap'
+import { buildingPack } from './modules/buildingPack'
+import { floodShapes, raiseBridgeEnds, type FloodArea } from './modules/flood'
 import { libraryParcels, openParcels } from './parcels'
 import { ProjectStore, indexedKV, memoryKV, type ProjectMeta } from './projects'
 import { SECTIONS, SECTION_STEPS, SECTION_TILES, followStep, startState, type Level, type NavState, type Section, type Tile } from './nav'
@@ -191,6 +193,7 @@ import { digMasks, digPatches, ensembleToComposition, makeEnsemble, clearUnderPa
 import { applyZones, makeAirfield, makeIndustrial, makeLibraryParcel, makeMilitary, nextZoneId, zoneBlocked, zoneDisc, type ZoneItem, type ZoneKind } from './modules/zones'
 import { rpPlacesOf } from './modules/rpPlaces'
 import { makeWw2CoastAnySide } from './modules/ww2Coast'
+import { gapAt, parcelsOnCoast, planEnsembles, readPlan, type PlanItem } from './modules/parcelPlan'
 import { suggestIndustrialSites, INDUSTRIAL_TYPES, pointInPoly, type IndustrialType } from './modules/industrial'
 import { suggestMilitary, type MilitaryKind } from './modules/military'
 import { suggestAirfield, parseAirfieldSub, generateAirfield, flattenAirfield, airfieldGroundMasks, type AirfieldKind, type AirfieldSize } from './modules/airfield'
@@ -812,6 +815,8 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <div class="row">
           <button id="plPlace" type="button">${t('btn.plPlace')}</button>
           <button id="plSuggest" type="button">${t('btn.plSuggest')}</button>
+          <button id="plPlan" type="button" class="secondary" title="${t('tip.plPlan')}">${t('btn.plPlan')}</button>
+          <input id="plPlanFile" type="file" accept=".json,application/json" hidden>
           <button id="plClear" type="button" class="secondary">${t('btn.plClear')}</button>
         </div>
       </details>
@@ -1878,6 +1883,12 @@ function recompose(final: boolean) {
       }
       for (let k = 0; k < H.length; k++) H[k] += lift[k]
     }
+    // flooded land (flood.ts): the road bed stays 0.5 m over the water sheet, whatever the marsh floor is
+    for (const f of floodAreas()) {
+      const m = rasterCover(g, [{ kind: 'field' as const, code: 13, pts: f.pts }])
+      if (m) for (let k = 0; k < H.length; k++) if (m[k] === 13 && beds.weight[k] >= 0.3 && H[k] > -1.5 && H[k] < f.level + 0.5) H[k] += (f.level + 0.5 - H[k]) * Math.min(1, beds.weight[k] * 1.5)
+    }
+    if (waters.length && floodAreas().length) raiseBridgeEnds(floodAreas(), H, g, splitAtWater(roadShapes(roads), waters).gaps, (id) => { const r = roads.find((q) => q.id === id); return r && roadHalf(r) })
   }
   if (final) {
     island.surfaces = computeSurfaces(g, island.heights, num('tMax'), rivers, rasterCover(g, [...coarseParcels(areas.filter((a) => a.kind !== 'forest')), ...forestFloorAreas(sentForests(areas.filter((a) => a.kind === 'forest')))], landCover && landCover.cols === g.cols ? landCover.data : undefined), settled.length ? settlementMask(g, settled.map((q) => q.corners)) : undefined, island.masks, inlandWaterMask(g, waters))
@@ -4608,7 +4619,7 @@ function applyRealPlace(r: RealPlace) {
     for (const x of o.lakes) waters.push({ id: nextWaterId('lake'), type: 'lake', pts: x, width: 0, depth: 2 })
     // marshes: wet grass cover (code 13), no invented water: only the mapped lakes / rivers hold water
     marshKinds.clear(); o.wetlands.forEach((_x, k) => marshKinds.set(`MARSH_OSM_${k + 1}`, o.wetlandKinds?.[k] ?? ''))
-    o.wetlands.forEach((x, k) => areas.push({ id: `MARSH_OSM_${k + 1}`, kind: 'field', code: 13, pts: x }))
+    o.wetlands.forEach((x, k) => areas.push({ id: `MARSH_OSM_${k + 1}`, kind: 'field', code: 13, pts: x, ...(o.wetlandLevels?.[k] !== undefined ? { level: o.wetlandLevels[k] } : {}) }))
     for (const s of o.sites) if (dry(s.x, s.z)) sites.push({ id: nextSiteId(s.kind), x: s.x, z: s.z, kind: s.kind, ...(s.name ? { name: s.name } : {}) })
     o.forests.forEach((f, k) => areas.push({ id: `FOREST_OSM_${k + 1}`, kind: 'forest', leaf: f.leaf, ...(f.tall ? { tall: f.tall } : {}), pts: f.pts }))
     o.fields.forEach((f, k) => areas.push({ id: `FIELD_OSM_${k + 1}`, kind: 'field', pts: f, code: o.fieldCodes?.[k] }))
@@ -4652,11 +4663,11 @@ function applyRealPlace(r: RealPlace) {
         for (const [row, line] of [h, offsetLine(h, 1.6)].entries()) result!.shapes.push({ id: `${src}_Hedge_${result!.shapes.length}${row ? 'b' : ''}`, kind: 'spline', closed: false, points: line.flat().map((v) => Math.round(v * 100) / 100), generator: row ? GENERATORS.hedgeCorylus01 : hedgeGen(h), ...hedgeParams(row) })
       })
     }
-    if (o.buildings.length) { const b = osmBuildings(o.buildings, undefined, roads, new Set(o.churches)); settled = b.placed.filter((p) => p.corners.every((_, i) => i % 2 === 1 || dry(p.corners[i], p.corners[i + 1]))); bSkipped = b.skipped + b.placed.length - settled.length; bMerged = b.merged; setInfo() 
+    if (o.buildings.length) { const b = osmBuildings(o.buildings, buildingPack() ?? undefined, roads, new Set(o.churches), r.west); settled = b.placed.filter((p) => p.corners.every((_, i) => i % 2 === 1 || dry(p.corners[i], p.corners[i + 1]))); bSkipped = b.skipped + b.placed.length - settled.length; bMerged = b.merged; setInfo() 
       // shared walled lots around the real houses (realLots.ts), once the buildings are final
       const lots = () => { const l = realLots(settled, roads, { biome: currentBiome, seed: num('tSeed'), dry, hedges: result?.hedges }); setGardens = l.gardens; setParcels = l.parcels; setCovered = l.covered }
       // WW2 parcels instead of the plain buildings where one fits (farmyard, town house, church square)
-      if (r.parcels) { const list = settled; const gen: Promise<void> = loadParcels().catch(() => [] as Parcel[]).then((ps) => { if (settled !== list) return; const n = swapToParcels(list, ps, roads, dry); if (n) toast(`${n} ${t('rw.parcelsDone')}`); lots(); setInfo(); draw() }).finally(() => { if (lotsGen === gen) lotsGen = null }); lotsGen = gen }
+      if (r.parcels) { const list = settled; const gen: Promise<void> = loadParcels().catch(() => [] as Parcel[]).then((ps) => { if (settled !== list) return; const n = swapToParcels(list, ps, roads, dry, !!buildingPack()); if (n) toast(`${n} ${t('rw.parcelsDone')}`); lots(); setInfo(); draw() }).finally(() => { if (lotsGen === gen) lotsGen = null }); lotsGen = gen }
       else lots()
     }
     // WW2 Atlantic Wall belt on the north beach (vanilla hedgehogs, wire, trenches, MG nests, bunkers)
@@ -5309,11 +5320,13 @@ function waterAndRoads(): Project {
 }
 function allWaterShapes() {
   if (!island || !preWater) return []
-  return waterShapes(waters, preWater, island.heights, island.grid)
+  return [...waterShapes(waters, preWater, island.heights, island.grid), ...floodShapes(floodAreas(), island.heights, island.grid, islandHeightAt)]
 }
+/** marshes with a fixed water level (flood_level=* on the outline) */
+function floodAreas(): FloodArea[] { return areas.flatMap((a) => (a.level !== undefined && a.pts.length >= 6 ? [{ id: a.id, pts: a.pts, level: a.level }] : [])) }
 $<HTMLButtonElement>('wSend').addEventListener('click', () =>
   run(t('run.l.water'), async () => {
-    if (!island || !waters.length) throw new Error(t('err.noWater'))
+    if (!island || (!waters.length && !floodAreas().length)) throw new Error(t('err.noWater'))
     return toWb(waterAndRoads())
   }),
 )
@@ -6029,19 +6042,48 @@ function fitEnsemble(c: Composition, x: number, z: number): RoadFit {
   if (f && (f.ok || c.stand !== 'sea')) return f
   return dropOnRoads(c, net, x, z, (c.stand === 'sea' ? 0 : yawToRoad(net, x, z) ?? 0) + plRot)
 }
-function placeEnsemble(c: Composition, x: number, z: number) {
-  if (!island) return
-  const f = fitEnsemble(c, x, z)
-  if (!f.ok) return void (logEl.textContent = t(('err.plRoad.' + f.why) as K, { name: c.name }))
-  const wet = wetShare(f.parcel, f.x, f.z, f.yaw, waterDepthAt())
-  if (wet > WET_MAX) return void (logEl.textContent = t('err.plWet', { name: c.name, p: Math.round(wet * 100) }))
+/** one ensemble laid on the map, the ground under it cleared; the caller recomposes. Returns what happened. */
+function layEnsemble(c: Composition, x: number, z: number, yaw?: number, asDrawn = false): { ok: boolean; msg: string } {
+  const f = yaw === undefined ? fitEnsemble(c, x, z) : dropOnRoads(c, asDrawn ? [] : realRoads(), x, z, yaw)
+  if (!f.ok) return { ok: false, msg: t(('err.plRoad.' + f.why) as K, { name: c.name }) }
+  const wet = asDrawn ? 0 : wetShare(f.parcel, f.x, f.z, f.yaw, waterDepthAt())
+  if (wet > WET_MAX) return { ok: false, msg: t('err.plWet', { name: c.name, p: Math.round(wet * 100) }) }
   const zn = makeEnsemble(islandHeightAt, { id: nextZoneId(zones, 'site'), parcel: f.parcel, x: f.x, z: f.z, yaw: f.yaw, seed: num('plSeed') })
-  plRot = 0
-  if (!zn || !zn.entities.length) return void (logEl.textContent = t('err.zoneEmpty'))
+  if (!zn || !zn.entities.length) return { ok: false, msg: t('err.zoneEmpty') }
   clearUnderParcel(clearWorld(), zn); ripaSig = ripaSigOf()
   zones.push(zn)
-  recompose(true); setInfo(); zoneInfo(); refreshSteps()
-  logEl.textContent = t('log.plPlaced', { name: c.name, n: zn.entities.length }) + (f.dropped ? ' · ' + t('log.plDropped', { n: f.dropped }) : '')
+  return { ok: true, msg: t('log.plPlaced', { name: c.name, n: zn.entities.length }) + (f.dropped ? ' · ' + t('log.plDropped', { n: f.dropped }) : '') }
+}
+/** the generated beach defences make room for the parcels placed on the coast */
+const coastAroundParcels = () => { if (zones.some((z) => z.id === 'WW2C')) placeWw2Coast() }
+function placeEnsemble(c: Composition, x: number, z: number) {
+  if (!island) return
+  const r = layEnsemble(c, x, z)
+  if (r.ok) {
+    plRot = 0
+    coastAroundParcels()
+    recompose(true); setInfo(); zoneInfo(); refreshSteps()
+  }
+  logEl.textContent = r.msg
+}
+/** a file of ensembles at known spots (parcelPlan.ts), placed in one go. Those drawn in the file for this very place keep
+ *  every piece, also the gateway over its lane and the bridge over its river. */
+function placePlan(list: PlanItem[], own: EnsembleJson[] = []) {
+  plRot = 0
+  const mine = own.flatMap((e) => ensembleToComposition(e) ?? []), all = allParcels(), said = list.map((q) => {
+    const drawn = mine.find((p) => p.name === q.parcel), c = drawn ?? all.find((p) => p.ensemble && p.name === q.parcel)
+    if (c && q.bridge) {
+      const g = gapAt(roadGaps(), q.x, q.z)
+      if (!g) return { ok: false, msg: t('err.plGap', { name: q.parcel }) }
+      const r = layEnsemble(c, g.x, g.z, g.yaw, true)
+      if (r.ok) noBridge.add(gapKey(g.gap))
+      return { ok: r.ok, msg: `${r.msg} (${g.length.toFixed(1)} m)` }
+    }
+    return c ? layEnsemble(c, q.x, q.z, q.yaw, !!drawn) : { ok: false, msg: t('err.plUnknown', { name: q.parcel }) }
+  })
+  const n = said.filter((q) => q.ok).length
+  if (n) { coastAroundParcels(); recompose(true); setInfo(); zoneInfo(); refreshSteps() }
+  logEl.textContent = [t('log.plPlan', { n, all: list.length }), ...said.map((q) => q.msg)].join(' | ')
 }
 $<HTMLSelectElement>('plCat').addEventListener('change', fillParcelList)
 fillParcelList()
@@ -6051,6 +6093,17 @@ $<HTMLButtonElement>('plPlace').addEventListener('click', () => {
   if (!c) return void (logEl.textContent = t('err.zoneEmpty'))
   plRot = 0
   startPick('site', 'parcel:' + c.id, [])
+})
+$<HTMLButtonElement>('plPlan').addEventListener('click', () => $<HTMLInputElement>('plPlanFile').click())
+$<HTMLInputElement>('plPlanFile').addEventListener('change', async (e) => {
+  const el = e.target as HTMLInputElement, f = el.files?.[0]
+  if (!f) return
+  if (!island) return void (logEl.textContent = t('log.genFirst'))
+  let list: PlanItem[] = [], own: EnsembleJson[] = []
+  try { const v: unknown = JSON.parse(await f.text()); list = readPlan(v); own = planEnsembles(v) } catch { /* not a JSON file: same message as an empty plan */ }
+  el.value = ''
+  if (!list.length) return void (logEl.textContent = t('err.plPlan', { name: f.name }))
+  placePlan(list, own)
 })
 $<HTMLButtonElement>('plSuggest').addEventListener('click', () => {
   if (!island) return void (logEl.textContent = t('log.genFirst'))
@@ -6156,10 +6209,10 @@ $<HTMLButtonElement>('milSuggest').addEventListener('click', () => {
 function placeWw2Coast(): number {
   if (!island) return 0
   const g = island.grid, max = g.minX + (g.cols - 1) * g.step
-  const shapes: ProjectShape[] = []
-  const ents = makeWw2CoastAnySide(groundAt, { min: g.minX, max, seed: 1944, shapes, blocked: roadClear() })
+  const own = parcelsOnCoast(zones)
+  const ents = own.trim(makeWw2CoastAnySide(groundAt, { min: g.minX, max, seed: 1944, blocked: roadClear(), held: own.held, ...(own.surveyed ? { strongpointEvery: 0 } : {}) }))
   zones = zones.filter((zn) => zn.id !== 'WW2C')
-  if (ents.length || shapes.length) zones.push({ id: 'WW2C', kind: 'military', sub: 'ww2coast', x: 0, z: 0, yaw: 0, seed: 1944, boxes: [], shapes, entities: ents, flat: [], plat: [], roads: [], warnings: [] })
+  if (ents.length) zones.push({ id: 'WW2C', kind: 'military', sub: 'ww2coast', x: 0, z: 0, yaw: 0, seed: 1944, boxes: [], shapes: [], entities: ents, flat: [], plat: [], roads: [], warnings: [] })
   return ents.length
 }
 $<HTMLButtonElement>('tWw2').addEventListener('click', () => {

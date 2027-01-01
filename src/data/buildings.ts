@@ -13,6 +13,9 @@ export interface Building {
   maxX: number
   maxZ: number
   tpl?: string // captured parcel laid down with it (templates.ts)
+  use?: 'town' | 'country' | 'church' // building pack (buildingPack.ts): where the model belongs
+  door?: number // building pack: yaw from local +Z to the church door (270 = door on local -X)
+  unique?: boolean // building pack: a landmark, placed once, on the footprint it was made for
 }
 
 //! Door side is unknown. Convention: the street front of a building is its local +Z side (the

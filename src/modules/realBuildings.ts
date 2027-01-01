@@ -48,12 +48,12 @@ export function minRect(p: number[]) {
 const NOT_1944 = /USSR|Wooden|_Wood\.|Modern|Office|Factory|Fuel|Cabin|Silo|Coal|Crane|LightTower|NetFence|Pile|Concrete|Smokestack|Boiler|ShedMetal|Garage|Kiosk|Mountain/
 export const NORMAN_POOL = BUILDINGS.filter((b) => b.cat !== 'block' && !NOT_1944.test(b.prefab))
 
-type Rect = ReturnType<typeof minRect>
+type Rect = ReturnType<typeof minRect> & { town?: boolean } // town: known already (one unit of a row)
 type Cand = { b: Building; turn: number; cost: number; fit: number }
 
 /** a long rectangle cut into equal units along its length */
-function splitRect(r: Rect): Rect[] {
-  const long = Math.max(r.w, r.d), n = Math.max(2, Math.round(long / UNIT))
+function splitRect(r: Rect, unit = UNIT): Rect[] {
+  const long = Math.max(r.w, r.d), n = Math.max(2, Math.round(long / unit))
   const a = (r.yaw * Math.PI) / 180, s = Math.sin(a), c = Math.cos(a), step = long / n
   return Array.from({ length: n }, (_, i) => {
     const t = (i + 0.5) * step - long / 2
@@ -84,12 +84,28 @@ const SLIDES = (() => {
 })()
 
 const CHURCH = /Church|Chapel/
+const isChurch = (b: Building) => (b.use ? b.use === 'church' : CHURCH.test(b.prefab))
+const TOWN = 60 // m, a footprint with TOWN_MIN others this close stands in a village street
+const TOWN_MIN = 8
+const MISFIT = 0.5 // cost of a shop front on a lonely farm, or of a barn in a village street
+const ROW_UNIT = 7 // m, street front of one terraced house
 
 /** roads: when given, a house turns its front (local +Z) to the nearest street and never stands on one.
  *  churches: rings (same arrays) that get a church model, whatever their size; no other footprint does.
+ *  west: yaw of true west, the side a church door looks to (building packs: their front is known).
  *  merged: footprints that ended up under a neighbour's larger model */
-export function osmBuildings(rings: number[][], pool: Building[] = NORMAN_POOL, roads: Road[] = [], churches = new Set<number[]>()) {
-  const churchPool = pool.filter((b) => CHURCH.test(b.prefab)), plainPool = pool.filter((b) => !CHURCH.test(b.prefab))
+export function osmBuildings(rings: number[][], pool: Building[] = NORMAN_POOL, roads: Road[] = [], churches = new Set<number[]>(), west?: number) {
+  const churchPool = pool.filter((b) => isChurch(b) && !b.unique), plainPool = pool.filter((b) => !isChurch(b) && !b.unique)
+  const packed = pool.some((b) => b.use)
+  // building packs tell village fronts from farm buildings: count the neighbours of each footprint
+  const mid = packed ? rings.map((p) => { let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1] } return [(x * 2) / p.length, (z * 2) / p.length] }) : []
+  const midGrid = new Map<string, number[][]>()
+  for (const m of mid) { const k = Math.floor(m[0] / TOWN) + ',' + Math.floor(m[1] / TOWN); (midGrid.get(k) ?? midGrid.set(k, []).get(k)!).push(m) }
+  const inTown = (x: number, z: number) => {
+    let n = 0
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const m of midGrid.get(Math.floor(x / TOWN) + i + ',' + (Math.floor(z / TOWN) + j)) ?? []) if (Math.hypot(m[0] - x, m[1] - z) < TOWN) n++
+    return n > TOWN_MIN
+  }
   const ri = roads.length ? roadIndex(roads) : null
   const placed: Placed[] = []
   let skipped = 0, merged = 0
@@ -100,13 +116,13 @@ export function osmBuildings(rings: number[][], pool: Building[] = NORMAN_POOL, 
     return near
   }
   const candidates = (r: Rect, from = plainPool): Cand[] => {
-    const cands: Cand[] = []
+    const cands: Cand[] = [], town = packed && from === plainPool && (r.town ?? inTown(r.cx, r.cz))
     for (const b of from) {
       const bw = b.maxX - b.minX, bd = b.maxZ - b.minZ
       for (const turn of [0, 90, 180, 270]) {
         const [w, d] = turn % 180 ? [r.d, r.w] : [r.w, r.d]
         const fit = Math.abs(Math.log(bw / w)) + Math.abs(Math.log(bd / d))
-        cands.push({ b, turn, fit, cost: fit + (ri ? facePenalty(ri, r.cx, r.cz, r.yaw + turn) : 0) })
+        cands.push({ b, turn, fit, cost: fit + (ri ? facePenalty(ri, r.cx, r.cz, r.yaw + turn) : 0) + ((b.use === 'town' && !town) || (b.use === 'country' && town) ? MISFIT : 0) })
       }
     }
     return cands.sort((a, b) => a.cost - b.cost)
@@ -146,9 +162,24 @@ export function osmBuildings(rings: number[][], pool: Building[] = NORMAN_POOL, 
     return SLIDES.some(([u, v]) => tryAt(r, order, near, r.cx + u * c + v * s, r.cz - u * s + v * c, joint))
   }
   // churches before everything else: the houses make room for them
-  for (const ring of churches) {
-    const r = minRect(ring)
-    if (Number.isFinite(r.area) && !slide(r, candidates(r, churchPool).sort((a, b) => a.fit - b.fit), nearOf(r.cx, r.cz), 0)) skipped++
+  const doorWest = (r: Rect, c: Cand) => (c.b.use && west !== undefined ? 0.2 * (1 - Math.cos(((r.yaw + c.turn + (c.b.door ?? 0) - west) * Math.PI) / 180)) : 0)
+  // a landmark of the pack goes once, on the church it was modelled from: the closest size of the whole map
+  const landmark = new Map<number[], Building>()
+  for (const b of pool.filter((q) => q.unique)) {
+    let best: number[] | null = null, bf = 0.1
+    for (const ring of churches) { const r = minRect(ring); if (landmark.has(ring) || !Number.isFinite(r.area)) continue; const f = Math.min(...candidates(r, [b]).map((c) => c.fit)); if (f < bf) { bf = f; best = ring } }
+    if (best) landmark.set(best, b)
+  }
+  for (const ring of [...churches].sort((a, b) => Number(landmark.has(b)) - Number(landmark.has(a)))) {
+    const r = minRect(ring), own = landmark.get(ring)
+    if (Number.isFinite(r.area) && !slide(r, candidates(r, own ? [own] : churchPool).sort((a, b) => a.fit + doorWest(r, a) - b.fit - doorWest(r, b)), nearOf(r.cx, r.cz), 0)) skipped++
+  }
+  // a 12-24 m front in a village street is a row of narrow houses when they match it better than one wide model
+  const rowFits = (r: Rect) => {
+    const long = Math.max(r.w, r.d)
+    if (long < ROW_UNIT * 1.7 || long > ROW_UNIT * 4) return false
+    const best = (q: Rect) => Math.min(...candidates(q).filter((c) => c.b.use !== 'country').map((c) => c.fit))
+    return best(splitRect({ ...r, town: true }, ROW_UNIT)[0]) + 0.05 < best(r)
   }
   for (const ring of rings) {
     if (churches.has(ring)) continue
@@ -156,6 +187,7 @@ export function osmBuildings(rings: number[][], pool: Building[] = NORMAN_POOL, 
     const r = minRect(ring)
     if (r.area < 12 || !Number.isFinite(r.area)) { skipped++; continue }
     if (Math.max(r.w, r.d) > UNIT * 1.5 && !candidates(r).some((c) => c.fit <= MAX_COST)) splitRect(r).forEach(first)
+    else if (packed && inTown(r.cx, r.cz) && rowFits(r)) splitRect({ ...r, town: true }, ROW_UNIT).forEach(first)
     else first(r)
   }
   // second pass, once every well-fitting house stands: close the gaps

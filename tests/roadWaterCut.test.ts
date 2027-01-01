@@ -40,3 +40,15 @@ test('roadsOutOfWater: a mask road cut at a lake is pulled back by the band reac
   assert.equal(trimmed[0].pts[0], 0) // the dry start is not trimmed
   assert.ok(200 - endX(trimmed[0]) >= 4 + 5 + 3) // band (half 4 + shoulder 5) stops >= 3 m before the outline
 })
+
+test('splitAtWater: a crossing drawn as three roads end to end (the bridge is its own way) has one gap, bank to bank', () => {
+  const r: Water = { id: 'R2', type: 'river', pts: [0, 500, 500, 500, 1000, 500], width: 10, depth: 1.5, carve: false }
+  const piece = (id: string, points: number[]) => ({ id, kind: 'spline' as const, closed: false, points }) as never
+  const { gaps, shapes } = splitAtWater([piece('ROAD_A', [300, 300, 300, 495]), piece('ROAD_B', [300, 505, 300, 495]), piece('ROAD_C', [300, 505, 300, 700])], [r])
+  assert.equal(shapes.length, 2)
+  assert.equal(gaps.length, 1)
+  const z = [gaps[0].from[1], gaps[0].to[1]].sort((a, b) => a - b)
+  assert.ok(Math.abs(z[0] - 491) < 0.5 && Math.abs(z[1] - 509) < 0.5, String(z))
+  // a road that stops in the water has no bank across: no gap
+  assert.equal(splitAtWater([piece('ROAD_D', [300, 300, 300, 500])], [r]).gaps.length, 0)
+})

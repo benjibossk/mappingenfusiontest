@@ -23,8 +23,9 @@ const inside = (x: number, z: number, c: number[]) => {
   return r
 }
 
-/** swaps buildings for parcels in place; returns how many were swapped */
-export function swapToParcels(placed: Placed[], parcels: Parcel[], roads: Road[], ok: (x: number, z: number) => boolean): number {
+/** swaps buildings for parcels in place; returns how many were swapped.
+ *  keepHouse: the building already chosen stays (building pack), only the yard of the parcel comes with it */
+export function swapToParcels(placed: Placed[], parcels: Parcel[], roads: Road[], ok: (x: number, z: number) => boolean, keepHouse = false): number {
   const byCat = new Map<string, Parcel[]>()
   for (const p of parcels) if (p.free && p.cat && p.items.length) (byCat.get(p.cat) ?? byCat.set(p.cat, []).get(p.cat)!).push(p)
   if (!byCat.size) return 0
@@ -47,12 +48,12 @@ export function swapToParcels(placed: Placed[], parcels: Parcel[], roads: Road[]
         const [x, z] = w(i.x, i.z)
         if (!ok(x, z) || taken.some((t) => inside(x, z, t))) { free = false; break }
         if (ri && footprintOnRoad(ri, [x - 0.8, z - 0.8, x + 0.8, z - 0.8, x + 0.8, z + 0.8, x - 0.8, z + 0.8])) { free = false; break }
-        if (placed.some((o, j) => j !== k && inside(x, z, o.corners))) { free = false; break }
+        if (placed.some((o, j) => (keepHouse || j !== k) && inside(x, z, o.corners))) { free = false; break }
       }
       // no other building's centre inside the parcel either
       if (free && placed.some((o, j) => j !== k && inside(o.x, o.z, rect))) free = false
       if (!free) continue
-      q.tpl = p.name; q.prefab = p.anchor; q.yaw = ((yaw % 360) + 360) % 360
+      q.tpl = p.name; if (!keepHouse) q.prefab = p.anchor; q.yaw = ((yaw % 360) + 360) % 360
       taken.push(rect); n++
       break
     }

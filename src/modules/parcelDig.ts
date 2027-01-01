@@ -21,7 +21,7 @@ export interface EnsembleJson {
   cat?: string
   tags?: string[]
   bounds: number[] // minX minZ maxX maxZ
-  items: { p: string; x: number; z: number; y?: number; yaw: number; pitch?: number; roll?: number; w?: number; d?: number; c?: number[] }[] // w, d, c: footprint and its centre
+  items: { p: string; x: number; z: number; y?: number; yaw: number; pitch?: number; roll?: number; w?: number; d?: number; c?: number[]; pad?: boolean }[] // w, d, c: footprint and its centre; pad: level the ground under it, whatever the model
   roads?: { surface: string; width: number; points: number[][] }[]
   cuts?: { kind: CompoCut['kind']; width: number; depth: number; points: number[][] }[]
   craters?: { x: number; z: number; r: number }[]
@@ -47,7 +47,7 @@ export function ensembleToComposition(p: EnsembleJson): Composition | null {
   return {
     id: p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), name: p.name, size: { w: x1 - x0, d: z1 - z0 },
     items: p.items.map((i) => ({ prefab: i.p, x: r2(i.x - cx), y: i.y ?? 0, z: r2(i.z - cz), yaw: i.yaw, ...(i.pitch || i.roll ? { pitch: i.pitch ?? 0, roll: i.roll ?? 0 } : {}),
-      ...(i.w && i.d && Math.abs(i.y ?? 0) < 0.02 && NEEDS_PAD.test(i.p) ? { foot: [i.w, i.d, i.c?.[0] ?? 0, i.c?.[1] ?? 0] as [number, number, number, number] } : {}) })),
+      ...(i.w && i.d && Math.abs(i.y ?? 0) < 0.02 && (i.pad ?? NEEDS_PAD.test(i.p)) ? { foot: [i.w, i.d, i.c?.[0] ?? 0, i.c?.[1] ?? 0] as [number, number, number, number] } : {}) })),
     biomes: ['ww2_normandy'], tags: p.tags ?? [], source: 'vanilla', author: 'reforger-mapper', licence: 'Bohemia-EULA',
     category: CAT[p.cat ?? ''] ?? 'ww2lot', road: lot ? 'front' : 'none', ensemble: true, stand: groundNeed(p.cat, p.tags),
     ...(p.roads?.length ? { roads: p.roads.map((r) => ({ surface: r.surface, width: r.width, pts: pts(r.points) })) } : {}),
