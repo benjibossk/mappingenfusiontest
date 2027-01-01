@@ -59,3 +59,12 @@ test('an ensemble piece can ask for level ground, whatever its model', () => {
   assert.deepEqual(feet(true), [4, 6, 0, 0])
   assert.equal(feet(), undefined)
 })
+
+test('with the surveyed bunkers on the map, no strongpoint is made up', () => {
+  assert.equal(parcelsOnCoast([zone]).surveyed, false)
+  assert.equal(parcelsOnCoast([zone, { ...zone, sub: 'parcel:ww2-casemate-3381' }]).surveyed, true)
+  const o = { min: 0, max: 1000, strongpointEvery: 400 }, count = (every: number) => makeWw2Coast(ground, { ...o, strongpointEvery: every }).filter((e) => e.prefab.includes('Bunker')).length
+  assert.ok(count(400) > 0)
+  assert.equal(count(0), 0)
+  assert.ok(makeWw2Coast(ground, { ...o, strongpointEvery: 0 }).length > 0) // the belt itself stays
+})

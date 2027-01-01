@@ -43,6 +43,8 @@ const STRONGPOINT_REACH = 75
 export function parcelsOnCoast(zones: ZoneItem[]) {
   const own = zones.filter((z) => z.sub.startsWith('parcel:ww2')).map((z) => airFootprint(z, COAST_GAP)).filter((b): b is Box => !!b)
   return {
+    /** surveyed bunkers of a plan are on the map: no strongpoint is made up between them */
+    surveyed: zones.some((z) => /^parcel:ww2-(casemate|mg-bunker|ringstand)-/.test(z.sub)),
     /** the centre of a generated strongpoint would stand on, or right beside, a parcel */
     held: (x: number, z: number) => own.some((b) => inFoot(b, x, z, STRONGPOINT_REACH)),
     /** the belt without the pieces that stand inside a parcel */

@@ -52,7 +52,7 @@ export interface CoastOptions {
   /** only this x range of the coast is fortified (default: whole width) */
   fromX?: number
   toX?: number
-  /** spacing between strongpoints along the coast, m */
+  /** spacing between strongpoints along the coast, m; 0 = none (the real ones are placed) */
   strongpointEvery?: number
   /** a disc of radius r at x, z touches a road: trenches leave a gap there */
   blocked?: (x: number, z: number, r: number) => boolean
@@ -217,7 +217,7 @@ export function makeWw2Coast(ground: (x: number, z: number) => number, o: CoastO
   // 3. strongpoints every `every` m, all of it behind the wall: pillbox in the front line of a trench ring that
   //    follows the shore, MG nests on both sides, communication trenches running inland
   const every = Math.max(200, o.strongpointEvery ?? 900)
-  for (let x = x0 + every / 2; x <= x1; x += every) {
+  if (o.strongpointEvery !== 0) for (let x = x0 + every / 2; x <= x1; x += every) {
     const a = topAt(x - 30), b = topAt(x + 30), front = topAt(x)
     if (front == null) continue // no dune here: nothing to hold
     if (o.held?.(x, front - 38)) continue

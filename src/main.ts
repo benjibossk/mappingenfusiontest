@@ -6210,7 +6210,7 @@ function placeWw2Coast(): number {
   if (!island) return 0
   const g = island.grid, max = g.minX + (g.cols - 1) * g.step
   const own = parcelsOnCoast(zones)
-  const ents = own.trim(makeWw2CoastAnySide(groundAt, { min: g.minX, max, seed: 1944, blocked: roadClear(), held: own.held }))
+  const ents = own.trim(makeWw2CoastAnySide(groundAt, { min: g.minX, max, seed: 1944, blocked: roadClear(), held: own.held, ...(own.surveyed ? { strongpointEvery: 0 } : {}) }))
   zones = zones.filter((zn) => zn.id !== 'WW2C')
   if (ents.length) zones.push({ id: 'WW2C', kind: 'military', sub: 'ww2coast', x: 0, z: 0, yaw: 0, seed: 1944, boxes: [], shapes: [], entities: ents, flat: [], plat: [], roads: [], warnings: [] })
   return ents.length
