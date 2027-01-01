@@ -17,6 +17,7 @@ Versions stay below 1.0.0 while the tool is a work in progress.
 - 3D preview of a parcel without the Workbench, with gabled roofs.
 
 ### Fixed
+- Walls and fences on a slope stay plumb: they follow the ground along their length and no longer lean sideways (a garden wall at the edge of a house pad was tipped over by 22 degrees).
 - Ground masks and satellite map: their size now comes from the relief grid. After a real place import they kept the size field of the form (4096 m), so the ground textures were shifted, or stretched four times on a 16 km map.
 - Bridge parcels: the road ramps up to the deck outside flooded land too, and is drawn on to it when a short leftover was dropped at the bank.
 - Real buildings: a house never stands on a road any more; its walls are checked all along and against every road nearby, not only the closest one.

@@ -48,7 +48,9 @@ Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $A = [System.Windows.Automation.AutomationElement]
 $P = [System.Windows.Automation.PropertyCondition]
 # pick OUR Workbench (several can run, e.g. another session's FF project): the one whose window or command line names Mapgenerator
-$wbpid = (Get-CimInstance Win32_Process -Filter "Name like 'ArmaReforgerWorkbench%'" | Where-Object { $_.CommandLine -match 'Mapgenerator' -or (Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue).MainWindowTitle -match 'Mapgenerator' } | Select-Object -First 1).ProcessId
+# MG_WB_MATCH: same variable as the bridge, for a test project under another name
+$match = if ($env:MG_WB_MATCH) { $env:MG_WB_MATCH } else { 'Mapgenerator' }
+$wbpid = (Get-CimInstance Win32_Process -Filter "Name like 'ArmaReforgerWorkbench%'" | Where-Object { $_.CommandLine -match $match -or (Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue).MainWindowTitle -match $match } | Select-Object -First 1).ProcessId
 if (-not $wbpid) { throw 'Workbench not running' }
 function Tops { $A::RootElement.FindAll('Children', (New-Object $P($A::ProcessIdProperty, [int]$wbpid))) }
 function WE { Tops | Where-Object { $_.Current.Name -match '^World Editor' } | Select-Object -First 1 }

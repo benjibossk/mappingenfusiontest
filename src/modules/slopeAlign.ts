@@ -51,7 +51,7 @@ export function withSlopeTilt(es: ProjectEntity[], heightAt: (x: number, z: numb
     if (len) {
       const cx = Math.cos(r), cz = -Math.sin(r), run = heightAt(e.x + cx * len, e.z + cz * len) - heightAt(e.x, e.z)
       roll = Math.max(-MAX_TILT, Math.min(MAX_TILT, Math.round(-Math.atan(run / len) * 180 / Math.PI))) || 0
-      pitch = slopeTilt(heightAt, e.x + (cx * len) / 2, e.z + (cz * len) / 2, e.yaw, 1)[0]
+      pitch = 0 // plumb across its length: a wall or a fence post never leans sideways, however steep the bank beside it
     }
     return pitch || roll ? { ...e, pitch, roll } : e
   })
