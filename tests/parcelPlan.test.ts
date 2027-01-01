@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { gapAt, parcelsOnCoast, planEnsembles, readPlan } from '../src/modules/parcelPlan'
+import { ensembleToComposition } from '../src/modules/parcelDig'
 import { makeWw2Coast } from '../src/modules/ww2Coast'
 import { boxCorners } from '../src/modules/gen-common'
 import type { ZoneItem } from '../src/modules/zones'
@@ -50,4 +51,11 @@ test('a bridge goes to the middle of the nearest gap, its +X along the road', ()
   const a = (g.yaw * Math.PI) / 180 // local +X in the world: (cos, -sin)
   assert.ok(Math.abs(Math.cos(a)) < 1e-9 && Math.abs(-Math.sin(a) + 1) < 1e-9)
   assert.equal(gapAt([far], 104, 92), null)
+})
+
+test('an ensemble piece can ask for level ground, whatever its model', () => {
+  const item = { p: 'Prefabs/Other/Casemate.et', x: 5, z: 5, yaw: 0, w: 4, d: 6 }
+  const feet = (pad?: boolean) => ensembleToComposition({ name: 'Battery', items: [{ ...item, pad }], bounds: [0, 0, 10, 10] })!.items[0].foot
+  assert.deepEqual(feet(true), [4, 6, 0, 0])
+  assert.equal(feet(), undefined)
 })

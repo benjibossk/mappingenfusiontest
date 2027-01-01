@@ -45,6 +45,7 @@ export interface OsmResult {
   sites: { x: number; z: number; kind: SiteKind; name: string }[]
   buildings: number[][] // footprints, open rings, local metres
   churches?: number[][] // the same rings, those that are churches or chapels
+  bunkers?: number[][] // footprints of bunkers, left out of the buildings
 }
 
 type Pt = [number, number]
@@ -246,6 +247,8 @@ export function osmToMap(data: unknown, toLocal: (lon: number, lat: number) => P
       const r = loc(el.geometry)
       if (r.length >= 4 && r.every(([x, z]) => x >= 0 && z >= 0 && x <= size && z <= size)) {
         const ring = flat(r.slice(0, -1))
+        // a concrete bunker is not a house: placed from a parcel plan, or by the coast belt
+        if (t.building === 'bunker' || t.military === 'bunker') { (out.bunkers ??= []).push(ring); continue }
         out.buildings.push(ring)
         if (t.amenity === 'place_of_worship' || /^(church|chapel|cathedral)$/.test(t.building)) (out.churches ??= []).push(ring)
       }
