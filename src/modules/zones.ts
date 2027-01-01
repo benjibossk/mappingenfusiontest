@@ -38,6 +38,8 @@ export interface ZoneItem {
   access?: [number, number]
   /** bridge parcel of a plan: the two ends of its deck, which the cut road must reach */
   deck?: [[number, number], [number, number]]
+  /** height of that deck, metres above the sea: the road ramps up to it on both sides */
+  deckLevel?: number
   /** dam embankment (dam.ts) sculpted into the relief by applyZones */
   dam?: { d: Dam; crestHalf: number; slope: number }
   /** port: dredged basin + flat apron (harbour.ts) sculpted by applyZones */

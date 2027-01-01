@@ -9,7 +9,8 @@ import type { EnsembleJson } from './parcelDig'
 
 /** `yaw` left out: the parcel follows the real road (or the beach), as when it is placed by hand.
  *  `bridge`: the parcel is a bridge, its road along local +X: it takes the place of the generated bridge nearest to the spot.
- *  `level`: height of the parcel's zero in metres above the sea, instead of standing on the ground (a lock, a weir) */
+ *  `level`: height of the parcel's zero in metres above the sea, instead of standing on the ground (a lock, a weir);
+ *  for a bridge, the height of its deck, else the mean of its two roads */
 export interface PlanItem { parcel: string; x: number; z: number; yaw?: number; why?: string; bridge?: boolean; level?: number }
 
 /** parcels drawn for one place only, written in the plan file itself: {ensembles: [...]}, same format as the library */
@@ -42,25 +43,28 @@ export function deckEnds(bounds: { w: number }, x: number, z: number, yaw: numbe
 }
 
 /** the gaps taken by a bridge parcel end where its deck ends: the banks are raised up to there */
-export function gapsToDecks<G extends Gap>(gaps: G[], decks: [[number, number], [number, number]][]): G[] {
+export function gapsToDecks<G extends Gap>(gaps: G[], decks: [[number, number], [number, number]][], levels: (number | undefined)[] = []): (G & { level?: number })[] {
   return gaps.map((g) => {
-    const d = decks.find(([a, b]) => Math.hypot((g.from[0] + g.to[0] - a[0] - b[0]) / 2, (g.from[1] + g.to[1] - a[1] - b[1]) / 2) < 3)
-    return d ? { ...g, from: d[0], to: d[1] } : g
+    const k = decks.findIndex(([a, b]) => Math.hypot((g.from[0] + g.to[0] - a[0] - b[0]) / 2, (g.from[1] + g.to[1] - a[1] - b[1]) / 2) < 3)
+    return k >= 0 ? { ...g, from: decks[k][0], to: decks[k][1], ...(levels[k] !== undefined ? { level: levels[k] } : {}) } : g
   })
 }
 
-/** roads cut at the water stop a few metres short of a deck shorter than the gap: their ends are drawn on to it, `lap` metres in */
-export function reachDecks<S extends { closed: boolean; points: number[] }>(shapes: S[], decks: [[number, number], [number, number]][], reach = 6, lap = 0.3): S[] {
+/** roads cut at the water stop short of a deck: their ends are drawn on to it, `lap` metres in. `reach` also covers the leftover
+ *  under 15 m that splitAtWater drops between the bank and the next road; such a long way is a new segment, the bend before it stays. */
+export function reachDecks<S extends { closed: boolean; points: number[] }>(shapes: S[], decks: [[number, number], [number, number]][], reach = 20, lap = 0.3): S[] {
   if (!decks.length) return shapes
   return shapes.map((s) => {
     if (s.closed || s.points.length < 4) return s
     let pts = s.points
-    for (const at of [0, pts.length - 2]) for (const [a, b] of decks) for (const [p, q] of [[a, b], [b, a]]) {
+    for (const last of [false, true]) for (const [a, b] of decks) for (const [p, q] of [[a, b], [b, a]]) {
       const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = (q[0] - p[0]) / L, uz = (q[1] - p[1]) / L
-      const dx = pts[at] - p[0], dz = pts[at + 1] - p[1], along = dx * ux + dz * uz
-      if (along > 0 || along < -reach || Math.abs(dx * uz - dz * ux) > 1.5) continue
-      if (pts === s.points) pts = [...pts]
-      pts[at] = Math.round((p[0] + ux * lap) * 100) / 100; pts[at + 1] = Math.round((p[1] + uz * lap) * 100) / 100
+      const at = last ? pts.length - 2 : 0, dx = pts[at] - p[0], dz = pts[at + 1] - p[1], along = dx * ux + dz * uz
+      if (along > 0 || along < -reach || Math.abs(dx * uz - dz * ux) > 1.5 + Math.max(0, -along - 6) * 0.15) continue
+      const end = [Math.round((p[0] + ux * lap) * 100) / 100, Math.round((p[1] + uz * lap) * 100) / 100]
+      if (along < -6) pts = last ? [...pts, ...end] : [...end, ...pts]
+      else { pts = [...pts]; pts[at] = end[0]; pts[at + 1] = end[1] }
+      break
     }
     return pts === s.points ? s : { ...s, points: pts }
   })

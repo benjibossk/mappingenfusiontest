@@ -81,10 +81,12 @@ test('a parcel with a level keeps that height whatever the ground, the others fo
 test('roads cut short of a bridge parcel are drawn on to its deck', () => {
   const decks = [deckEnds({ w: 20 }, 100, 50, 0)], road = (points: number[]) => ({ closed: false, points })
   assert.deepEqual(decks[0], [[90, 50], [110, 50]])
-  const [west, east, far, side] = reachDecks([road([0, 50, 89, 50]), road([111, 50, 200, 50]), road([0, 50, 80, 50]), road([0, 60, 89, 60])], decks)
+  const [west, east, far, side] = reachDecks([road([0, 50, 89, 50]), road([111, 50, 200, 50]), road([0, 50, 65, 50]), road([0, 60, 89, 60])], decks)
   assert.deepEqual(west.points, [0, 50, 90.3, 50])
   assert.deepEqual(east.points, [109.7, 50, 200, 50])
-  assert.deepEqual([far.points[2], side.points[2]], [80, 89])
+  assert.deepEqual([far.points[2], side.points[2]], [65, 89])
+  // a dropped leftover of 10 m: a new segment, the end of the road keeps its place
+  assert.deepEqual(reachDecks([road([0, 50, 80, 50]), road([121, 51, 200, 60])], decks).map((r) => r.points), [[0, 50, 80, 50, 90.3, 50], [109.7, 50, 121, 51, 200, 60]])
 })
 
 test('a gap wider than the bridge parcel ends where the deck ends', () => {
@@ -92,4 +94,5 @@ test('a gap wider than the bridge parcel ends where the deck ends', () => {
   const [mine, other] = gapsToDecks([gap(100), gap(300)], [deckEnds({ w: 20 }, 100, 50, 0)])
   assert.deepEqual([mine.from, mine.to], [[90, 50], [110, 50]])
   assert.deepEqual(other, gap(300))
+  assert.equal(gapsToDecks([gap(100)], [deckEnds({ w: 20 }, 100, 50, 0)], [5.1])[0].level, 5.1)
 })

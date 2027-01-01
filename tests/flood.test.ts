@@ -49,3 +49,11 @@ test('a bridge between two roads of different heights gets one deck height and a
   for (const l of [line, east]) for (let i = 1; i < l.length; i++) assert.ok(Math.abs(l[i] - l[i - 1]) < 0.5, `step ${l}`)
   assert.equal(lowAt(300, 400), 0.5) // the river bed is left alone
 })
+
+test('a bridge parcel with its own deck height gets its ramps outside flooded land too', () => {
+  const B = new Float32Array(g.cols * g.rows), lowAt = (x: number, z: number) => B[Math.round(z / 4) * g.cols + Math.round(x / 4)]
+  for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) { const x = c * 4; B[r * g.cols + c] = x > 290 && x < 310 ? 0.5 : x >= 276 && x <= 324 ? 2.5 : 5 }
+  raiseBridgeEnds([], B, g, [{ id: 'R', from: [288, 400], to: [312, 400], level: 5.1 }], () => 3)
+  for (const x of [268, 272, 276, 280, 284, 288, 312, 316, 320, 324, 328]) assert.ok(Math.abs(lowAt(x, 400) - 5.05) < 0.2, `${x}: ${lowAt(x, 400)}`)
+  assert.equal(lowAt(300, 400), 0.5)
+})

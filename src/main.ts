@@ -176,7 +176,7 @@ import { REF_MAPS, loadRefMap, refHeights, refBuildings, refFences, forestMask, 
 import { parcelItems, parcelPool, type Parcel } from './modules/templates'
 import { swapToParcels } from './modules/parcelSwap'
 import { buildingPack } from './modules/buildingPack'
-import { floodShapes, raiseBridgeEnds, type FloodArea } from './modules/flood'
+import { deckHeight, floodShapes, raiseBridgeEnds, type FloodArea } from './modules/flood'
 import { libraryParcels, openParcels } from './parcels'
 import { ProjectStore, indexedKV, memoryKV, type ProjectMeta } from './projects'
 import { SECTIONS, SECTION_STEPS, SECTION_TILES, followStep, startState, type Level, type NavState, type Section, type Tile } from './nav'
@@ -1888,7 +1888,7 @@ function recompose(final: boolean) {
       const m = rasterCover(g, [{ kind: 'field' as const, code: 13, pts: f.pts }])
       if (m) for (let k = 0; k < H.length; k++) if (m[k] === 13 && beds.weight[k] >= 0.3 && H[k] > -1.5 && H[k] < f.level + 0.5) H[k] += (f.level + 0.5 - H[k]) * Math.min(1, beds.weight[k] * 1.5)
     }
-    if (waters.length && floodAreas().length) raiseBridgeEnds(floodAreas(), H, g, gapsToDecks(splitAtWater(roadShapes(roads), waters).gaps, planDecks()), (id) => { const r = roads.find((q) => q.id === id); return r && roadHalf(r) })
+    if (waters.length && (floodAreas().length || planDecks().length)) raiseBridgeEnds(floodAreas(), H, g, gapsToDecks(splitAtWater(roadShapes(roads), waters).gaps, planDecks(), zones.flatMap((z) => (z.deck ? [z.deckLevel] : []))), (id) => { const r = roads.find((q) => q.id === id); return r && roadHalf(r) })
   }
   if (final) {
     island.surfaces = computeSurfaces(g, island.heights, num('tMax'), rivers, rasterCover(g, [...coarseParcels(areas.filter((a) => a.kind !== 'forest')), ...forestFloorAreas(sentForests(areas.filter((a) => a.kind === 'forest')))], landCover && landCover.cols === g.cols ? landCover.data : undefined), settled.length ? settlementMask(g, settled.map((q) => q.corners)) : undefined, island.masks, inlandWaterMask(g, waters))
@@ -6078,9 +6078,9 @@ function placePlan(list: PlanItem[], own: EnsembleJson[] = []) {
       const g = gapAt(roadGaps(), q.x, q.z)
       if (!g) return { ok: false, msg: t('err.plGap', { name: q.parcel }) }
       // the deck lies at the height of the road ends, not on the ground its pivot falls on
-      const back = (p: [number, number]) => { const L = Math.hypot(p[0] - g.x, p[1] - g.z) || 1; return islandHeightAt(p[0] + ((p[0] - g.x) / L) * 2, p[1] + ((p[1] - g.z) / L) * 2) }
-      const r = layEnsemble(c, g.x, g.z, g.yaw, true, Math.round(((back(g.gap.from) + back(g.gap.to)) / 2) * 100) / 100)
-      if (r.ok) { noBridge.add(gapKey(g.gap)); zones[zones.length - 1].deck = deckEnds(c.size, g.x, g.z, g.yaw) }
+      const ends = deckEnds(c.size, g.x, g.z, g.yaw), deckLevel = Math.round((q.level ?? deckHeight(islandHeightAt, ends[0], ends[1], island!.grid.step)) * 100) / 100
+      const r = layEnsemble(c, g.x, g.z, g.yaw, true, deckLevel)
+      if (r.ok) { noBridge.add(gapKey(g.gap)); zones[zones.length - 1].deck = ends; zones[zones.length - 1].deckLevel = deckLevel }
       return { ok: r.ok, msg: `${r.msg} (${g.length.toFixed(1)} m)` }
     }
     return c ? layEnsemble(c, q.x, q.z, q.yaw, !!drawn, q.level) : { ok: false, msg: t('err.plUnknown', { name: q.parcel }) }

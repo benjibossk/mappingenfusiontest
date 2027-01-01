@@ -81,6 +81,11 @@ export function floodShapes(floods: FloodArea[], H: ArrayLike<number>, g: Grid, 
   return out
 }
 
+/** deck height of a bridge: the mean of its two roads, read behind the dip of the river banks */
+export function deckHeight(at: (x: number, z: number) => number, from: [number, number], to: [number, number], step: number): number {
+  const L = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1, ux = ((to[0] - from[0]) / L) * (APPROACH + step), uz = ((to[1] - from[1]) / L) * (APPROACH + step)
+  return (at(from[0] - ux, from[1] - uz) + at(to[0] + ux, to[1] + uz)) / 2
+}
 /** metres behind a bridge end where the road bed is no longer dipped by the river bank (one grid step is added: heights are read between two points) */
 const APPROACH = 15
 /** the raised bed runs this far under the deck, so that the road can meet it */
@@ -92,17 +97,18 @@ function heightAt(H: ArrayLike<number>, g: Grid, x: number, z: number) {
 }
 /** the road ends of a bridge inside flooded land: the river banks dip there. Each end ramps from the road's own height APPROACH
  *  metres back to one deck height, the mean of the two sides; the bed stays `over` metres above the water for `back` metres
- *  behind each end, with 1:2 sides. Heights changed in place. */
-export function raiseBridgeEnds(floods: FloodArea[], H: number[] | Float32Array, g: Grid, gaps: { id: string; from: [number, number]; to: [number, number] }[], half: (id: string) => number | undefined, over = 0.5, back = 30) {
+ *  behind each end, with 1:2 sides. A gap with its own `level` (bridge parcel of a plan) ramps to that height, in flooded
+ *  land or not. Heights changed in place. */
+export function raiseBridgeEnds(floods: FloodArea[], H: number[] | Float32Array, g: Grid, gaps: { id: string; from: [number, number]; to: [number, number]; level?: number }[], half: (id: string) => number | undefined, over = 0.5, back = 30) {
   const inside = (p: number[], x: number, z: number) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if (p[i + 1] > z !== p[j + 1] > z && x < ((p[j] - p[i]) * (z - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c }
   for (const q of gaps) {
     const w = half(q.id), L = Math.hypot(q.to[0] - q.from[0], q.to[1] - q.from[1])
     if (!w || L < 2) continue
     const f = floods.find((a) => inside(a.pts, ...q.from) || inside(a.pts, ...q.to))
-    if (!f) continue
-    const low = f.level + over, ramp = APPROACH + g.step, ux = (q.to[0] - q.from[0]) / L, uz = (q.to[1] - q.from[1]) / L, side = w + 1, reach = back + side + 8
+    if (!f && q.level === undefined) continue
+    const low = f ? f.level + over : -Infinity, ramp = APPROACH + g.step, ux = (q.to[0] - q.from[0]) / L, uz = (q.to[1] - q.from[1]) / L, side = w + 1, reach = back + side + 8
     const road = (p: [number, number], s: number) => Math.max(low, heightAt(H, g, p[0] + ux * s * ramp, p[1] + uz * s * ramp))
-    const ends = [[q.from, -1, road(q.from, -1)], [q.to, 1, road(q.to, 1)]] as [[number, number], number, number][], deck = (ends[0][2] + ends[1][2]) / 2
+    const ends = [[q.from, -1, road(q.from, -1)], [q.to, 1, road(q.to, 1)]] as [[number, number], number, number][], deck = q.level ?? (ends[0][2] + ends[1][2]) / 2
     for (const [[x, z], s, far] of ends) {
       const c0 = Math.max(0, Math.floor((x - reach - g.minX) / g.step)), c1 = Math.min(g.cols - 1, Math.ceil((x + reach - g.minX) / g.step))
       const r0 = Math.max(0, Math.floor((z - reach - g.minZ) / g.step)), r1 = Math.min(g.rows - 1, Math.ceil((z + reach - g.minZ) / g.step))
