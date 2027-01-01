@@ -34,3 +34,11 @@ test('seawall stands at the foot of the dune, not on the flats', () => {
   // a hinterland that never rises: no wall in the fields
   assert.equal(makeWw2Coast((_x, z) => Math.min(1, (600 - z) * 0.02), { min: 0, max: 1000 }).filter((x) => x.prefab.includes('RetainingWall')).length, 0)
 })
+test('the concertina behind the seawall lies along the shore, end to end', () => {
+  const e = makeWw2Coast(ground, { min: 0, max: 1000, strongpointEvery: 0 })
+  const wall = e.filter((x) => x.prefab.includes('RetainingWall'))[0].z
+  // the model is 3.45 m long on its local Z: a quarter turn lays it along a west-east shore
+  const belt = e.filter((x) => x.prefab.includes('Triple_noStake') && Math.abs(x.z - (wall - 3)) < 0.5 && x.yaw % 180 === 90).sort((a, b) => a.x - b.x)
+  assert.ok(belt.length > 300, `pieces in the belt: ${belt.length}`)
+  assert.ok(belt.slice(1).every((p, i) => p.x - belt[i].x < 3.45), 'no hole between two pieces')
+})

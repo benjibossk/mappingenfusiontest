@@ -182,15 +182,18 @@ export function makeWw2Coast(ground: (x: number, z: number) => number, o: CoastO
   })
 
   // 2a. wire behind the wall: concertina end to end, a second broken belt in front of it, knife rests and log
-  //     barricades on the beach side. The pieces are long on local X. (BarbedTape_Coil is a new spool on a pallet: never here)
+  //     barricades on the beach side. The concertina is 3.45 m long on its
+  //     local Z: two pieces per 6 m step, turned a quarter. (BarbedTape_Coil is a new spool on a pallet: never here)
   for (let i = 0; i + 1 < xs.length; i++) {
     const a = top[i], b = top[i + 1]
     if (a == null || b == null) continue
     const yaw = alongX(6, b - a), m = (a + b) / 2
     const open = (z: number) => !o.blocked?.(xs[i] + 3, z, 3) // the beach exits stay passable
-    if (open(m - 3)) put(P.wireTriple, xs[i] + 3, m - 3, yaw)
+    // both halves of the step, each on the line a -> b
+    const belt = (off: number) => { for (const u of [0.25, 0.75]) put(P.wireTriple, xs[i] + 6 * u, a + (b - a) * u + off, (yaw + 90) % 360) }
+    if (open(m - 3)) belt(-3)
     if (i % 25 === 0) put(P.knifeRest, xs[i], a + 8, yaw)
-    if (i % 2 === 0 && open(m + 5)) put(P.wireTriple, xs[i] + 3, m + 5, yaw)
+    if (i % 2 === 0 && open(m + 5)) belt(5)
     if (i % 4 === 0 && open(a + 5)) put(P.wireStake, xs[i], a + 5, yaw)
     if (i % 60 === 30) put(pick(P.barricades), xs[i], a + 14, yaw)
   }
