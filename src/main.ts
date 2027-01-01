@@ -30,7 +30,7 @@ import { churchSquares, gardenWalls, townSidewalks } from './modules/townStreets
 import { realLots } from './modules/realLots'
 import { WATER_TYPES, riverWetHalf, PICTURE_RIVER_DEPTH, PICTURE_SWELL_LAKE_DEPTH, carveWater, riverBanks, riverCourse, waterMasks, placeLakes, roadsOutOfWater, splitAtWater, bridges, riverBridges, bridgeRampPatches, patchedAt, nearBridge, traceRivers, waterShapes, inlandWaterMask, type Water, type WaterType } from './modules/water'
 import { refReadOnly, setRefReadOnly, BRIDGE_URL, applyHeightmap, getStatus, getExisting, getTemplates, getCamera, setCamera, pushComments, type WbComment, type WbCamera, getWorld, type Existing, type ExistingObject, type ExistingShape, type WorldExport, prepareSurfaces, sendToWorkbench, writeIngameMap, writeMasks as writeMasksRaw, auditWorld } from './bridge'
-import { computeSurfaces, settlementMask, SURFACE_COLOURS, generateIsland, overfullBlocks, type Island } from './modules/island'
+import { computeSurfaces, settlementMask, SURFACE_COLOURS, generateIsland, gridSize, overfullBlocks, type Island } from './modules/island'
 import { computeRivers } from './modules/hydro'
 import { Sculpt } from './modules/sculpt'
 import { floatingRocks, rebaseRocks } from './modules/cliffRocks'
@@ -2942,7 +2942,7 @@ const ensembleMasks = () => zones.flatMap((zn) => (zn.sub.startsWith('parcel:ww2
 function maskBody(surfaces: NonNullable<typeof island>['surfaces']) {
   const lines = [...seaCutBands([...yardMasks(settled, 1, 'Grass_01', 'Dirt_01', roadClear()), ...desireMasks(), ...roadMasks(roadsOutOfWater(roads, roadShapes(roads), waters, LAKE_MASK_TRIM))]), ...waterMasks(waters), ...seaCutBands(roadMasks([...setLanes, ...setPaths])), ...ensembleMasks(), ...buildingMasks(settled), ...seaCutBands([...powerCorridorMasks(mergePowerLines(powerLines), forestAreaTest()), ...poleDirtMasks(mergePowerLines(powerLines), num('tSeed'))]), ...parcelGround(), ...zones.filter((z) => z.kind === 'airfield').flatMap((z) => airfieldGroundMasks(z.shapes))]
   // `lines` first: the parcels leave them their place among the 4 surfaces of a block (shoulders give way anyway)
-  return { terrainSize: num('tSize'), surfaces, colours: { ...island!.colours, ...ROAD_COLOURS }, roads: [...lines, ...seaCutBands(parcelEdgeMasks(areas)), ...parcelFillMasks(areas, lines.map((l) => ({ ...l, side: undefined })))] }
+  return { terrainSize: gridSize(island!.grid), surfaces, colours: { ...island!.colours, ...ROAD_COLOURS }, roads: [...lines, ...seaCutBands(parcelEdgeMasks(areas)), ...parcelFillMasks(areas, lines.map((l) => ({ ...l, side: undefined })))] }
 }
 /** every mask export: generator surface names -> the project's biome surfaces (biomes/surfaces.ts) */
 const writeMasks = (body: Parameters<typeof applyBiome>[0] & Record<string, unknown>) => {

@@ -5,6 +5,9 @@ import { groundWeights, terrainShape } from './groundMasks'
 import { rockMasks } from './rockMask'
 import { erodeIsland, mountainBase, type ReliefMasks } from './gaeaRelief'
 import { splitVariants } from './paintPriority'
+/** world size in metres of a relief grid: what the masks and the satellite map must cover (the size field of the form
+ *  keeps its old value after a real place import: 4096 on a 16384 m map, the ground was stretched four times) */
+export const gridSize = (g: { cols: number; step: number }): number => (g.cols - 1) * g.step
 
 export interface IslandParams {
   size: number // terrain size in metres (X = Z)
