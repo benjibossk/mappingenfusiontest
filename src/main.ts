@@ -5078,7 +5078,7 @@ function followPhoto(w: Water) {
   void track(runGen<SatRiver | null>('satRiver', [{ width: img.width, height: img.height, data: img.data }, before, o]).promise.then((r) => {
     if (island !== isl || !waters.includes(w) || w.pts !== before) return // the map changed meanwhile
     if (!r) { logEl.textContent = t('log.waterPhotoFail', { id: w.id }); return }
-    w.pts = r.pts; w.widths = r.widths; w.width = r.width; w.wetEdge = true // under water up to the traced banks
+    w.pts = r.pts; w.widths = r.widths; w.width = r.width; w.wetEdge = w.softBank = true // under water up to the traced banks, which slope through the water line
     waterInfo(); recompose(true); autosave()
     const px = (c1 - c0) * mx / cv.width
     logEl.textContent = t('log.waterPhoto', { id: w.id, w: r.width, a: Math.round(Math.min(...r.widths)), b: Math.round(Math.max(...r.widths)) }) + (r.doubt > 0.2 || r.width < 3 * px ? ' ' + t('log.waterPhotoDoubt') : '')
