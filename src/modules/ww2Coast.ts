@@ -56,6 +56,8 @@ export interface CoastOptions {
   strongpointEvery?: number
   /** a disc of radius r at x, z touches a road: trenches leave a gap there */
   blocked?: (x: number, z: number, r: number) => boolean
+  /** a strongpoint centred at x, z is already there (a placed parcel): none is generated */
+  held?: (x: number, z: number) => boolean
 }
 
 /** ground height of the top of the beach, and how far behind the waterline it is looked for, m */
@@ -218,6 +220,7 @@ export function makeWw2Coast(ground: (x: number, z: number) => number, o: CoastO
   for (let x = x0 + every / 2; x <= x1; x += every) {
     const a = topAt(x - 30), b = topAt(x + 30), front = topAt(x)
     if (front == null) continue // no dune here: nothing to hold
+    if (o.held?.(x, front - 38)) continue
     const slope = a == null || b == null ? 0 : (b - a) / 60, facing = (Math.atan(-slope) * 180) / Math.PI
     const l = Math.hypot(1, slope), at = (u: number, v: number): [number, number] => [x + (u - slope * v) / l, front + (slope * u + v) / l] // u along the shore, v to the sea
     const [bx, bz] = at(0, -11)
@@ -256,7 +259,7 @@ export function makeWw2CoastAnySide(ground: (x: number, z: number) => number, o:
   for (const r of [0, 90, 180, 270]) { const w = edge(r); if (w > best) { best = w; rot = r } }
   if (best <= 0) return []
   const ents = makeWw2Coast((x, z) => ground(...turn(x, z, rot)), {
-    ...o, blocked: o.blocked && ((x, z, r) => o.blocked!(...turn(x, z, rot), r)),
+    ...o, blocked: o.blocked && ((x, z, r) => o.blocked!(...turn(x, z, rot), r)), held: o.held && ((x, z) => o.held!(...turn(x, z, rot))),
   })
   return ents.map((e) => { const [x, z] = turn(e.x, e.z, rot); return { ...e, x: r2(x), z: r2(z), yaw: r2((((e.yaw ?? 0) + rot) % 360 + 360) % 360) } })
 }

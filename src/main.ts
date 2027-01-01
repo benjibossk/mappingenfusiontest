@@ -191,6 +191,7 @@ import { digMasks, digPatches, ensembleToComposition, makeEnsemble, clearUnderPa
 import { applyZones, makeAirfield, makeIndustrial, makeLibraryParcel, makeMilitary, nextZoneId, zoneBlocked, zoneDisc, type ZoneItem, type ZoneKind } from './modules/zones'
 import { rpPlacesOf } from './modules/rpPlaces'
 import { makeWw2CoastAnySide } from './modules/ww2Coast'
+import { parcelsOnCoast, readPlan, type PlanItem } from './modules/parcelPlan'
 import { suggestIndustrialSites, INDUSTRIAL_TYPES, pointInPoly, type IndustrialType } from './modules/industrial'
 import { suggestMilitary, type MilitaryKind } from './modules/military'
 import { suggestAirfield, parseAirfieldSub, generateAirfield, flattenAirfield, airfieldGroundMasks, type AirfieldKind, type AirfieldSize } from './modules/airfield'
@@ -812,6 +813,8 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <div class="row">
           <button id="plPlace" type="button">${t('btn.plPlace')}</button>
           <button id="plSuggest" type="button">${t('btn.plSuggest')}</button>
+          <button id="plPlan" type="button" class="secondary" title="${t('tip.plPlan')}">${t('btn.plPlan')}</button>
+          <input id="plPlanFile" type="file" accept=".json,application/json" hidden>
           <button id="plClear" type="button" class="secondary">${t('btn.plClear')}</button>
         </div>
       </details>
@@ -6029,19 +6032,40 @@ function fitEnsemble(c: Composition, x: number, z: number): RoadFit {
   if (f && (f.ok || c.stand !== 'sea')) return f
   return dropOnRoads(c, net, x, z, (c.stand === 'sea' ? 0 : yawToRoad(net, x, z) ?? 0) + plRot)
 }
-function placeEnsemble(c: Composition, x: number, z: number) {
-  if (!island) return
-  const f = fitEnsemble(c, x, z)
-  if (!f.ok) return void (logEl.textContent = t(('err.plRoad.' + f.why) as K, { name: c.name }))
+/** one ensemble laid on the map, the ground under it cleared; the caller recomposes. Returns what happened. */
+function layEnsemble(c: Composition, x: number, z: number, yaw?: number): { ok: boolean; msg: string } {
+  const f = yaw === undefined ? fitEnsemble(c, x, z) : dropOnRoads(c, realRoads(), x, z, yaw)
+  if (!f.ok) return { ok: false, msg: t(('err.plRoad.' + f.why) as K, { name: c.name }) }
   const wet = wetShare(f.parcel, f.x, f.z, f.yaw, waterDepthAt())
-  if (wet > WET_MAX) return void (logEl.textContent = t('err.plWet', { name: c.name, p: Math.round(wet * 100) }))
+  if (wet > WET_MAX) return { ok: false, msg: t('err.plWet', { name: c.name, p: Math.round(wet * 100) }) }
   const zn = makeEnsemble(islandHeightAt, { id: nextZoneId(zones, 'site'), parcel: f.parcel, x: f.x, z: f.z, yaw: f.yaw, seed: num('plSeed') })
-  plRot = 0
-  if (!zn || !zn.entities.length) return void (logEl.textContent = t('err.zoneEmpty'))
+  if (!zn || !zn.entities.length) return { ok: false, msg: t('err.zoneEmpty') }
   clearUnderParcel(clearWorld(), zn); ripaSig = ripaSigOf()
   zones.push(zn)
-  recompose(true); setInfo(); zoneInfo(); refreshSteps()
-  logEl.textContent = t('log.plPlaced', { name: c.name, n: zn.entities.length }) + (f.dropped ? ' · ' + t('log.plDropped', { n: f.dropped }) : '')
+  return { ok: true, msg: t('log.plPlaced', { name: c.name, n: zn.entities.length }) + (f.dropped ? ' · ' + t('log.plDropped', { n: f.dropped }) : '') }
+}
+/** the generated beach defences make room for the parcels placed on the coast */
+const coastAroundParcels = () => { if (zones.some((z) => z.id === 'WW2C')) placeWw2Coast() }
+function placeEnsemble(c: Composition, x: number, z: number) {
+  if (!island) return
+  const r = layEnsemble(c, x, z)
+  if (r.ok) {
+    plRot = 0
+    coastAroundParcels()
+    recompose(true); setInfo(); zoneInfo(); refreshSteps()
+  }
+  logEl.textContent = r.msg
+}
+/** a file of ensembles at known spots (parcelPlan.ts), placed in one go */
+function placePlan(list: PlanItem[]) {
+  plRot = 0
+  const all = allParcels(), said = list.map((q) => {
+    const c = all.find((p) => p.ensemble && p.name === q.parcel)
+    return c ? layEnsemble(c, q.x, q.z, q.yaw) : { ok: false, msg: t('err.plUnknown', { name: q.parcel }) }
+  })
+  const n = said.filter((q) => q.ok).length
+  if (n) { coastAroundParcels(); recompose(true); setInfo(); zoneInfo(); refreshSteps() }
+  logEl.textContent = [t('log.plPlan', { n, all: list.length }), ...said.map((q) => q.msg)].join(' | ')
 }
 $<HTMLSelectElement>('plCat').addEventListener('change', fillParcelList)
 fillParcelList()
@@ -6051,6 +6075,17 @@ $<HTMLButtonElement>('plPlace').addEventListener('click', () => {
   if (!c) return void (logEl.textContent = t('err.zoneEmpty'))
   plRot = 0
   startPick('site', 'parcel:' + c.id, [])
+})
+$<HTMLButtonElement>('plPlan').addEventListener('click', () => $<HTMLInputElement>('plPlanFile').click())
+$<HTMLInputElement>('plPlanFile').addEventListener('change', async (e) => {
+  const el = e.target as HTMLInputElement, f = el.files?.[0]
+  if (!f) return
+  if (!island) return void (logEl.textContent = t('log.genFirst'))
+  let list: PlanItem[] = []
+  try { list = readPlan(JSON.parse(await f.text())) } catch { /* not a JSON file: same message as an empty plan */ }
+  el.value = ''
+  if (!list.length) return void (logEl.textContent = t('err.plPlan', { name: f.name }))
+  placePlan(list)
 })
 $<HTMLButtonElement>('plSuggest').addEventListener('click', () => {
   if (!island) return void (logEl.textContent = t('log.genFirst'))
@@ -6156,7 +6191,8 @@ $<HTMLButtonElement>('milSuggest').addEventListener('click', () => {
 function placeWw2Coast(): number {
   if (!island) return 0
   const g = island.grid, max = g.minX + (g.cols - 1) * g.step
-  const ents = makeWw2CoastAnySide(groundAt, { min: g.minX, max, seed: 1944, blocked: roadClear() })
+  const own = parcelsOnCoast(zones)
+  const ents = own.trim(makeWw2CoastAnySide(groundAt, { min: g.minX, max, seed: 1944, blocked: roadClear(), held: own.held }))
   zones = zones.filter((zn) => zn.id !== 'WW2C')
   if (ents.length) zones.push({ id: 'WW2C', kind: 'military', sub: 'ww2coast', x: 0, z: 0, yaw: 0, seed: 1944, boxes: [], shapes: [], entities: ents, flat: [], plat: [], roads: [], warnings: [] })
   return ents.length
