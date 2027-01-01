@@ -57,3 +57,13 @@ test('a bridge parcel with its own deck height gets its ramps outside flooded la
   for (const x of [268, 272, 276, 280, 284, 288, 312, 316, 320, 324, 328]) assert.ok(Math.abs(lowAt(x, 400) - 5.05) < 0.2, `${x}: ${lowAt(x, 400)}`)
   assert.equal(lowAt(300, 400), 0.5)
 })
+
+test('the ground meets the deck at its very end on a slanted bridge', () => {
+  const q = { cols: 101, rows: 101, step: 2.125, minX: 0, minZ: 0 }, a = 0.6, ux = Math.cos(a), uz = Math.sin(a), m = 106
+  const B = new Float32Array(q.cols * q.rows)
+  for (let r = 0; r < q.rows; r++) for (let c = 0; c < q.cols; c++) { const d = Math.abs((c * q.step - m) * ux + (r * q.step - m) * uz); B[r * q.cols + c] = d < 5 ? 1 : d < 14 ? 3.5 : 5 }
+  raiseBridgeEnds([], B, q, [{ id: 'R', from: [m - 10 * ux, m - 10 * uz], to: [m + 10 * ux, m + 10 * uz], level: 5.1 }], () => 3)
+  const at2 = (x: number, z: number) => { const u = x / q.step, v = z / q.step, c = Math.floor(u), r = Math.floor(v), e = u - c, f = v - r, k = r * q.cols + c; return (B[k] * (1 - e) + B[k + 1] * e) * (1 - f) + (B[k + q.cols] * (1 - e) + B[k + q.cols + 1] * e) * f }
+  for (const d of [-25, -20, -15, -12, -10, 10, 12, 15, 20, 25]) assert.ok(Math.abs(at2(m + d * ux, m + d * uz) - 5.07) < 0.12, `${d}: ${at2(m + d * ux, m + d * uz)}`)
+  assert.equal(at2(m, m), 1)
+})

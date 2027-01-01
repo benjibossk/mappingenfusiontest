@@ -88,8 +88,9 @@ export function deckHeight(at: (x: number, z: number) => number, from: [number, 
 }
 /** metres behind a bridge end where the road bed is no longer dipped by the river bank (one grid step is added: heights are read between two points) */
 const APPROACH = 15
-/** the raised bed runs this far under the deck, so that the road can meet it */
-const END = 1
+/** the raised bed runs one grid cell (its diagonal) under the deck, so that no low point is read at the very end, but never
+ *  past a quarter of the span; there it stays LOW metres under the deck surface */
+const END = 1.42, LOW = 0.05
 function heightAt(H: ArrayLike<number>, g: Grid, x: number, z: number) {
   const u = Math.max(0, Math.min(g.cols - 1.001, (x - g.minX) / g.step)), v = Math.max(0, Math.min(g.rows - 1.001, (z - g.minZ) / g.step))
   const c = Math.floor(u), r = Math.floor(v), a = u - c, b = v - r, k = r * g.cols + c
@@ -109,15 +110,16 @@ export function raiseBridgeEnds(floods: FloodArea[], H: number[] | Float32Array,
     const low = f ? f.level + over : -Infinity, ramp = APPROACH + g.step, ux = (q.to[0] - q.from[0]) / L, uz = (q.to[1] - q.from[1]) / L, side = w + 1, reach = back + side + 8
     const road = (p: [number, number], s: number) => Math.max(low, heightAt(H, g, p[0] + ux * s * ramp, p[1] + uz * s * ramp))
     const ends = [[q.from, -1, road(q.from, -1)], [q.to, 1, road(q.to, 1)]] as [[number, number], number, number][], deck = q.level ?? (ends[0][2] + ends[1][2]) / 2
+    const under = Math.max(1, Math.min(END * g.step, L / 4))
     for (const [[x, z], s, far] of ends) {
       const c0 = Math.max(0, Math.floor((x - reach - g.minX) / g.step)), c1 = Math.min(g.cols - 1, Math.ceil((x + reach - g.minX) / g.step))
       const r0 = Math.max(0, Math.floor((z - reach - g.minZ) / g.step)), r1 = Math.min(g.rows - 1, Math.ceil((z + reach - g.minZ) / g.step))
       for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
         const dx = g.minX + c * g.step - x, dz = g.minZ + r * g.step - z
         const along = (dx * ux + dz * uz) * s, off = Math.abs(dx * uz - dz * ux)
-        if (along < -END || along > back) continue
+        if (along < -under || along > back) continue
         const top = along < ramp ? deck + ((far - deck) * Math.max(0, along)) / ramp : low
-        const h = top - Math.max(0, off - side) / 2, k = r * g.cols + c
+        const h = top - (along < 0 ? LOW : 0) - Math.max(0, off - side) / 2, k = r * g.cols + c
         if (h > top - 2.5 && H[k] < h) H[k] = h
       }
     }
