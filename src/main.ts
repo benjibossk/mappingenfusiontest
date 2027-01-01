@@ -197,6 +197,7 @@ import { suggestAirfield, parseAirfieldSub, generateAirfield, flattenAirfield, a
 import { airFootprint, airfieldConflicts, airfieldCost, clearAirfield, inFoot, snapAirfield, type ClearReport, type ClearWorld } from './modules/airClear'
 import { heightAt as gridHeight } from './modules/gen-common'
 import { suggestSurfaces, satelliteSurfaces, packRgbaMask, previewRgba, type Quantised } from './modules/satmask'
+import type { SatForestResult } from './modules/satforest'
 import { detectSatFields, dropTwinSegments, joinSegments } from './modules/satfields'
 import { IMAGE_FOREST_SHARE, IMG_ROLES, clearOfRoads, guessRoles as guessImgRoles, inImageWater, roadClass, squareHeights, type ClusterRole, type ImageMapResult, type ImgRole } from './modules/imageMap'
 import { withSlopeTilt } from './modules/slopeAlign'
@@ -870,7 +871,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <p id="satNone" class="hint">${t('sat.none')}</p>
         <div id="satBody">
           <label>${t('lbl.satSmooth')} ${info('info.satSmooth')} <input id="satSmooth" type="range" min="0" max="4" step="1" value="1"></label>
-          <div class="row"><button id="satAnalyse" type="button">${t('btn.satAnalyse')}</button> <button id="satFields" type="button" class="secondary">${t('btn.satFields')}</button></div>
+          <div class="row"><button id="satAnalyse" type="button">${t('btn.satAnalyse')}</button> <button id="satFields" type="button" class="secondary">${t('btn.satFields')}</button> <button id="satForests" type="button" class="secondary" title="${t('tip.satForests')}">${t('btn.satForests')}</button> <button id="satForestsUndo" type="button" class="secondary" hidden>${t('btn.satForestsUndo')}</button></div>
           <ul id="satSwatches" class="swatches"></ul>
           <label class="check"><input id="satPreview" type="checkbox" checked> ${t('lbl.satPreview')}</label>
           <div class="row">
@@ -6191,7 +6192,7 @@ const SAT_SURFACES = [...new Set([...Object.keys(SURFACE_COLOURS), 'ForestDecidu
 function satAvail() {
   const ok = !!traceImg && !!island
   $('satNone').hidden = ok
-  for (const id of ['satAnalyse', 'satFields', 'satSend', 'satPng']) $<HTMLButtonElement>(id).disabled = !ok || (id !== 'satAnalyse' && id !== 'satFields' && !satQ)
+  for (const id of ['satAnalyse', 'satFields', 'satForests', 'satSend', 'satPng']) $<HTMLButtonElement>(id).disabled = !ok || ((id === 'satSend' || id === 'satPng') && !satQ)
 }
 function drawSatPreview() {
   satAvail()
@@ -6293,6 +6294,57 @@ $<HTMLButtonElement>('satFields').addEventListener('click', () => {
   autosave()
   logEl.textContent = t('log.satFields', { fields: r.fields.length, hedges: result.hedges.length, ms: Math.round(performance.now() - t0), pct: Math.round(r.hedgeShare * 100) })
   recompose(true); setInfo(); zoneInfo(); refreshSteps(); draw()
+})
+// woods: the photo cuts the clearings out of the known woods and adds the missing ones (satforest.ts)
+let satForestsBefore: MapArea[] | null = null
+$<HTMLButtonElement>('satForests').addEventListener('click', () => {
+  if (!traceImg || !island) return
+  const isl = island, g = island.grid, tr = terrain, src = traceImg, before = areas
+  // production stands have their own tracks and log piles: left alone, like the other areas
+  const woods = before.filter((a) => a.kind === 'forest' && !a.stage)
+  if (!woods.length) { logEl.textContent = t('log.satForestsFew'); return }
+  const t0 = performance.now(), size = (g.cols - 1) * g.step
+  const k = Math.min(1, 2048 / Math.max(src.width, src.height), size / 2 / Math.max(src.width, src.height)) // 2 m per pixel is enough
+  const cv = document.createElement('canvas')
+  cv.width = Math.max(1, Math.round(src.width * k)); cv.height = Math.max(1, Math.round(src.height * k))
+  const c2 = cv.getContext('2d')!
+  c2.drawImage(src, 0, 0, cv.width, cv.height)
+  const img = c2.getImageData(0, 0, cv.width, cv.height)
+  const o = { minX: g.minX, minZ: g.minZ, maxX: g.minX + size, maxZ: g.minZ + (g.rows - 1) * g.step }
+  const stands = before.filter((a) => a.kind === 'forest' && a.stage)
+  const b = $<HTMLButtonElement>('satForests')
+  b.disabled = true
+  void track(runGen<SatForestResult>('satForests', [{ width: img.width, height: img.height, data: img.data }, woods.map((a) => ({ pts: a.pts, holes: a.holes })), o]).promise.then((r) => {
+    if (island !== isl || areas !== before) return // the map changed meanwhile
+    if (r.status !== 'ok') { logEl.textContent = t('log.satForestsFew'); return }
+    const mid = (p: number[]): [number, number] => { let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1] } return [(x * 2) / p.length, (z * 2) / p.length] }
+    const next: MapArea[] = []
+    const parts = new Map<number, number>()
+    let fresh = 0
+    for (const f of r.forests) {
+      if (f.from < 0) {
+        const [x, z] = mid(f.pts)
+        if ((tr && !isLand(tr, x, z)) || stands.some((s) => pointInPoly(s.pts, x, z))) continue
+        next.push({ id: `FOREST_SAT_${++fresh}`, kind: 'forest', leaf: 'mixed', pts: f.pts, holes: f.holes })
+        continue
+      }
+      const a = woods[f.from], n = (parts.get(f.from) ?? 0) + 1
+      parts.set(f.from, n)
+      next.push({ ...a, id: n > 1 ? `${a.id}_S${n}` : a.id, pts: f.pts, holes: f.holes.length ? f.holes : undefined })
+    }
+    satForestsBefore = before
+    areas = [...before.filter((a) => !woods.includes(a)), ...next]
+    $('satForestsUndo').hidden = false
+    recompose(true); setInfo(); refreshSteps(); draw(); autosave()
+    logEl.textContent = t('log.satForests', { n: fresh, clearings: next.reduce((s, a) => s + (a.holes?.length ?? 0), 0), cut: (r.cut / 1e4).toFixed(1), added: (r.added / 1e4).toFixed(1), ms: Math.round(performance.now() - t0) })
+  }, (e) => { busyFailed = true; logEl.textContent = t('run.error', { label: 'forests', msg: (e as Error).message }) }).finally(() => { b.disabled = false }))
+})
+$<HTMLButtonElement>('satForestsUndo').addEventListener('click', () => {
+  if (!satForestsBefore) return
+  areas = satForestsBefore
+  satForestsBefore = null
+  $('satForestsUndo').hidden = true
+  recompose(true); setInfo(); refreshSteps(); draw(); autosave()
 })
 $<HTMLButtonElement>('satPng').addEventListener('click', () => {
   const s = satSurfaces()
@@ -6741,7 +6793,7 @@ btn3d.addEventListener('click', () => void (async () => {
 })())
 // dev-only probe for the Playwright checks: read the world state, move the 2D view
 wireOutside(() => terrain, (m) => { logEl.textContent = m })
-if (import.meta.env.DEV) (window as unknown as { __app: unknown }).__app = { view, draw, toScreen, get zoneCands() { return zoneCands }, get terrain() { return terrain }, get roads() { return roads }, get sites() { return sites }, get areas() { return areas }, get waters() { return waters }, get riparian() { return riparian }, get countryside() { return countryside }, get powerLines() { return powerLines }, get powerStations() { return powerStations }, get worldBridges() { return worldBridges }, get pipeline() { return pipeline }, get result() { return result }, get zones() { return zones }, get settled() { return settled }, get parcels() { return setParcels }, get island() { return island }, get setLanes() { return setLanes }, get preWater() { return preWater }, get traceImg() { return traceImg }, setTrace: (img: HTMLCanvasElement) => { traceImg = img; void saveTrace(img); draw() }, isLand: (x: number, z: number) => !!terrain && isLand(terrain, x, z), height: (x: number, z: number) => (terrain ? heightAt(terrain, x, z) : 0) }
+if (import.meta.env.DEV) (window as unknown as { __app: unknown }).__app = { view, draw, toScreen, get zoneCands() { return zoneCands }, get terrain() { return terrain }, get roads() { return roads }, get sites() { return sites }, get areas() { return areas }, setAreas: (a: MapArea[]) => { areas = a; recompose(true); draw() }, get waters() { return waters }, get riparian() { return riparian }, get countryside() { return countryside }, get powerLines() { return powerLines }, get powerStations() { return powerStations }, get worldBridges() { return worldBridges }, get pipeline() { return pipeline }, get result() { return result }, get zones() { return zones }, get settled() { return settled }, get parcels() { return setParcels }, get island() { return island }, get setLanes() { return setLanes }, get preWater() { return preWater }, get traceImg() { return traceImg }, setTrace: (img: HTMLCanvasElement) => { traceImg = img; void saveTrace(img); draw() }, isLand: (x: number, z: number) => !!terrain && isLand(terrain, x, z), height: (x: number, z: number) => (terrain ? heightAt(terrain, x, z) : 0) }
 
 /** FNV-1a 32-bit hash, used by the send index */
 function fnv1a(str: string): string {

@@ -4,6 +4,9 @@ Version française du [CHANGELOG.md](CHANGELOG.md) (la version anglaise fait foi
 
 ## [Non publié]
 
+### Ajouté
+- Bois affinés avec la photo aérienne (étape Champs et forêts) : en partant des bois déjà sur la carte, les clairières et coupes rases sont découpées et les bois manquants ajoutés, avec un bouton pour annuler.
+
 ## [0.11.0-beta.2] - 2026-11-27
 
 Préversion. Vérifiée dans le vrai Workbench : le plugin compile, une carte depuis une image envoyée en île a une côte naturelle et un contrôle propre, les zones de l'Atelier s'envoient, se renvoient et se suppriment sans toucher aux hauteurs.
