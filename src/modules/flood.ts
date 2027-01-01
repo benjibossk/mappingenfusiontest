@@ -80,3 +80,27 @@ export function floodShapes(floods: FloodArea[], H: ArrayLike<number>, g: Grid, 
   })
   return out
 }
+
+/** the road ends of a bridge inside flooded land: the river banks dip there, so the bed is raised to `over` metres above
+ *  the water for `back` metres behind each end (the deck rests on it), with 1:2 sides. Heights changed in place. */
+export function raiseBridgeEnds(floods: FloodArea[], H: number[] | Float32Array, g: Grid, gaps: { id: string; from: [number, number]; to: [number, number] }[], half: (id: string) => number | undefined, over = 0.5, back = 30) {
+  const inside = (p: number[], x: number, z: number) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if (p[i + 1] > z !== p[j + 1] > z && x < ((p[j] - p[i]) * (z - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c }
+  for (const q of gaps) {
+    const w = half(q.id), L = Math.hypot(q.to[0] - q.from[0], q.to[1] - q.from[1])
+    if (!w || L < 2) continue
+    const f = floods.find((a) => inside(a.pts, ...q.from) || inside(a.pts, ...q.to))
+    if (!f) continue
+    const top = f.level + over, ux = (q.to[0] - q.from[0]) / L, uz = (q.to[1] - q.from[1]) / L, side = w + 1, reach = back + side + 8
+    for (const [[x, z], s] of [[q.from, -1], [q.to, 1]] as [[number, number], number][]) {
+      const c0 = Math.max(0, Math.floor((x - reach - g.minX) / g.step)), c1 = Math.min(g.cols - 1, Math.ceil((x + reach - g.minX) / g.step))
+      const r0 = Math.max(0, Math.floor((z - reach - g.minZ) / g.step)), r1 = Math.min(g.rows - 1, Math.ceil((z + reach - g.minZ) / g.step))
+      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+        const dx = g.minX + c * g.step - x, dz = g.minZ + r * g.step - z
+        const along = (dx * ux + dz * uz) * s, off = Math.abs(dx * uz - dz * ux)
+        if (along < 0 || along > back) continue
+        const h = top - Math.max(0, off - side) / 2, k = r * g.cols + c
+        if (h > top - 2.5 && H[k] < h) H[k] = h
+      }
+    }
+  }
+}

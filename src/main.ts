@@ -176,7 +176,7 @@ import { REF_MAPS, loadRefMap, refHeights, refBuildings, refFences, forestMask, 
 import { parcelItems, parcelPool, type Parcel } from './modules/templates'
 import { swapToParcels } from './modules/parcelSwap'
 import { buildingPack } from './modules/buildingPack'
-import { floodShapes, type FloodArea } from './modules/flood'
+import { floodShapes, raiseBridgeEnds, type FloodArea } from './modules/flood'
 import { libraryParcels, openParcels } from './parcels'
 import { ProjectStore, indexedKV, memoryKV, type ProjectMeta } from './projects'
 import { SECTIONS, SECTION_STEPS, SECTION_TILES, followStep, startState, type Level, type NavState, type Section, type Tile } from './nav'
@@ -1888,6 +1888,7 @@ function recompose(final: boolean) {
       const m = rasterCover(g, [{ kind: 'field' as const, code: 13, pts: f.pts }])
       if (m) for (let k = 0; k < H.length; k++) if (m[k] === 13 && beds.weight[k] >= 0.3 && H[k] > -1.5 && H[k] < f.level + 0.5) H[k] += (f.level + 0.5 - H[k]) * Math.min(1, beds.weight[k] * 1.5)
     }
+    if (waters.length && floodAreas().length) raiseBridgeEnds(floodAreas(), H, g, splitAtWater(roadShapes(roads), waters).gaps, (id) => { const r = roads.find((q) => q.id === id); return r && roadHalf(r) })
   }
   if (final) {
     island.surfaces = computeSurfaces(g, island.heights, num('tMax'), rivers, rasterCover(g, [...coarseParcels(areas.filter((a) => a.kind !== 'forest')), ...forestFloorAreas(sentForests(areas.filter((a) => a.kind === 'forest')))], landCover && landCover.cols === g.cols ? landCover.data : undefined), settled.length ? settlementMask(g, settled.map((q) => q.corners)) : undefined, island.masks, inlandWaterMask(g, waters))

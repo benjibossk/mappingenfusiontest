@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FLOOD_TILE, floodRects, floodShapes } from '../src/modules/flood'
+import { FLOOD_TILE, floodRects, floodShapes, raiseBridgeEnds } from '../src/modules/flood'
 
 // 1 km square at 4 m: marsh at 2.5 m, a road bank at 3.5 m along x = 500, low ground (1 m) east of x = 800
 const g = { cols: 251, rows: 251, step: 4, minX: 0, minZ: 0 }
@@ -28,4 +28,13 @@ test('every point of a sheet lies at the water level, also under a bank, with at
 
 test('nothing is flooded when the ground is above the level', () => {
   assert.equal(floodRects({ ...f, level: 0.5 }, H, g).length, 0)
+})
+
+test('the road ends of a bridge in the flood stand above the water, the river bed between them is kept', () => {
+  const B = H.slice(), low = (x: number, z: number) => B[Math.round(z / 4) * g.cols + Math.round(x / 4)]
+  for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) if (Math.abs(c * 4 - 300) < 24) B[r * g.cols + c] = 0.5
+  raiseBridgeEnds([f], B, g, [{ id: 'R', from: [288, 400], to: [312, 400] }, { id: 'R', from: [288, 40], to: [312, 40] }], () => 3)
+  for (const x of [264, 276, 288, 312, 324, 336]) assert.ok(low(x, 400) >= 3.49, `${x}`)
+  assert.equal(low(300, 400), 0.5); assert.equal(low(284, 440), 0.5)
+  assert.equal(low(288, 40), 0.5) // a bridge outside the flood
 })
