@@ -5,9 +5,27 @@ import type { ProjectEntity } from '../project'
 import { airFootprint, inFoot } from './airClear'
 import type { Box } from './gen-common'
 import type { ZoneItem } from './zones'
+import type { EnsembleJson } from './parcelDig'
 
-/** `yaw` left out: the parcel follows the real road (or the beach), as when it is placed by hand */
-export interface PlanItem { parcel: string; x: number; z: number; yaw?: number; why?: string }
+/** `yaw` left out: the parcel follows the real road (or the beach), as when it is placed by hand.
+ *  `bridge`: the parcel is a bridge, its road along local +X: it takes the place of the generated bridge nearest to the spot */
+export interface PlanItem { parcel: string; x: number; z: number; yaw?: number; why?: string; bridge?: boolean }
+
+/** parcels drawn for one place only, written in the plan file itself: {ensembles: [...]}, same format as the library */
+export function planEnsembles(v: unknown): EnsembleJson[] {
+  const list = (v as { ensembles?: unknown } | null)?.ensembles
+  return Array.isArray(list) ? list.filter((e): e is EnsembleJson => !!e && typeof e.name === 'string' && Array.isArray(e.items) && Array.isArray(e.bounds) && e.bounds.length === 4) : []
+}
+
+interface Gap { id: string; from: [number, number]; to: [number, number] }
+/** the road gap over water nearest to a spot: its middle, and the yaw that lays local +X along the road */
+export function gapAt<G extends Gap>(gaps: G[], x: number, z: number, reach = 40): { gap: G; x: number; z: number; yaw: number; length: number } | null {
+  let best: G | null = null, bd = reach
+  for (const g of gaps) { const d = Math.hypot((g.from[0] + g.to[0]) / 2 - x, (g.from[1] + g.to[1]) / 2 - z); if (d < bd) { bd = d; best = g } }
+  if (!best) return null
+  const dx = best.to[0] - best.from[0], dz = best.to[1] - best.from[1]
+  return { gap: best, x: (best.from[0] + best.to[0]) / 2, z: (best.from[1] + best.to[1]) / 2, yaw: (((Math.atan2(-dz, dx) * 180) / Math.PI) + 360) % 360, length: Math.hypot(dx, dz) }
+}
 
 /** the entries of a plan file: {parcels: [...]} or a bare list. Entries without a name or a position are left out. */
 export function readPlan(v: unknown): PlanItem[] {

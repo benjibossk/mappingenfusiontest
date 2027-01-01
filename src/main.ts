@@ -193,7 +193,7 @@ import { digMasks, digPatches, ensembleToComposition, makeEnsemble, clearUnderPa
 import { applyZones, makeAirfield, makeIndustrial, makeLibraryParcel, makeMilitary, nextZoneId, zoneBlocked, zoneDisc, type ZoneItem, type ZoneKind } from './modules/zones'
 import { rpPlacesOf } from './modules/rpPlaces'
 import { makeWw2CoastAnySide } from './modules/ww2Coast'
-import { parcelsOnCoast, readPlan, type PlanItem } from './modules/parcelPlan'
+import { gapAt, parcelsOnCoast, planEnsembles, readPlan, type PlanItem } from './modules/parcelPlan'
 import { suggestIndustrialSites, INDUSTRIAL_TYPES, pointInPoly, type IndustrialType } from './modules/industrial'
 import { suggestMilitary, type MilitaryKind } from './modules/military'
 import { suggestAirfield, parseAirfieldSub, generateAirfield, flattenAirfield, airfieldGroundMasks, type AirfieldKind, type AirfieldSize } from './modules/airfield'
@@ -6043,10 +6043,10 @@ function fitEnsemble(c: Composition, x: number, z: number): RoadFit {
   return dropOnRoads(c, net, x, z, (c.stand === 'sea' ? 0 : yawToRoad(net, x, z) ?? 0) + plRot)
 }
 /** one ensemble laid on the map, the ground under it cleared; the caller recomposes. Returns what happened. */
-function layEnsemble(c: Composition, x: number, z: number, yaw?: number): { ok: boolean; msg: string } {
-  const f = yaw === undefined ? fitEnsemble(c, x, z) : dropOnRoads(c, realRoads(), x, z, yaw)
+function layEnsemble(c: Composition, x: number, z: number, yaw?: number, asDrawn = false): { ok: boolean; msg: string } {
+  const f = yaw === undefined ? fitEnsemble(c, x, z) : dropOnRoads(c, asDrawn ? [] : realRoads(), x, z, yaw)
   if (!f.ok) return { ok: false, msg: t(('err.plRoad.' + f.why) as K, { name: c.name }) }
-  const wet = wetShare(f.parcel, f.x, f.z, f.yaw, waterDepthAt())
+  const wet = asDrawn ? 0 : wetShare(f.parcel, f.x, f.z, f.yaw, waterDepthAt())
   if (wet > WET_MAX) return { ok: false, msg: t('err.plWet', { name: c.name, p: Math.round(wet * 100) }) }
   const zn = makeEnsemble(islandHeightAt, { id: nextZoneId(zones, 'site'), parcel: f.parcel, x: f.x, z: f.z, yaw: f.yaw, seed: num('plSeed') })
   if (!zn || !zn.entities.length) return { ok: false, msg: t('err.zoneEmpty') }
@@ -6066,12 +6066,20 @@ function placeEnsemble(c: Composition, x: number, z: number) {
   }
   logEl.textContent = r.msg
 }
-/** a file of ensembles at known spots (parcelPlan.ts), placed in one go */
-function placePlan(list: PlanItem[]) {
+/** a file of ensembles at known spots (parcelPlan.ts), placed in one go. Those drawn in the file for this very place keep
+ *  every piece, also the gateway over its lane and the bridge over its river. */
+function placePlan(list: PlanItem[], own: EnsembleJson[] = []) {
   plRot = 0
-  const all = allParcels(), said = list.map((q) => {
-    const c = all.find((p) => p.ensemble && p.name === q.parcel)
-    return c ? layEnsemble(c, q.x, q.z, q.yaw) : { ok: false, msg: t('err.plUnknown', { name: q.parcel }) }
+  const mine = own.flatMap((e) => ensembleToComposition(e) ?? []), all = allParcels(), said = list.map((q) => {
+    const drawn = mine.find((p) => p.name === q.parcel), c = drawn ?? all.find((p) => p.ensemble && p.name === q.parcel)
+    if (c && q.bridge) {
+      const g = gapAt(roadGaps(), q.x, q.z)
+      if (!g) return { ok: false, msg: t('err.plGap', { name: q.parcel }) }
+      const r = layEnsemble(c, g.x, g.z, g.yaw, true)
+      if (r.ok) noBridge.add(gapKey(g.gap))
+      return { ok: r.ok, msg: `${r.msg} (${g.length.toFixed(1)} m)` }
+    }
+    return c ? layEnsemble(c, q.x, q.z, q.yaw, !!drawn) : { ok: false, msg: t('err.plUnknown', { name: q.parcel }) }
   })
   const n = said.filter((q) => q.ok).length
   if (n) { coastAroundParcels(); recompose(true); setInfo(); zoneInfo(); refreshSteps() }
@@ -6091,11 +6099,11 @@ $<HTMLInputElement>('plPlanFile').addEventListener('change', async (e) => {
   const el = e.target as HTMLInputElement, f = el.files?.[0]
   if (!f) return
   if (!island) return void (logEl.textContent = t('log.genFirst'))
-  let list: PlanItem[] = []
-  try { list = readPlan(JSON.parse(await f.text())) } catch { /* not a JSON file: same message as an empty plan */ }
+  let list: PlanItem[] = [], own: EnsembleJson[] = []
+  try { const v: unknown = JSON.parse(await f.text()); list = readPlan(v); own = planEnsembles(v) } catch { /* not a JSON file: same message as an empty plan */ }
   el.value = ''
   if (!list.length) return void (logEl.textContent = t('err.plPlan', { name: f.name }))
-  placePlan(list)
+  placePlan(list, own)
 })
 $<HTMLButtonElement>('plSuggest').addEventListener('click', () => {
   if (!island) return void (logEl.textContent = t('log.genFirst'))

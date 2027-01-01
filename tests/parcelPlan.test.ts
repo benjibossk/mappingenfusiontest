@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parcelsOnCoast, readPlan } from '../src/modules/parcelPlan'
+import { gapAt, parcelsOnCoast, planEnsembles, readPlan } from '../src/modules/parcelPlan'
 import { makeWw2Coast } from '../src/modules/ww2Coast'
 import { boxCorners } from '../src/modules/gen-common'
 import type { ZoneItem } from '../src/modules/zones'
@@ -32,4 +32,22 @@ test('the coast belt leaves the ground of a placed parcel free, and builds no st
 test('no parcel: the belt is untouched', () => {
   const o = { min: 0, max: 1000, strongpointEvery: 400 }, own = parcelsOnCoast([]), e = makeWw2Coast(ground, o)
   assert.deepEqual(own.trim(makeWw2Coast(ground, { ...o, held: own.held })), e)
+})
+
+test('a plan can carry its own ensembles', () => {
+  const e = { name: 'Farm', items: [], bounds: [0, 0, 10, 10] }
+  assert.deepEqual(planEnsembles({ ensembles: [e, { name: 'no bounds', items: [] }, null] }), [e])
+  assert.deepEqual(planEnsembles([]), [])
+  assert.deepEqual(planEnsembles(null), [])
+})
+
+test('a bridge goes to the middle of the nearest gap, its +X along the road', () => {
+  const near = { id: 'a', from: [100, 100] as [number, number], to: [100, 80] as [number, number] }
+  const far = { id: 'b', from: [300, 100] as [number, number], to: [320, 100] as [number, number] }
+  const g = gapAt([far, near], 104, 92)!
+  assert.equal(g.gap.id, 'a')
+  assert.deepEqual([g.x, g.z, g.length], [100, 90, 20])
+  const a = (g.yaw * Math.PI) / 180 // local +X in the world: (cos, -sin)
+  assert.ok(Math.abs(Math.cos(a)) < 1e-9 && Math.abs(-Math.sin(a) + 1) < 1e-9)
+  assert.equal(gapAt([far], 104, 92), null)
 })
