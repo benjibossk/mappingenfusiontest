@@ -42,3 +42,10 @@ test('the concertina behind the seawall lies along the shore, end to end', () =>
   assert.ok(belt.length > 300, `pieces in the belt: ${belt.length}`)
   assert.ok(belt.slice(1).every((p, i) => p.x - belt[i].x < 3.45), 'no hole between two pieces')
 })
+
+test('no wire piece lies across the shore, the single ones on the upper beach included', () => {
+  const e = makeWw2Coast(ground, { min: 0, max: 1000, strongpointEvery: 0 }).filter((x) => x.prefab.includes('Triple_noStake'))
+  const across = e.filter((x) => Math.abs((x.yaw % 180) - 90) > 12)
+  assert.ok(e.some((x) => x.yaw % 180 !== 90), 'the single pieces are there')
+  assert.equal(across.length, 0, JSON.stringify(across.slice(0, 3)))
+})

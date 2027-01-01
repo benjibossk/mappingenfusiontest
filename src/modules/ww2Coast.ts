@@ -158,7 +158,7 @@ export function makeWw2Coast(ground: (x: number, z: number) => number, o: CoastO
       const r = rand()
       if (r < 0.18) put(rand() < 0.8 ? P.hedgehog : P.hedgehog2, dx, dz, rand() * 360)
       else if (r < 0.32) put(pick(P.stakes), dx, dz, rand() * 360, { pitch: -(10 + rand() * 60), roll: (rand() - 0.5) * 30, scalepm: 400 + Math.floor(rand() * 150) })
-      else if (r < 0.44) put(P.wireTriple, dx, dz, rand() * 360)
+      else if (r < 0.44) put(P.wireTriple, dx, dz, (alongX(12, (sm[i + 1] ?? z) - (sm[i - 1] ?? z)) + 90 + (rand() - 0.5) * 20 + 360) % 360) // along the shore: laid as a barrier
       else if (r < 0.70) put(P.craters[0], dx, dz, rand() * 360, { scalepm: 1500 + Math.floor(rand() * 1000) })
     }
     if (i % 40 === 20) {
