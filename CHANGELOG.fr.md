@@ -5,6 +5,7 @@ Version française du [CHANGELOG.md](CHANGELOG.md) (la version anglaise fait foi
 ## [Non publié]
 
 ### Ajouté
+- Rivière tracée sur la photo aérienne (onglet Eau, « Suivre l'eau sur la photo aérienne ») : clique quelques points sur l'eau, la rivière se cale dessus et sa largeur est mesurée en chaque point.
 - Bois affinés avec la photo aérienne (étape Champs et forêts) : en partant des bois déjà sur la carte, les clairières et coupes rases sont découpées et les bois manquants ajoutés, avec un bouton pour annuler.
 
 ## [0.11.0-beta.2] - 2026-11-27

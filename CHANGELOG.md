@@ -9,6 +9,7 @@ Versions stay below 1.0.0 while the tool is a work in progress.
 ## [Unreleased]
 
 ### Added
+- River traced on the aerial photo (Water tab, “Follow the water on the aerial photo”): click a few points on the water, the river is pulled onto it and its width is measured at every point.
 - Woods refined from the aerial photo (step Fields & forests): starting from the woods already on the map, clearings and clear-cuts are cut out and missing woods added, with an undo button.
 - Library parcels: the WW2 Normandy lots and ensembles can be placed by hand, with their own roads, ditches, ponds, streams and craters (dug in 1 m relief patches, bare earth painted). A dry ensemble that would stand in water is refused with a message. Hedges, fields, gardens and houses under it are removed; real roads and power lines stay.
 - Library parcels fit the roads already on the map: the parcel turns and bends to follow them and leaves its own road out.

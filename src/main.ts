@@ -198,6 +198,7 @@ import { airFootprint, airfieldConflicts, airfieldCost, clearAirfield, inFoot, s
 import { heightAt as gridHeight } from './modules/gen-common'
 import { suggestSurfaces, satelliteSurfaces, packRgbaMask, previewRgba, type Quantised } from './modules/satmask'
 import type { SatForestResult } from './modules/satforest'
+import type { SatRiver } from './modules/satwater'
 import { detectSatFields, dropTwinSegments, joinSegments } from './modules/satfields'
 import { IMAGE_FOREST_SHARE, IMG_ROLES, clearOfRoads, guessRoles as guessImgRoles, inImageWater, roadClass, squareHeights, type ClusterRole, type ImageMapResult, type ImgRole } from './modules/imageMap'
 import { withSlopeTilt } from './modules/slopeAlign'
@@ -638,6 +639,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <label>${t('lbl.waterDepth')} <input id="wDepth" type="number" step="0.5" min="0.5" value="1.5"></label>
       </div>
       <label class="check" hidden><input id="wCarve" type="checkbox"> ${t('lbl.waterCarve')}</label>
+      <label class="check" title="${t('tip.waterPhoto')}"><input id="wPhoto" type="checkbox"> ${t('lbl.waterPhoto')}</label>
       <div class="row">
         <button id="wNew" type="button">${t('btn.waterNew')}</button>
         <button id="wClear" type="button" class="secondary">${t('btn.waterClear')}</button>
@@ -5055,7 +5057,32 @@ function finishWater() {
     waters.push(w)
     waterInfo()
     recompose(true)
+    if (w.type === 'river' && $<HTMLInputElement>('wPhoto').checked) followPhoto(w)
   } else draw()
+}
+/** the river just drawn is pulled onto the water of the aerial photo: course, and width at each point (satwater.ts) */
+function followPhoto(w: Water) {
+  if (!traceImg || !island) return void (logEl.textContent = t('log.waterPhotoNone'))
+  const isl = island, g = isl.grid, src = traceImg, size = (g.cols - 1) * g.step, sizeZ = (g.rows - 1) * g.step
+  // only the photo around the clicks, at its own resolution (1.5 m per pixel is enough)
+  const mx = size / src.width, mz = sizeZ / src.height, xs = w.pts.filter((_, i) => i % 2 === 0), zs = w.pts.filter((_, i) => i % 2 === 1), pad = 450
+  const c0 = Math.max(0, Math.floor((Math.min(...xs) - pad - g.minX) / mx)), c1 = Math.min(src.width, Math.ceil((Math.max(...xs) + pad - g.minX) / mx))
+  const r0 = Math.max(0, Math.floor((g.minZ + sizeZ - Math.max(...zs) - pad) / mz)), r1 = Math.min(src.height, Math.ceil((g.minZ + sizeZ - Math.min(...zs) + pad) / mz))
+  if (c1 <= c0 || r1 <= r0) return void (logEl.textContent = t('log.waterPhotoFail', { id: w.id }))
+  const k = Math.min(1, mx / 1.5, 3072 / Math.max(c1 - c0, r1 - r0)), cv = document.createElement('canvas')
+  cv.width = Math.max(1, Math.round((c1 - c0) * k)); cv.height = Math.max(1, Math.round((r1 - r0) * k))
+  const c2 = cv.getContext('2d')!
+  c2.drawImage(src, c0, r0, c1 - c0, r1 - r0, 0, 0, cv.width, cv.height)
+  const img = c2.getImageData(0, 0, cv.width, cv.height), before = w.pts
+  const o = { minX: g.minX + c0 * mx, maxX: g.minX + c1 * mx, minZ: g.minZ + sizeZ - r1 * mz, maxZ: g.minZ + sizeZ - r0 * mz }
+  void track(runGen<SatRiver | null>('satRiver', [{ width: img.width, height: img.height, data: img.data }, before, o]).promise.then((r) => {
+    if (island !== isl || !waters.includes(w) || w.pts !== before) return // the map changed meanwhile
+    if (!r) { logEl.textContent = t('log.waterPhotoFail', { id: w.id }); return }
+    w.pts = r.pts; w.widths = r.widths; w.width = r.width
+    waterInfo(); recompose(true); autosave()
+    const px = (c1 - c0) * mx / cv.width
+    logEl.textContent = t('log.waterPhoto', { id: w.id, w: r.width, a: Math.round(Math.min(...r.widths)), b: Math.round(Math.max(...r.widths)) }) + (r.doubt > 0.2 || r.width < 3 * px ? ' ' + t('log.waterPhotoDoubt') : '')
+  }, (e) => { busyFailed = true; logEl.textContent = t('run.error', { label: 'river', msg: (e as Error).message }) }))
 }
 function waterInfo() {
   const ul = $<HTMLUListElement>('wList')
@@ -5105,12 +5132,13 @@ function openWaterMenu(e: MouseEvent) {
   }
   const ask = (label: string, cur: number, set: (v: number) => void) =>
     item(label, () => { const v = Number(prompt(label, String(cur))); if (v > 0) set(v) })
-  if (!WATER_TYPES[w.type].closed) ask(t('menu.waterWidth'), w.width, (v) => (w.width = v))
+  if (!WATER_TYPES[w.type].closed) ask(t('menu.waterWidth'), w.width, (v) => { const f = v / w.width; w.widths = w.widths?.map((x) => x * f); w.width = v })
   ask(t('menu.waterDepth'), w.depth, (v) => (w.depth = v))
   item(t('menu.waterReverse'), () => {
     const r: number[] = []
     for (let i = w.pts.length - 2; i >= 0; i -= 2) r.push(w.pts[i], w.pts[i + 1])
     w.pts = r
+    w.widths = w.widths?.slice().reverse()
   })
   item(t('menu.waterDel'), () => { waters = waters.filter((x) => x !== w) })
   menu.style.left = `${sx}px`
@@ -5190,13 +5218,15 @@ function drawWater() {
       ctx.stroke()
     } else {
       // the smoothed course, as the generator will mesh it
-      const c = riverCourse(w.pts, w.width), course: number[][] = []
+      const lw = w.widths && w.widths.length === ring.length ? w.widths : null
+      const c = lw ? w.pts : riverCourse(w.pts, w.width), course: number[][] = []
       for (let i = 0; i + 1 < c.length; i += 2) course.push([c[i], c[i + 1]])
       path(course, false)
       ctx.strokeStyle = wt.colour
-      ctx.lineWidth = Math.max(2, w.width / view.mpp)
       ctx.lineCap = 'round'
-      ctx.stroke()
+      // traced on a picture: each stretch at its own width
+      if (lw) for (let i = 0; i + 1 < course.length; i++) { path(course.slice(i, i + 2), false); ctx.lineWidth = Math.max(2, (lw[i] + lw[i + 1]) / 2 / view.mpp); ctx.stroke() }
+      else { ctx.lineWidth = Math.max(2, w.width / view.mpp); ctx.stroke() }
       ctx.lineCap = 'butt'
       // flow direction: arrow at the downstream end
       if (ring.length >= 2) {
