@@ -17,3 +17,20 @@ test('ww2 coast belt', () => {
   assert.ok(by('Bunker').length >= 1)
   assert.equal(new Set(e.map((x) => x.id)).size, e.length)
 })
+test('seawall stands at the foot of the dune, not on the flats', () => {
+  // La Madeleine: 130 m of sand under +1.2 m, then the dune
+  const flats = (_x: number, z: number) => (z > 600 ? (600 - z) * 0.02 : z > 470 ? (600 - z) * 0.009 : 1.17 + (470 - z) * 0.1)
+  const road = (x: number, _z: number, r: number) => Math.abs(x - 500) < 4 + r
+  const e = makeWw2Coast(flats, { min: 0, max: 1000, strongpointEvery: 400, blocked: road })
+  assert.ok(e.every((x) => !/USSR/.test(x.prefab)), 'no post-war panel fence')
+  const w = e.filter((x) => x.prefab.includes('RetainingWall'))
+  assert.ok(w.length > 100 && w.every((p) => Math.abs(flats(p.x, p.z) - 2.4) < 0.3 && p.yaw === 0), 'on the +2.4 m line, facing the sea')
+  const line = w[0].z
+  const post = e.filter((x) => /Bunker|Trench|DirtCover|Sandbag_MG/.test(x.prefab))
+  assert.ok(post.length > 40 && post.every((p) => p.z < line - 3), 'pillbox, nests and trenches all behind the wall')
+  assert.ok(e.every((x) => !/BarbedTape_Coil|Bunker_SPS/.test(x.prefab)), 'no wire spool, no post-war turret post')
+  const gaps = w.slice(1).map((p, i) => p.x - w[i].x)
+  assert.ok(gaps.every((g) => g >= 7.99), 'no overlap'); assert.equal(gaps.filter((g) => g > 8.01).length, 1)
+  // a hinterland that never rises: no wall in the fields
+  assert.equal(makeWw2Coast((_x, z) => Math.min(1, (600 - z) * 0.02), { min: 0, max: 1000 }).filter((x) => x.prefab.includes('RetainingWall')).length, 0)
+})

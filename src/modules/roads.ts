@@ -590,9 +590,9 @@ export function roadFurniture(roads: Road[], heightAt: (x: number, z: number) =>
 
 // --- signs (right-hand traffic): bare paths, the plugin resolves the GUIDs ---
 //! 1944 mode: period danger triangles (Mapgenerator child prefabs of the vanilla signs). Give-way
-//! (1946) and the priority sign did not exist: both become the crossroads triangle.
+//! (1946) did not exist: no sign; the priority sign becomes the crossroads triangle, on tarred roads only.
 const SIGN1944: Record<string, string> = {
-  SignGiveWay_01: 'Crossroads', SignJunctionMain_01: 'Crossroads',
+  SignGiveWay_01: 'Crossroads' /* ring entries */, SignJunctionMain_01: 'Crossroads',
   SignBendLeft_01: 'BendLeft', SignBendRight_01: 'BendRight',
 }
 const SIGN = (n: string) => era1944()
@@ -691,6 +691,8 @@ export function roadSigns(roads: Road[], driveLeft = false): ProjectEntity[] {
       for (const dir of [1, -1]) {
         // only directions that actually arrive at the junction (not starting from it)
         if ((dir === 1 && i === 0) || (dir === -1 && i === line.length / 2 - 1)) continue
+        // 1944: danger triangles stood on the tarred main roads only, none on stone roads, tracks or at the minor arm
+        if (old && (minor || !isPaved(road.type) || rank(other) < 2)) continue
         if (minor) place(`${road.id}_GIVEWAY_${p}_${dir}`, SIGN('SignGiveWay_01'), line, i, dir, 12, side)
         else place(`${road.id}_JUNC_${p}_${dir}`, SIGN('SignJunctionMain_01'), line, i, dir, 70, side)
       }
@@ -700,7 +702,7 @@ export function roadSigns(roads: Road[], driveLeft = false): ProjectEntity[] {
     const n = line.length / 2, span = 6 // 6 x 5 m on each side = 60 m
     const head = (k: number) => Math.atan2(line[Math.min(k + 1, n - 1) * 2] - line[k * 2], line[Math.min(k + 1, n - 1) * 2 + 1] - line[k * 2 + 1])
     let last = -Infinity
-    for (let k = span; k < n - span; k++) {
+    for (let k = span; k < n - span - 1; k++) { // the last point has no heading: it read as a bend at the end of straight roads
       let turn = head(k + span) - head(k - span)
       turn = Math.atan2(Math.sin(turn), Math.cos(turn))
       if (Math.abs(turn) < Math.PI / 4 || k - last < 30) continue

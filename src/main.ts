@@ -6156,10 +6156,9 @@ $<HTMLButtonElement>('milSuggest').addEventListener('click', () => {
 function placeWw2Coast(): number {
   if (!island) return 0
   const g = island.grid, max = g.minX + (g.cols - 1) * g.step
-  const shapes: ProjectShape[] = []
-  const ents = makeWw2CoastAnySide(groundAt, { min: g.minX, max, seed: 1944, shapes, blocked: roadClear() })
+  const ents = makeWw2CoastAnySide(groundAt, { min: g.minX, max, seed: 1944, blocked: roadClear() })
   zones = zones.filter((zn) => zn.id !== 'WW2C')
-  if (ents.length || shapes.length) zones.push({ id: 'WW2C', kind: 'military', sub: 'ww2coast', x: 0, z: 0, yaw: 0, seed: 1944, boxes: [], shapes, entities: ents, flat: [], plat: [], roads: [], warnings: [] })
+  if (ents.length) zones.push({ id: 'WW2C', kind: 'military', sub: 'ww2coast', x: 0, z: 0, yaw: 0, seed: 1944, boxes: [], shapes: [], entities: ents, flat: [], plat: [], roads: [], warnings: [] })
   return ents.length
 }
 $<HTMLButtonElement>('tWw2').addEventListener('click', () => {
