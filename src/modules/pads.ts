@@ -74,9 +74,10 @@ function padRange(h: number[], g: Grid, b: ReturnType<typeof boxOf>) {
 }
 
 /** flattens the pads of the footprints (flat [x, z] x 4 each) in place, all from the same ground */
-export function applyPads(heights: number[], g: Grid, footprints: number[][], lanes: number[][] = []): PadField | null {
-  const pads: Pad[] = []
-  for (const c of footprints) {
+/** sets: for each footprint, the building it is a part of (buildingSets.ts): those parts always share one level */
+export function applyPads(heights: number[], g: Grid, footprints: number[][], lanes: number[][] = [], sets: (string | undefined)[] = []): PadField | null {
+  const pads: Pad[] = [], setOf: (string | undefined)[] = []
+  for (const [n, c] of footprints.entries()) {
     if (c.length < 8) continue
     const b = boxOf(c)
     if (!(b.hw > 0.2 && b.hd > 0.2)) continue
@@ -85,7 +86,7 @@ export function applyPads(heights: number[], g: Grid, footprints: number[][], la
     const core = Math.max(PAD.margin, g.step * 1.42)
     const fall = Math.max(2 * g.step, Math.min(PAD.falloffMax, Math.max(PAD.falloffMin, Math.max(b.hw, b.hd))))
     const rg = padRange(heights, g, b)
-    pads.push({ ...b, h: 0, lo: rg.lo, hi: rg.hi, core, fall })
+    pads.push({ ...b, h: 0, lo: rg.lo, hi: rg.hi, core, fall }); setOf.push(sets[n])
   }
   if (!pads.length) return null
   // pads whose flat cores touch (houses side by side in a street) share one level: one platform, no step
@@ -99,6 +100,14 @@ export function applyPads(heights: number[], g: Grid, footprints: number[][], la
   // one platform at the mean level (a 12 m fill at its low end, seed 21 TOWN_1)
   const ownLv = pads.map((p) => Math.max(p.lo - PAD.under, p.hi - PAD.maxBuried))
   const gLo = ownLv.slice(), gHi = ownLv.slice()
+  // the parts of one building first, whatever the slope
+  const head = new Map<string, number>()
+  setOf.forEach((s, i) => {
+    if (s === undefined) return
+    const h = head.get(s)
+    if (h === undefined) { head.set(s, i); return }
+    parent[i] = h; gLo[h] = Math.min(gLo[h], gLo[i]); gHi[h] = Math.max(gHi[h], gHi[i])
+  })
   for (let a = 0; a < order.length; a++) for (let b = a + 1; b < order.length; b++) {
     const i = order[a], j = order[b], P = pads[i], Q = pads[j]
     if (Q.cx - P.cx > rad[i] + rmax) break

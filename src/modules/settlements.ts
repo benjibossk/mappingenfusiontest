@@ -26,6 +26,7 @@ export interface Placed {
   corners: number[] // footprint, 4 world X/Z pairs
   role?: PlacedRole // village generator (village.ts): what the building is for
   ycm?: number // absolute height in cm (piers over water); absent = on the terrain
+  set?: string // one of several models that form one building (buildingSets.ts): same level, same pad
 }
 export type PlacedRole = 'church' | 'house' | 'farmhouse' | 'farmyard' | 'annex' | 'quay' | 'boatshed' | 'harbour'
 

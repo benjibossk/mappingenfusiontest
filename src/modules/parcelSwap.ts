@@ -36,7 +36,7 @@ export function swapToParcels(placed: Placed[], parcels: Parcel[], roads: Road[]
   const order = placed.map((_, k) => k).sort((a, b) => (placed[b].cat === 'farm' ? 1 : 0) - (placed[a].cat === 'farm' ? 1 : 0))
   for (const k of order) {
     const q = placed[k], list = byCat.get(q.cat)
-    if (!list) continue
+    if (!list || q.set) continue // a farm in several models has its own yard
     const p = list[hash(q.id) % list.length]
     for (const turn of [0]) { // front stays on the street side the fit chose
       const yaw = q.yaw + turn, a = (yaw * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a)

@@ -175,7 +175,7 @@ import type { ReliefMasks } from './modules/gaeaRelief'
 import { REF_MAPS, loadRefMap, refHeights, refBuildings, refFences, forestMask, maskOutlines, mapStats, treesPerHa, polyArea, type RefMap, type RefMapId, type MapStats, type StatRoad } from './modules/refMap'
 import { parcelItems, parcelPool, type Parcel } from './modules/templates'
 import { swapToParcels } from './modules/parcelSwap'
-import { buildingPack } from './modules/buildingPack'
+import { buildingPack, buildingSets } from './modules/buildingPack'
 import { deckHeight, floodShapes, raiseBridgeEnds, type FloodArea } from './modules/flood'
 import { libraryParcels, openParcels } from './parcels'
 import { ProjectStore, indexedKV, memoryKV, type ProjectMeta } from './projects'
@@ -1823,7 +1823,7 @@ function recompose(final: boolean) {
   const wl = waters.length ? carveWater(island.heights, g, waters) : undefined
   if (zones.length) applyZones(island.heights, g, zones) // platforms / runway planes, before the road beds
   const padFoot = buildingFootprints(settled, zones)
-  const pads = padFoot.length ? applyPads(island.heights, g, padFoot, [...setLanes, ...zones.flatMap((z) => (z.feet ? z.roads : []))].map((l) => l.pts)) : null // building pads
+  const pads = padFoot.length ? applyPads(island.heights, g, padFoot, [...setLanes, ...zones.flatMap((z) => (z.feet ? z.roads : []))].map((l) => l.pts), settled.filter((q) => q.corners.length === 8).map((q) => q.set)) : null // building pads
   const beds = roads.length ? carveRoads(island.heights, g, roads, { water: wl }) : null
   if (beds) {
     const pre = import.meta.env.DEV ? island.heights.slice() : null
@@ -4663,7 +4663,7 @@ function applyRealPlace(r: RealPlace) {
         for (const [row, line] of [h, offsetLine(h, 1.6)].entries()) result!.shapes.push({ id: `${src}_Hedge_${result!.shapes.length}${row ? 'b' : ''}`, kind: 'spline', closed: false, points: line.flat().map((v) => Math.round(v * 100) / 100), generator: row ? GENERATORS.hedgeCorylus01 : hedgeGen(h), ...hedgeParams(row) })
       })
     }
-    if (o.buildings.length) { const b = osmBuildings(o.buildings, buildingPack() ?? undefined, roads, new Set(o.churches), r.west); settled = b.placed.filter((p) => p.corners.every((_, i) => i % 2 === 1 || dry(p.corners[i], p.corners[i + 1]))); bSkipped = b.skipped + b.placed.length - settled.length; bMerged = b.merged; setInfo() 
+    if (o.buildings.length) { const b = osmBuildings(o.buildings, buildingPack() ?? undefined, roads, new Set(o.churches), r.west, buildingSets()); settled = b.placed.filter((p) => p.corners.every((_, i) => i % 2 === 1 || dry(p.corners[i], p.corners[i + 1]))); bSkipped = b.skipped + b.placed.length - settled.length; bMerged = b.merged; setInfo() 
       // shared walled lots around the real houses (realLots.ts), once the buildings are final
       const lots = () => { const l = realLots(settled, roads, { biome: currentBiome, seed: num('tSeed'), dry, hedges: result?.hedges }); setGardens = l.gardens; setParcels = l.parcels; setCovered = l.covered }
       // WW2 parcels instead of the plain buildings where one fits (farmyard, town house, church square)

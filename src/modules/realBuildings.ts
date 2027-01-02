@@ -9,9 +9,10 @@ import { footprint, type Placed } from './settlements'
 import { polyOverlap } from './validate'
 import type { Road } from './roads'
 import { facePenalty, footprintOnRoad, roadIndex } from './townStreets'
+import { fitSets, poseOnOutline, ringArea, setParts, singleIou, type BuildingSet, type SetPose } from './buildingSets'
 
 const MAX_COST = 0.9 // sum of |log(size ratio)| on both sides; 0.9 ~ each side within x1.6
-const MAX = 8000 // safety limit, above the largest adaptForGame cap (6000)
+const MAX = 12000 // safety limit, above the largest adaptForGame cap (6000); a farm in several models counts for each
 const LOOSE_COST = 1.3 // second try, for a footprint its neighbours or the road left no room for
 const SLIDE = 6 // m, how far that second try may move a house
 const COVERED = 0.5 // share of a footprint already under other buildings: it is part of them
@@ -88,24 +89,28 @@ const isChurch = (b: Building) => (b.use ? b.use === 'church' : CHURCH.test(b.pr
 const TOWN = 60 // m, a footprint with TOWN_MIN others this close stands in a village street
 const TOWN_MIN = 8
 const MISFIT = 0.5 // cost of a shop front on a lonely farm, or of a barn in a village street
+const SET_MIN = 100 // m2, smallest footprint a set of models is tried on
+const SET_GAIN = 0.05 // a set must cover the footprint that much better than one model
 const ROW_UNIT = 7 // m, street front of one terraced house
 
 /** roads: when given, a house turns its front (local +Z) to the nearest street and never stands on one.
  *  churches: rings (same arrays) that get a church model, whatever their size; no other footprint does.
  *  west: yaw of true west, the side a church door looks to (building packs: their front is known).
+ *  sets: models that stand together as one farm or manor (buildingSets.ts), for long, L and U footprints.
  *  merged: footprints that ended up under a neighbour's larger model */
-export function osmBuildings(rings: number[][], pool: Building[] = NORMAN_POOL, roads: Road[] = [], churches = new Set<number[]>(), west?: number) {
+export function osmBuildings(rings: number[][], pool: Building[] = NORMAN_POOL, roads: Road[] = [], churches = new Set<number[]>(), west?: number, sets: BuildingSet[] = []) {
   const churchPool = pool.filter((b) => isChurch(b) && !b.unique), plainPool = pool.filter((b) => !isChurch(b) && !b.unique)
   const packed = pool.some((b) => b.use)
   // building packs tell village fronts from farm buildings: count the neighbours of each footprint
   const mid = packed ? rings.map((p) => { let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1] } return [(x * 2) / p.length, (z * 2) / p.length] }) : []
   const midGrid = new Map<string, number[][]>()
   for (const m of mid) { const k = Math.floor(m[0] / TOWN) + ',' + Math.floor(m[1] / TOWN); (midGrid.get(k) ?? midGrid.set(k, []).get(k)!).push(m) }
-  const inTown = (x: number, z: number) => {
-    let n = 0
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const m of midGrid.get(Math.floor(x / TOWN) + i + ',' + (Math.floor(z / TOWN) + j)) ?? []) if (Math.hypot(m[0] - x, m[1] - z) < TOWN) n++
-    return n > TOWN_MIN
+  const midsNear = (x: number, z: number) => {
+    const out: number[][] = []
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const m of midGrid.get(Math.floor(x / TOWN) + i + ',' + (Math.floor(z / TOWN) + j)) ?? []) if (Math.hypot(m[0] - x, m[1] - z) < TOWN) out.push(m)
+    return out
   }
+  const inTown = (x: number, z: number) => midsNear(x, z).length > TOWN_MIN
   const ri = roads.length ? roadIndex(roads) : null
   const placed: Placed[] = []
   let skipped = 0, merged = 0
@@ -181,8 +186,40 @@ export function osmBuildings(rings: number[][], pool: Building[] = NORMAN_POOL, 
     const best = (q: Rect) => Math.min(...candidates(q).filter((c) => c.b.use !== 'country').map((c) => c.fit))
     return best(splitRect({ ...r, town: true }, ROW_UNIT)[0]) + 0.05 < best(r)
   }
+  // farms and manors in several models, the largest first: on their own footprint, or where they match one better than a
+  // single model does
+  const inSets = new Set<number[]>()
+  const laySet = (ring: number[], pose: SetPose) => {
+    const parts = setParts(pose, Math.abs(Math.round(pose.x * 7 + pose.z * 13)))
+    if (parts.some((q) => nearOf(q.x, q.z).some((o) => polyOverlap(o.corners, inset(q.corners, JOINT))) || (!pose.set.outline && ri && footprintOnRoad(ri, q.corners)))) return false // an outline is the real wall, even right on a lane
+    const set = `SET_${inSets.size + 1}`
+    for (const q of parts) {
+      const p: Placed = { id: `OSM_BLD_${placed.length + 1}`, site: 'OSM', cat: 'farm', ...q, set }
+      placed.push(p)
+      const k = Math.floor(q.x / CELL) + ',' + Math.floor(q.z / CELL)
+      const cell = grid.get(k)
+      if (cell) cell.push(p); else grid.set(k, [p])
+    }
+    inSets.add(ring)
+    return true
+  }
+  if (sets.length) {
+    const own = sets.filter((s) => s.outline)
+    const big = rings.filter((p) => !churches.has(p)).map((p) => ({ p, r: minRect(p), a: ringArea(p) })).filter((q) => Number.isFinite(q.r.area) && q.a >= SET_MIN).sort((a, b) => b.a - a.a)
+    for (const { p } of big) for (const s of own) { const pose = poseOnOutline(p, s); if (pose && laySet(p, pose)) break }
+    for (const { p, r, a } of big) {
+      if (inSets.has(p) || placed.length >= MAX || inTown(r.cx, r.cz)) continue
+      const yard: [number, number] = [0, 0] // towards the other buildings of the farm
+      for (const m of midsNear(r.cx, r.cz)) { yard[0] += m[0] - r.cx; yard[1] += m[1] - r.cz }
+      const poses = fitSets(p, sets, r.yaw, 0.6, yard)
+      if (!poses.length) continue
+      const one = candidates(r).find((c) => c.fit <= MAX_COST)
+      const single = one ? singleIou(r.w, r.d, a / r.area, one.b, one.turn % 180 !== 0) : 0
+      for (const pose of poses.slice(0, 12)) { if (pose.iou < single + SET_GAIN) break; if (laySet(p, pose)) break }
+    }
+  }
   for (const ring of rings) {
-    if (churches.has(ring)) continue
+    if (churches.has(ring) || inSets.has(ring)) continue
     if (placed.length >= MAX) { skipped++; continue }
     const r = minRect(ring)
     if (r.area < 12 || !Number.isFinite(r.area)) { skipped++; continue }
@@ -204,5 +241,5 @@ export function osmBuildings(rings: number[][], pool: Building[] = NORMAN_POOL, 
     const order = candidates(r).filter((k) => k.fit <= LOOSE_COST)
     if (!slide(r, order, near, JOINT)) skipped++
   }
-  return { placed, skipped, merged }
+  return { placed, skipped, merged, sets: inSets.size }
 }
