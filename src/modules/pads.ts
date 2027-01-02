@@ -10,6 +10,7 @@ export const PAD = {
   maxBuried: 0.3, // m: no footprint point more than this above the pad (steep lots: the pad rises)
   falloffMin: 6, falloffMax: 10, // m, smoothstep bank back to the natural ground
   groupSpan: 1.5, // m: max spread of the own levels of the pads merged into one platform
+  touchSpan: 2.5, // m: same, for houses closer than one grid cell (no room for a step: it would tilt the ground under both)
   bankGrade: 0.35,
   laneGrade: 0.15, // bank grade when a settlement lane (not carved, it drapes the relief) crosses the bank // bank grade (~19 deg, natural slope comes on top) the falloff is stretched to on a cut / fill
 }
@@ -61,6 +62,12 @@ export function padHeight(h: number[], g: Grid, b: ReturnType<typeof boxOf>) {
   const r = padRange(h, g, b)
   return Math.max(r.lo - PAD.under, r.hi - PAD.maxBuried)
 }
+/** clear distance between two footprints, 0 when they touch */
+const gapOf = (p: Pad, q: Pad) => {
+  let m = Infinity
+  for (const [a, b] of [[p, q], [q, p]]) for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) m = Math.min(m, boxDist(a, b.cx + b.ux * b.hw * u - b.uz * b.hd * v, b.cz + b.uz * b.hw * u + b.ux * b.hd * v))
+  return Math.max(0, m)
+}
 /** lowest / highest natural ground over a footprint (5 x 5 samples) */
 function padRange(h: number[], g: Grid, b: ReturnType<typeof boxOf>) {
   let lo = Infinity, hi = -Infinity
@@ -108,14 +115,20 @@ export function applyPads(heights: number[], g: Grid, footprints: number[][], la
     if (h === undefined) { head.set(s, i); return }
     parent[i] = h; gLo[h] = Math.min(gLo[h], gLo[i]); gHi[h] = Math.max(gHi[h], gHi[i])
   })
+  const pairs: [number, number, number][] = []
   for (let a = 0; a < order.length; a++) for (let b = a + 1; b < order.length; b++) {
     const i = order[a], j = order[b], P = pads[i], Q = pads[j]
     if (Q.cx - P.cx > rad[i] + rmax) break
     if (Math.hypot(Q.cx - P.cx, Q.cz - P.cz) >= rad[i] + rad[j]) continue
+    pairs.push([gapOf(P, Q), i, j])
+  }
+  // the closest neighbours first: where a street must step, the step falls in its widest gap, not in a party wall
+  pairs.sort((p, q) => p[0] - q[0])
+  for (const [gap, i, j] of pairs) {
     const ri = find(i), rj = find(j)
     if (ri === rj) continue
     const lo = Math.min(gLo[ri], gLo[rj]), hi = Math.max(gHi[ri], gHi[rj])
-    if (hi - lo > PAD.groupSpan) continue
+    if (hi - lo > (gap < g.step * 1.42 ? PAD.touchSpan : PAD.groupSpan)) continue
     parent[ri] = rj; gLo[rj] = lo; gHi[rj] = hi
   }
   // group level: the footprint-weighted mean of the members' own levels (a street on a slope is cut on the
