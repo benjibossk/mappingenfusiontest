@@ -57,3 +57,11 @@ test('the parts of one building share one level on a steep slope', () => {
   assert.ok(Math.max(...own) - Math.min(...own) < 1e-3)
   assert.ok(Math.max(...level()) - Math.min(...level()) > 0.5)
 })
+
+test('a church modelled from its own footprint stands there, the other churches keep the church models', () => {
+  const church = { prefab: path('Chapel'), w: 20, d: 7, cat: 'civic', use: 'church', door: 270 }
+  const mine = turn(ringL, 20, 0, 0), other = turn([-10, -3.5, 10, -3.5, 10, 3.5, -10, 3.5], 20, 200, 0), rings = [mine, other]
+  const b = osmBuildings(rings, readPack([single, church]), [], new Set(rings), undefined, readSets([{ set: 'own', outline: ringL, parts: [part('OwnChapel', 0, 0, 0, 20)] }]))
+  const at = (x: number) => b.placed.filter((p) => Math.abs(p.x - x) < 20).map((p) => p.prefab.match(/Prefabs\/([A-Za-z]+)/)![1])
+  assert.deepEqual(at(0), ['OwnChapel']); assert.deepEqual(at(200), ['Chapel'])
+})

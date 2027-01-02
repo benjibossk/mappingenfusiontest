@@ -166,28 +166,7 @@ export function osmBuildings(rings: number[][], pool: Building[] = NORMAN_POOL, 
     const a = (r.yaw * Math.PI) / 180, s = Math.sin(a), c = Math.cos(a)
     return SLIDES.some(([u, v]) => tryAt(r, order, near, r.cx + u * c + v * s, r.cz - u * s + v * c, joint))
   }
-  // churches before everything else: the houses make room for them
-  const doorWest = (r: Rect, c: Cand) => (c.b.use && west !== undefined ? 0.2 * (1 - Math.cos(((r.yaw + c.turn + (c.b.door ?? 0) - west) * Math.PI) / 180)) : 0)
-  // a landmark of the pack goes once, on the church it was modelled from: the closest size of the whole map
-  const landmark = new Map<number[], Building>()
-  for (const b of pool.filter((q) => q.unique)) {
-    let best: number[] | null = null, bf = 0.1
-    for (const ring of churches) { const r = minRect(ring); if (landmark.has(ring) || !Number.isFinite(r.area)) continue; const f = Math.min(...candidates(r, [b]).map((c) => c.fit)); if (f < bf) { bf = f; best = ring } }
-    if (best) landmark.set(best, b)
-  }
-  for (const ring of [...churches].sort((a, b) => Number(landmark.has(b)) - Number(landmark.has(a)))) {
-    const r = minRect(ring), own = landmark.get(ring)
-    if (Number.isFinite(r.area) && !slide(r, candidates(r, own ? [own] : churchPool).sort((a, b) => a.fit + doorWest(r, a) - b.fit - doorWest(r, b)), nearOf(r.cx, r.cz), 0)) skipped++
-  }
-  // a 12-24 m front in a village street is a row of narrow houses when they match it better than one wide model
-  const rowFits = (r: Rect) => {
-    const long = Math.max(r.w, r.d)
-    if (long < ROW_UNIT * 1.7 || long > ROW_UNIT * 4) return false
-    const best = (q: Rect) => Math.min(...candidates(q).filter((c) => c.b.use !== 'country').map((c) => c.fit))
-    return best(splitRect({ ...r, town: true }, ROW_UNIT)[0]) + 0.05 < best(r)
-  }
-  // farms and manors in several models, the largest first: on their own footprint, or where they match one better than a
-  // single model does
+  // a building modelled from one real footprint stands there before everything else, church or not
   const inSets = new Set<number[]>()
   const laySet = (ring: number[], pose: SetPose) => {
     const parts = setParts(pose, Math.abs(Math.round(pose.x * 7 + pose.z * 13)))
@@ -203,10 +182,32 @@ export function osmBuildings(rings: number[][], pool: Building[] = NORMAN_POOL, 
     inSets.add(ring)
     return true
   }
+  const own = sets.filter((s) => s.outline)
+  if (own.length) for (const p of rings) for (const s of own) { const pose = poseOnOutline(p, s); if (pose && laySet(p, pose)) break }
+  // then the churches: the houses make room for them
+  const doorWest = (r: Rect, c: Cand) => (c.b.use && west !== undefined ? 0.2 * (1 - Math.cos(((r.yaw + c.turn + (c.b.door ?? 0) - west) * Math.PI) / 180)) : 0)
+  // a landmark of the pack goes once, on the church it was modelled from: the closest size of the whole map
+  const landmark = new Map<number[], Building>()
+  for (const b of pool.filter((q) => q.unique)) {
+    let best: number[] | null = null, bf = 0.1
+    for (const ring of churches) { const r = minRect(ring); if (landmark.has(ring) || inSets.has(ring) || !Number.isFinite(r.area)) continue; const f = Math.min(...candidates(r, [b]).map((c) => c.fit)); if (f < bf) { bf = f; best = ring } }
+    if (best) landmark.set(best, b)
+  }
+  for (const ring of [...churches].sort((a, b) => Number(landmark.has(b)) - Number(landmark.has(a)))) {
+    if (inSets.has(ring)) continue
+    const r = minRect(ring), mark = landmark.get(ring)
+    if (Number.isFinite(r.area) && !slide(r, candidates(r, mark ? [mark] : churchPool).sort((a, b) => a.fit + doorWest(r, a) - b.fit - doorWest(r, b)), nearOf(r.cx, r.cz), 0)) skipped++
+  }
+  // a 12-24 m front in a village street is a row of narrow houses when they match it better than one wide model
+  const rowFits = (r: Rect) => {
+    const long = Math.max(r.w, r.d)
+    if (long < ROW_UNIT * 1.7 || long > ROW_UNIT * 4) return false
+    const best = (q: Rect) => Math.min(...candidates(q).filter((c) => c.b.use !== 'country').map((c) => c.fit))
+    return best(splitRect({ ...r, town: true }, ROW_UNIT)[0]) + 0.05 < best(r)
+  }
+  // farms and manors in several models, the largest first, where they match a footprint better than a single model does
   if (sets.length) {
-    const own = sets.filter((s) => s.outline)
     const big = rings.filter((p) => !churches.has(p)).map((p) => ({ p, r: minRect(p), a: ringArea(p) })).filter((q) => Number.isFinite(q.r.area) && q.a >= SET_MIN).sort((a, b) => b.a - a.a)
-    for (const { p } of big) for (const s of own) { const pose = poseOnOutline(p, s); if (pose && laySet(p, pose)) break }
     for (const { p, r, a } of big) {
       if (inSets.has(p) || placed.length >= MAX || inTown(r.cx, r.cz)) continue
       const yard: [number, number] = [0, 0] // towards the other buildings of the farm
